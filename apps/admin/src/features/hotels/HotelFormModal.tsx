@@ -16,39 +16,45 @@ import { useDisclosure } from '@mantine/hooks'
 import { notifications } from '@mantine/notifications'
 import { PropertyTypeEnum, useV1HotelsCreate, useV1HotelsUpdate, type Hotel } from '@innos/api'
 import { IconChevronDown, IconChevronUp } from '@tabler/icons-react'
+import type { TFunction } from 'i18next'
 import { Controller, useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { FieldLabel } from '../../shared/ui/FieldLabel'
 import { extractErrorMessage } from '../../shared/api/error'
 
-const propertyTypeOptions = [
-  { value: PropertyTypeEnum.hotel, label: 'Отель' },
-  { value: PropertyTypeEnum.hostel, label: 'Хостел' },
-  { value: PropertyTypeEnum.guesthouse, label: 'Гостевой дом' },
-  { value: PropertyTypeEnum['apart-hotel'], label: 'Апарт-отель' },
-  { value: PropertyTypeEnum.other, label: 'Другое' },
-]
+function getPropertyTypeOptions(t: TFunction) {
+  return [
+    { value: PropertyTypeEnum.hotel, label: t('hotels.form.propertyType.hotel') },
+    { value: PropertyTypeEnum.hostel, label: t('hotels.form.propertyType.hostel') },
+    { value: PropertyTypeEnum.guesthouse, label: t('hotels.form.propertyType.guesthouse') },
+    { value: PropertyTypeEnum['apart-hotel'], label: t('hotels.form.propertyType.apartHotel') },
+    { value: PropertyTypeEnum.other, label: t('hotels.form.propertyType.other') },
+  ]
+}
 
-const hotelFormSchema = z.object({
-  name: z.string().min(1, 'Введите название').max(255),
-  property_type: z.string().min(1, 'Выберите тип объекта'),
-  country: z.string().min(1, 'Введите страну').max(100),
-  city: z.string().min(1, 'Введите город').max(100),
-  address: z.string().min(1, 'Введите адрес').max(500),
-  phone: z.string().min(1, 'Введите телефон').max(20),
-  email: z.string().min(1, 'Введите email').email('Некорректный email'),
-  check_in_time: z.string().min(1, 'Укажите время заезда'),
-  check_out_time: z.string().min(1, 'Укажите время выезда'),
-  is_active: z.boolean(),
-  description: z.string().max(2000).optional(),
-  star_rating: z.number().int().min(1).max(5).nullable().optional(),
-  website: z.string().optional(),
-  postal_code: z.string().max(20).optional(),
-  child_price_age_from: z.number().int().min(0).max(32767).nullable().optional(),
-  child_price_age_to: z.number().int().min(0).max(32767).nullable().optional(),
-})
+function createHotelFormSchema(t: TFunction) {
+  return z.object({
+    name: z.string().min(1, t('hotels.form.nameRequired')).max(255),
+    property_type: z.string().min(1, t('hotels.form.propertyTypeRequired')),
+    country: z.string().min(1, t('hotels.form.countryRequired')).max(100),
+    city: z.string().min(1, t('hotels.form.cityRequired')).max(100),
+    address: z.string().min(1, t('hotels.form.addressRequired')).max(500),
+    phone: z.string().min(1, t('hotels.form.phoneRequired')).max(20),
+    email: z.string().min(1, t('hotels.form.emailRequired')).email(t('hotels.form.emailInvalid')),
+    check_in_time: z.string().min(1, t('hotels.form.checkInRequired')),
+    check_out_time: z.string().min(1, t('hotels.form.checkOutRequired')),
+    is_active: z.boolean(),
+    description: z.string().max(2000).optional(),
+    star_rating: z.number().int().min(1).max(5).nullable().optional(),
+    website: z.string().optional(),
+    postal_code: z.string().max(20).optional(),
+    child_price_age_from: z.number().int().min(0).max(32767).nullable().optional(),
+    child_price_age_to: z.number().int().min(0).max(32767).nullable().optional(),
+  })
+}
 
-type HotelFormValues = z.infer<typeof hotelFormSchema>
+type HotelFormValues = z.infer<ReturnType<typeof createHotelFormSchema>>
 
 function toFormValues(hotel?: Hotel): HotelFormValues {
   return {
@@ -79,8 +85,10 @@ interface HotelFormModalProps {
 }
 
 export function HotelFormModal({ opened, onClose, hotel, onSuccess }: HotelFormModalProps) {
+  const { t } = useTranslation()
   const isEdit = Boolean(hotel)
   const [advancedOpened, { toggle: toggleAdvanced }] = useDisclosure(false)
+  const propertyTypeOptions = getPropertyTypeOptions(t)
 
   const {
     register,
@@ -88,7 +96,7 @@ export function HotelFormModal({ opened, onClose, hotel, onSuccess }: HotelFormM
     control,
     formState: { errors, isSubmitting },
   } = useForm<HotelFormValues>({
-    resolver: zodResolver(hotelFormSchema),
+    resolver: zodResolver(createHotelFormSchema(t)),
     values: toFormValues(hotel),
   })
 
@@ -110,7 +118,7 @@ export function HotelFormModal({ opened, onClose, hotel, onSuccess }: HotelFormM
         : await createMutation.mutateAsync({ data: payload })
       notifications.show({
         color: 'green',
-        message: isEdit ? 'Отель обновлён' : 'Отель создан',
+        message: isEdit ? t('hotels.form.updatedMessage') : t('hotels.form.createdMessage'),
       })
       onSuccess?.(saved)
       onClose()
@@ -123,13 +131,13 @@ export function HotelFormModal({ opened, onClose, hotel, onSuccess }: HotelFormM
     <Modal
       opened={opened}
       onClose={onClose}
-      title={isEdit ? 'Изменить отель' : 'Новый отель'}
+      title={isEdit ? t('hotels.form.titleEdit') : t('hotels.form.titleCreate')}
       size="lg"
     >
       <form onSubmit={handleSubmit(onSubmit)} noValidate>
         <Stack gap="sm">
           <TextInput
-            label="Название"
+            label={t('hotels.form.nameLabel')}
             withAsterisk
             error={errors.name?.message}
             {...register('name')}
@@ -140,7 +148,7 @@ export function HotelFormModal({ opened, onClose, hotel, onSuccess }: HotelFormM
             control={control}
             render={({ field }) => (
               <Select
-                label="Тип объекта"
+                label={t('hotels.form.propertyTypeLabel')}
                 withAsterisk
                 data={propertyTypeOptions}
                 error={errors.property_type?.message}
@@ -152,13 +160,13 @@ export function HotelFormModal({ opened, onClose, hotel, onSuccess }: HotelFormM
 
           <Group grow>
             <TextInput
-              label="Страна"
+              label={t('hotels.form.countryLabel')}
               withAsterisk
               error={errors.country?.message}
               {...register('country')}
             />
             <TextInput
-              label="Город"
+              label={t('hotels.form.cityLabel')}
               withAsterisk
               error={errors.city?.message}
               {...register('city')}
@@ -166,7 +174,7 @@ export function HotelFormModal({ opened, onClose, hotel, onSuccess }: HotelFormM
           </Group>
 
           <TextInput
-            label="Адрес"
+            label={t('hotels.form.addressLabel')}
             withAsterisk
             error={errors.address?.message}
             {...register('address')}
@@ -174,13 +182,13 @@ export function HotelFormModal({ opened, onClose, hotel, onSuccess }: HotelFormM
 
           <Group grow>
             <TextInput
-              label="Телефон"
+              label={t('hotels.form.phoneLabel')}
               withAsterisk
               error={errors.phone?.message}
               {...register('phone')}
             />
             <TextInput
-              label="Email"
+              label={t('hotels.form.emailLabel')}
               withAsterisk
               error={errors.email?.message}
               {...register('email')}
@@ -189,20 +197,30 @@ export function HotelFormModal({ opened, onClose, hotel, onSuccess }: HotelFormM
 
           <Group grow>
             <TimeInput
-              label="Время заезда"
+              label={t('hotels.form.checkInLabel')}
               withAsterisk
               error={errors.check_in_time?.message}
               {...register('check_in_time')}
             />
             <TimeInput
-              label="Время выезда"
+              label={t('hotels.form.checkOutLabel')}
               withAsterisk
               error={errors.check_out_time?.message}
               {...register('check_out_time')}
             />
           </Group>
 
-          <Switch label="Активен" {...register('is_active')} />
+          <Controller
+            name="is_active"
+            control={control}
+            render={({ field }) => (
+              <Switch
+                label={t('common.active')}
+                checked={field.value}
+                onChange={(event) => field.onChange(event.currentTarget.checked)}
+              />
+            )}
+          />
 
           <Button
             variant="subtle"
@@ -213,12 +231,17 @@ export function HotelFormModal({ opened, onClose, hotel, onSuccess }: HotelFormM
             onClick={toggleAdvanced}
             style={{ alignSelf: 'flex-start' }}
           >
-            Дополнительно
+            {t('common.advanced')}
           </Button>
 
           <Collapse expanded={advancedOpened}>
             <Stack gap="sm">
-              <Textarea label="Описание" autosize minRows={2} {...register('description')} />
+              <Textarea
+                label={t('hotels.form.descriptionLabel')}
+                autosize
+                minRows={2}
+                {...register('description')}
+              />
 
               <Group grow>
                 <Controller
@@ -226,7 +249,7 @@ export function HotelFormModal({ opened, onClose, hotel, onSuccess }: HotelFormM
                   control={control}
                   render={({ field }) => (
                     <NumberInput
-                      label="Звёздность"
+                      label={t('hotels.form.starRatingLabel')}
                       min={1}
                       max={5}
                       value={field.value ?? ''}
@@ -234,10 +257,10 @@ export function HotelFormModal({ opened, onClose, hotel, onSuccess }: HotelFormM
                     />
                   )}
                 />
-                <TextInput label="Сайт" {...register('website')} />
+                <TextInput label={t('hotels.form.websiteLabel')} {...register('website')} />
               </Group>
 
-              <TextInput label="Индекс" {...register('postal_code')} />
+              <TextInput label={t('hotels.form.postalCodeLabel')} {...register('postal_code')} />
 
               <Group grow>
                 <Controller
@@ -247,8 +270,8 @@ export function HotelFormModal({ opened, onClose, hotel, onSuccess }: HotelFormM
                     <NumberInput
                       label={
                         <FieldLabel
-                          text="Детская цена — возраст от"
-                          hint="Пусто — применяются настройки из профиля. Младше этого возраста — бесплатно"
+                          text={t('common.childAgeFromLabel')}
+                          hint={t('hotels.form.childAgeFromHint')}
                         />
                       }
                       min={0}
@@ -262,7 +285,12 @@ export function HotelFormModal({ opened, onClose, hotel, onSuccess }: HotelFormM
                   control={control}
                   render={({ field }) => (
                     <NumberInput
-                      label={<FieldLabel text="Детская цена — возраст до" hint="Включительно" />}
+                      label={
+                        <FieldLabel
+                          text={t('common.childAgeToLabel')}
+                          hint={t('common.childAgeToHint')}
+                        />
+                      }
                       min={0}
                       value={field.value ?? ''}
                       onChange={(value) => field.onChange(value === '' ? null : Number(value))}
@@ -275,10 +303,10 @@ export function HotelFormModal({ opened, onClose, hotel, onSuccess }: HotelFormM
 
           <Group justify="flex-end" mt="sm">
             <Button variant="default" onClick={onClose}>
-              Отмена
+              {t('common.cancel')}
             </Button>
             <Button type="submit" loading={isSubmitting}>
-              {isEdit ? 'Сохранить' : 'Создать'}
+              {isEdit ? t('common.save') : t('common.create')}
             </Button>
           </Group>
         </Stack>

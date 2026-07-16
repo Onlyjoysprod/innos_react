@@ -12,30 +12,35 @@ import {
 import { IconAlertCircle } from '@tabler/icons-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
+import type { TFunction } from 'i18next'
+import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { z } from 'zod'
 import { extractErrorMessage } from '../shared/api/error'
 import { login } from '../features/auth/api'
 import { useAuthStore } from '../features/auth/store'
 
-const loginSchema = z.object({
-  username: z.string().min(1, 'Введите имя пользователя или email'),
-  password: z.string().min(1, 'Введите пароль'),
-})
+function createLoginSchema(t: TFunction) {
+  return z.object({
+    username: z.string().min(1, t('auth.usernameRequired')),
+    password: z.string().min(1, t('auth.passwordRequired')),
+  })
+}
 
-type LoginFormValues = z.infer<typeof loginSchema>
+type LoginFormValues = z.infer<ReturnType<typeof createLoginSchema>>
 
 export function LoginPage() {
   const navigate = useNavigate()
   const setTokens = useAuthStore((state) => state.setTokens)
   const [serverError, setServerError] = useState<string | null>(null)
+  const { t } = useTranslation()
 
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<LoginFormValues>({
-    resolver: zodResolver(loginSchema),
+    resolver: zodResolver(createLoginSchema(t)),
   })
 
   const onSubmit = async (values: LoginFormValues) => {
@@ -53,7 +58,7 @@ export function LoginPage() {
     <Center h="100vh" bg="gray.0">
       <Paper withBorder shadow="sm" p="xl" radius="md" w={360}>
         <Title order={3} ta="center">
-          Вход в Innos
+          {t('auth.loginTitle')}
         </Title>
 
         <form onSubmit={handleSubmit(onSubmit)} noValidate>
@@ -65,7 +70,7 @@ export function LoginPage() {
             )}
 
             <TextInput
-              label="Имя пользователя или email"
+              label={t('auth.usernameLabel')}
               autoComplete="username"
               autoFocus
               error={errors.username?.message}
@@ -73,14 +78,14 @@ export function LoginPage() {
             />
 
             <PasswordInput
-              label="Пароль"
+              label={t('auth.passwordLabel')}
               autoComplete="current-password"
               error={errors.password?.message}
               {...register('password')}
             />
 
             <Button type="submit" fullWidth mt="xs" loading={isSubmitting}>
-              Войти
+              {t('auth.loginButton')}
             </Button>
           </Stack>
         </form>

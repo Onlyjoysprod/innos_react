@@ -1,4 +1,15 @@
-import { AppShell, Avatar, Burger, Group, Menu, NavLink, Text, Title, UnstyledButton } from '@mantine/core'
+import {
+  AppShell,
+  Avatar,
+  Burger,
+  Group,
+  Menu,
+  NavLink,
+  SegmentedControl,
+  Text,
+  Title,
+  UnstyledButton,
+} from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import {
   IconBuildingSkyscraper,
@@ -9,7 +20,9 @@ import {
   IconUser,
 } from '@tabler/icons-react'
 import { useV1UsersMeRetrieve } from '@innos/api'
+import { useTranslation } from 'react-i18next'
 import { NavLink as RouterNavLink, Outlet, useNavigate } from 'react-router'
+import { setLanguage, type SupportedLanguage } from '../../app/i18n'
 import { logoutRequest } from '../../features/auth/api'
 import { useAuthStore } from '../../features/auth/store'
 
@@ -18,6 +31,7 @@ export function AppLayout() {
   const navigate = useNavigate()
   const clear = useAuthStore((state) => state.clear)
   const { data: user } = useV1UsersMeRetrieve()
+  const { t, i18n } = useTranslation()
 
   const handleLogout = async () => {
     const { accessToken, refreshToken } = useAuthStore.getState()
@@ -43,30 +57,42 @@ export function AppLayout() {
             <Title order={4}>Innos</Title>
           </Group>
 
-          <Menu position="bottom-end" shadow="md" width={200}>
-            <Menu.Target>
-              <UnstyledButton>
-                <Group gap={6} wrap="nowrap">
-                  <Avatar radius="xl" size={28} src={user?.avatar_url} color="blue">
-                    <IconUser size={16} />
-                  </Avatar>
-                  <Text size="sm" visibleFrom="xs" truncate maw={140}>
-                    {user?.username}
-                  </Text>
-                  <IconChevronDown size={14} />
-                </Group>
-              </UnstyledButton>
-            </Menu.Target>
-            <Menu.Dropdown>
-              <Menu.Item component={RouterNavLink} to="/profile" leftSection={<IconUser size={16} />}>
-                Профиль
-              </Menu.Item>
-              <Menu.Divider />
-              <Menu.Item color="red" leftSection={<IconLogout size={16} />} onClick={handleLogout}>
-                Выйти
-              </Menu.Item>
-            </Menu.Dropdown>
-          </Menu>
+          <Group gap="sm" wrap="nowrap">
+            <SegmentedControl
+              size="xs"
+              value={i18n.language}
+              onChange={(value) => setLanguage(value as SupportedLanguage)}
+              data={[
+                { label: 'RU', value: 'ru' },
+                { label: 'EN', value: 'en' },
+              ]}
+            />
+
+            <Menu position="bottom-end" shadow="md" width={200}>
+              <Menu.Target>
+                <UnstyledButton>
+                  <Group gap={6} wrap="nowrap">
+                    <Avatar radius="xl" size={28} src={user?.avatar_url} color="blue">
+                      <IconUser size={16} />
+                    </Avatar>
+                    <Text size="sm" visibleFrom="xs" truncate maw={140}>
+                      {user?.username}
+                    </Text>
+                    <IconChevronDown size={14} />
+                  </Group>
+                </UnstyledButton>
+              </Menu.Target>
+              <Menu.Dropdown>
+                <Menu.Item component={RouterNavLink} to="/profile" leftSection={<IconUser size={16} />}>
+                  {t('nav.profile')}
+                </Menu.Item>
+                <Menu.Divider />
+                <Menu.Item color="red" leftSection={<IconLogout size={16} />} onClick={handleLogout}>
+                  {t('nav.logout')}
+                </Menu.Item>
+              </Menu.Dropdown>
+            </Menu>
+          </Group>
         </Group>
       </AppShell.Header>
 
@@ -75,21 +101,21 @@ export function AppLayout() {
           component={RouterNavLink}
           to="/"
           end
-          label="Дашборд"
+          label={t('nav.dashboard')}
           leftSection={<IconLayoutDashboard size={18} />}
           onClick={close}
         />
         <NavLink
           component={RouterNavLink}
           to="/hotels"
-          label="Отели"
+          label={t('nav.hotels')}
           leftSection={<IconBuildingSkyscraper size={18} />}
           onClick={close}
         />
         <NavLink
           component={RouterNavLink}
           to="/units"
-          label="Юниты"
+          label={t('nav.units')}
           leftSection={<IconDoor size={18} />}
           onClick={close}
         />

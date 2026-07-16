@@ -1,31 +1,38 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import {
   Button,
+  Divider,
   Group,
   Modal,
   NumberInput,
   Stack,
   Switch,
+  Text,
   Textarea,
   TextInput,
 } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { useV1UnitCategoriesCreate, useV1UnitCategoriesUpdate, type UnitCategory } from '@innos/api'
+import type { TFunction } from 'i18next'
 import { Controller, useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
+import { MediaManager } from '../uploads/MediaManager'
 import { FieldLabel } from '../../shared/ui/FieldLabel'
 import { extractErrorMessage } from '../../shared/api/error'
 
-const categoryFormSchema = z.object({
-  name: z.string().min(1, 'Введите название').max(255),
-  description: z.string().optional(),
-  use_shared_media: z.boolean(),
-  is_active: z.boolean(),
-  child_price_age_from: z.number().int().min(0).max(32767).nullable().optional(),
-  child_price_age_to: z.number().int().min(0).max(32767).nullable().optional(),
-})
+function createCategoryFormSchema(t: TFunction) {
+  return z.object({
+    name: z.string().min(1, t('categories.form.nameRequired')).max(255),
+    description: z.string().optional(),
+    use_shared_media: z.boolean(),
+    is_active: z.boolean(),
+    child_price_age_from: z.number().int().min(0).max(32767).nullable().optional(),
+    child_price_age_to: z.number().int().min(0).max(32767).nullable().optional(),
+  })
+}
 
-type CategoryFormValues = z.infer<typeof categoryFormSchema>
+type CategoryFormValues = z.infer<ReturnType<typeof createCategoryFormSchema>>
 
 function toFormValues(category?: UnitCategory): CategoryFormValues {
   return {
@@ -53,6 +60,7 @@ export function UnitCategoryFormModal({
   category,
   onSuccess,
 }: UnitCategoryFormModalProps) {
+  const { t } = useTranslation()
   const isEdit = Boolean(category)
 
   const {
@@ -61,7 +69,7 @@ export function UnitCategoryFormModal({
     control,
     formState: { errors, isSubmitting },
   } = useForm<CategoryFormValues>({
-    resolver: zodResolver(categoryFormSchema),
+    resolver: zodResolver(createCategoryFormSchema(t)),
     values: toFormValues(category),
   })
 
@@ -76,7 +84,7 @@ export function UnitCategoryFormModal({
         : await createMutation.mutateAsync({ data: payload })
       notifications.show({
         color: 'green',
-        message: isEdit ? 'Категория обновлена' : 'Категория создана',
+        message: isEdit ? t('categories.form.updatedMessage') : t('categories.form.createdMessage'),
       })
       onSuccess?.(saved)
       onClose()
@@ -89,24 +97,46 @@ export function UnitCategoryFormModal({
     <Modal
       opened={opened}
       onClose={onClose}
-      title={isEdit ? 'Изменить категорию' : 'Новая категория'}
+      title={isEdit ? t('categories.form.titleEdit') : t('categories.form.titleCreate')}
     >
       <form onSubmit={handleSubmit(onSubmit)} noValidate>
         <Stack gap="sm">
           <TextInput
-            label="Название"
+            label={t('categories.form.nameLabel')}
             withAsterisk
             error={errors.name?.message}
             {...register('name')}
           />
 
-          <Textarea label="Описание" autosize minRows={2} {...register('description')} />
-
-          <Switch
-            label="Общие фото/видео для всех единиц категории"
-            {...register('use_shared_media')}
+          <Textarea
+            label={t('categories.form.descriptionLabel')}
+            autosize
+            minRows={2}
+            {...register('description')}
           />
-          <Switch label="Активна" {...register('is_active')} />
+
+          <Controller
+            name="use_shared_media"
+            control={control}
+            render={({ field }) => (
+              <Switch
+                label={t('categories.form.useSharedMediaLabel')}
+                checked={field.value}
+                onChange={(event) => field.onChange(event.currentTarget.checked)}
+              />
+            )}
+          />
+          <Controller
+            name="is_active"
+            control={control}
+            render={({ field }) => (
+              <Switch
+                label={t('common.active')}
+                checked={field.value}
+                onChange={(event) => field.onChange(event.currentTarget.checked)}
+              />
+            )}
+          />
 
           <Group grow>
             <Controller
@@ -116,8 +146,8 @@ export function UnitCategoryFormModal({
                 <NumberInput
                   label={
                     <FieldLabel
-                      text="Детская цена — возраст от"
-                      hint="Пусто — применяются настройки отеля, а если там тоже пусто — из профиля"
+                      text={t('common.childAgeFromLabel')}
+                      hint={t('categories.form.childAgeFromHint')}
                     />
                   }
                   min={0}
@@ -131,7 +161,12 @@ export function UnitCategoryFormModal({
               control={control}
               render={({ field }) => (
                 <NumberInput
-                  label={<FieldLabel text="Детская цена — возраст до" hint="Включительно" />}
+                  label={
+                    <FieldLabel
+                      text={t('common.childAgeToLabel')}
+                      hint={t('common.childAgeToHint')}
+                    />
+                  }
                   min={0}
                   value={field.value ?? ''}
                   onChange={(value) => field.onChange(value === '' ? null : Number(value))}
@@ -140,12 +175,21 @@ export function UnitCategoryFormModal({
             />
           </Group>
 
+          <Divider label={t('common.photo')} labelPosition="left" />
+          {isEdit ? (
+            <MediaManager parentType="category" parentId={category!.id} />
+          ) : (
+            <Text size="sm" c="dimmed">
+              {t('categories.form.photoSaveHint')}
+            </Text>
+          )}
+
           <Group justify="flex-end" mt="sm">
             <Button variant="default" onClick={onClose}>
-              Отмена
+              {t('common.cancel')}
             </Button>
             <Button type="submit" loading={isSubmitting}>
-              {isEdit ? 'Сохранить' : 'Создать'}
+              {isEdit ? t('common.save') : t('common.create')}
             </Button>
           </Group>
         </Stack>

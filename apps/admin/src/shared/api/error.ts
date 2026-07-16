@@ -1,4 +1,5 @@
 import { ApiError } from '@innos/api'
+import i18n from '../../app/i18n'
 import { AuthApiError } from '../../features/auth/api'
 
 function firstMessage(value: string | string[] | undefined): string | undefined {
@@ -19,5 +20,5 @@ export function extractErrorMessage(error: unknown): string {
       }
     }
   }
-  return 'Не удалось выполнить запрос. Попробуйте ещё раз.'
+  return i18n.t('common.genericError')
 }

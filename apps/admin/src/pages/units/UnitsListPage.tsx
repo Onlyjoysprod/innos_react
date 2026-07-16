@@ -26,12 +26,14 @@ import {
 import { IconPlus, IconSearch, IconTrash, IconPencil } from '@tabler/icons-react'
 import { keepPreviousData, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { UnitFormModal } from '../../features/units/UnitFormModal'
 import { extractErrorMessage } from '../../shared/api/error'
 
 const unitsQueryKey = ['/api/v1/units/']
 
 export function UnitsListPage() {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
 
   const [search, setSearch] = useState('')
@@ -76,14 +78,14 @@ export function UnitsListPage() {
 
   const handleDelete = (unit: Unit) => {
     modals.openConfirmModal({
-      title: 'Удалить единицу',
-      children: <Text size="sm">Удалить «{unit.name}»? Это действие необратимо.</Text>,
-      labels: { confirm: 'Удалить', cancel: 'Отмена' },
+      title: t('units.list.deleteTitle'),
+      children: <Text size="sm">{t('units.list.deleteConfirm', { name: unit.name })}</Text>,
+      labels: { confirm: t('common.delete'), cancel: t('common.cancel') },
       confirmProps: { color: 'red' },
       onConfirm: async () => {
         try {
           await destroyMutation.mutateAsync({ id: unit.id })
-          notifications.show({ color: 'green', message: 'Единица удалена' })
+          notifications.show({ color: 'green', message: t('units.list.deletedMessage') })
           invalidateList()
         } catch (error) {
           notifications.show({ color: 'red', message: extractErrorMessage(error) })
@@ -97,15 +99,15 @@ export function UnitsListPage() {
   return (
     <Stack gap="md">
       <Group justify="space-between">
-        <Title order={2}>Юниты</Title>
+        <Title order={2}>{t('units.list.title')}</Title>
         <Button leftSection={<IconPlus size={16} />} onClick={handleCreate}>
-          Добавить единицу
+          {t('units.list.addButton')}
         </Button>
       </Group>
 
       <Group>
         <TextInput
-          placeholder="Поиск по названию..."
+          placeholder={t('units.list.searchPlaceholder')}
           leftSection={<IconSearch size={16} />}
           value={search}
           onChange={(event) => {
@@ -115,7 +117,7 @@ export function UnitsListPage() {
           maw={320}
         />
         <Select
-          placeholder="Все отели"
+          placeholder={t('units.list.hotelFilterPlaceholder')}
           clearable
           data={hotelOptions}
           value={hotelFilter}
@@ -133,11 +135,11 @@ export function UnitsListPage() {
           <Table verticalSpacing="sm" highlightOnHover>
             <Table.Thead>
               <Table.Tr>
-                <Table.Th>Название</Table.Th>
-                <Table.Th>Отель</Table.Th>
-                <Table.Th>Категория</Table.Th>
-                <Table.Th>Вместимость</Table.Th>
-                <Table.Th>Статус</Table.Th>
+                <Table.Th>{t('units.list.columnName')}</Table.Th>
+                <Table.Th>{t('units.list.columnHotel')}</Table.Th>
+                <Table.Th>{t('units.list.columnCategory')}</Table.Th>
+                <Table.Th>{t('units.list.columnCapacity')}</Table.Th>
+                <Table.Th>{t('units.list.columnStatus')}</Table.Th>
                 <Table.Th />
               </Table.Tr>
             </Table.Thead>
@@ -150,7 +152,7 @@ export function UnitsListPage() {
                       (hotelNameById.get(unit.hotel) ?? '—')
                     ) : (
                       <Text c="dimmed" fs="italic" span>
-                        Самостоятельная
+                        {t('units.list.standaloneLabel')}
                       </Text>
                     )}
                   </Table.Td>
@@ -158,11 +160,14 @@ export function UnitsListPage() {
                     {unit.category ? (categoryNameById.get(unit.category) ?? '—') : '—'}
                   </Table.Td>
                   <Table.Td>
-                    {unit.adult_capacity} взр. + {unit.child_capacity} дет.
+                    {t('units.list.capacityFormat', {
+                      adults: unit.adult_capacity,
+                      children: unit.child_capacity,
+                    })}
                   </Table.Td>
                   <Table.Td>
                     <Badge color={unit.is_active ? 'green' : 'gray'} variant="light">
-                      {unit.is_active ? 'Активен' : 'Неактивен'}
+                      {unit.is_active ? t('common.active') : t('common.inactive')}
                     </Badge>
                   </Table.Td>
                   <Table.Td>
@@ -183,7 +188,7 @@ export function UnitsListPage() {
 
         {!isLoading && data?.results.length === 0 && (
           <Text c="dimmed" ta="center" mt="md">
-            Юниты не найдены
+            {t('units.list.empty')}
           </Text>
         )}
 

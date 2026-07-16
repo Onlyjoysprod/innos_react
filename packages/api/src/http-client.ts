@@ -1,6 +1,7 @@
 export interface HttpClientConfig {
   baseUrl: string
   getAccessToken?: () => string | null | undefined
+  getLanguage?: () => string | null | undefined
   refreshAccessToken?: () => Promise<string | null>
   onAuthFailure?: () => void
 }
@@ -27,6 +28,10 @@ async function performRequest(url: string, options: RequestInit): Promise<Respon
   const headers = new Headers(options.headers)
   if (token) {
     headers.set('Authorization', `Bearer ${token}`)
+  }
+  const language = config.getLanguage?.()
+  if (language) {
+    headers.set('Accept-Language', language)
   }
   if (options.body && !headers.has('Content-Type') && !(options.body instanceof FormData)) {
     headers.set('Content-Type', 'application/json')

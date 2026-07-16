@@ -1,8 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import {
+  ActionIcon,
+  Avatar,
   Badge,
   Button,
   Card,
+  FileButton,
   Group,
   NumberInput,
   PasswordInput,
@@ -13,21 +16,32 @@ import {
   Title,
 } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
-import { useV1UsersMeRetrieve, useV1UsersMeUpdatePartialUpdate } from '@innos/api'
+import {
+  getV1UsersMeRetrieveQueryKey,
+  useV1UsersMeRetrieve,
+  useV1UsersMeUpdatePartialUpdate,
+} from '@innos/api'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { IconCamera, IconTrash, IconUser } from '@tabler/icons-react'
+import type { TFunction } from 'i18next'
 import { Controller, useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { useChangePassword } from '../features/profile/api'
+import { deleteAvatar, uploadAvatar } from '../features/uploads/api'
 import { extractErrorMessage } from '../shared/api/error'
 import { FieldLabel } from '../shared/ui/FieldLabel'
 
-const profileSchema = z.object({
-  email: z.string().min(1, 'Введите email').email('Некорректный email'),
-  phone: z.string().min(1, 'Введите телефон'),
-  company_name: z.string().min(1, 'Введите название компании'),
-  auto_renew: z.boolean(),
-})
+function createProfileSchema(t: TFunction) {
+  return z.object({
+    email: z.string().min(1, t('profile.emailRequired')).email(t('profile.emailInvalid')),
+    phone: z.string().min(1, t('profile.phoneRequired')),
+    company_name: z.string().min(1, t('profile.companyNameRequired')),
+    auto_renew: z.boolean(),
+  })
+}
 
-type ProfileFormValues = z.infer<typeof profileSchema>
+type ProfileFormValues = z.infer<ReturnType<typeof createProfileSchema>>
 
 const childAgeSchema = z.object({
   child_price_age_from: z.number().int().min(0).max(32767).nullable().optional(),
@@ -36,29 +50,98 @@ const childAgeSchema = z.object({
 
 type ChildAgeFormValues = z.infer<typeof childAgeSchema>
 
-const passwordSchema = z
-  .object({
-    old_password: z.string().min(1, 'Введите текущий пароль'),
-    new_password: z.string().min(8, 'Минимум 8 символов'),
-    new_password_confirm: z.string().min(1, 'Повторите новый пароль'),
+function createPasswordSchema(t: TFunction) {
+  return z
+    .object({
+      old_password: z.string().min(1, t('profile.oldPasswordRequired')),
+      new_password: z.string().min(8, t('profile.newPasswordMin')),
+      new_password_confirm: z.string().min(1, t('profile.newPasswordConfirmRequired')),
+    })
+    .refine((data) => data.new_password === data.new_password_confirm, {
+      message: t('profile.passwordMismatch'),
+      path: ['new_password_confirm'],
+    })
+}
+
+type PasswordFormValues = z.infer<ReturnType<typeof createPasswordSchema>>
+
+function AvatarUploader() {
+  const { data: user } = useV1UsersMeRetrieve()
+  const queryClient = useQueryClient()
+
+  const invalidateUser = () =>
+    queryClient.invalidateQueries({ queryKey: getV1UsersMeRetrieveQueryKey() })
+
+  const uploadMutation = useMutation({
+    mutationFn: uploadAvatar,
+    onSuccess: invalidateUser,
   })
-  .refine((data) => data.new_password === data.new_password_confirm, {
-    message: 'Пароли не совпадают',
-    path: ['new_password_confirm'],
+  const deleteMutation = useMutation({
+    mutationFn: deleteAvatar,
+    onSuccess: invalidateUser,
   })
 
-type PasswordFormValues = z.infer<typeof passwordSchema>
+  const handleUpload = async (file: File | null) => {
+    if (!file) return
+    try {
+      await uploadMutation.mutateAsync(file)
+    } catch (error) {
+      notifications.show({ color: 'red', message: extractErrorMessage(error) })
+    }
+  }
+
+  const handleDelete = async () => {
+    try {
+      await deleteMutation.mutateAsync()
+    } catch (error) {
+      notifications.show({ color: 'red', message: extractErrorMessage(error) })
+    }
+  }
+
+  const isBusy = uploadMutation.isPending || deleteMutation.isPending
+
+  return (
+    <div style={{ position: 'relative' }}>
+      <Avatar src={user?.avatar_url} size={64} radius="xl" color="blue">
+        <IconUser size={28} />
+      </Avatar>
+      <Group gap={4} mt={6} justify="center">
+        <FileButton onChange={handleUpload} accept="image/*">
+          {(props) => (
+            <ActionIcon {...props} size="sm" variant="light" loading={uploadMutation.isPending}>
+              <IconCamera size={14} />
+            </ActionIcon>
+          )}
+        </FileButton>
+        {user?.avatar_url && (
+          <ActionIcon
+            size="sm"
+            variant="light"
+            color="red"
+            onClick={handleDelete}
+            loading={deleteMutation.isPending}
+            disabled={isBusy}
+          >
+            <IconTrash size={14} />
+          </ActionIcon>
+        )}
+      </Group>
+    </div>
+  )
+}
 
 function ProfileForm() {
+  const { t } = useTranslation()
   const { data: user } = useV1UsersMeRetrieve()
   const updateMutation = useV1UsersMeUpdatePartialUpdate()
 
   const {
     register,
     handleSubmit,
+    control,
     formState: { errors, isSubmitting },
   } = useForm<ProfileFormValues>({
-    resolver: zodResolver(profileSchema),
+    resolver: zodResolver(createProfileSchema(t)),
     values: {
       email: user?.email ?? '',
       phone: user?.phone ?? '',
@@ -70,7 +153,7 @@ function ProfileForm() {
   const onSubmit = async (values: ProfileFormValues) => {
     try {
       await updateMutation.mutateAsync({ data: values })
-      notifications.show({ color: 'green', message: 'Профиль обновлён' })
+      notifications.show({ color: 'green', message: t('profile.updatedMessage') })
     } catch (error) {
       notifications.show({ color: 'red', message: extractErrorMessage(error) })
     }
@@ -79,31 +162,34 @@ function ProfileForm() {
   return (
     <Card withBorder padding="lg">
       <Stack gap="md">
-        <div>
-          <Title order={4}>Профиль</Title>
-          <Group gap="xs" mt={4}>
-            <Text size="sm" c="dimmed">
-              {user?.username}
-            </Text>
-            {user?.is_subscription_active && (
-              <Badge color="green" variant="light" size="sm">
-                Подписка активна
-              </Badge>
-            )}
-          </Group>
-        </div>
+        <Group gap="md" align="flex-start">
+          <AvatarUploader />
+          <div>
+            <Title order={4}>{t('profile.title')}</Title>
+            <Group gap="xs" mt={4}>
+              <Text size="sm" c="dimmed">
+                {user?.username}
+              </Text>
+              {user?.is_subscription_active && (
+                <Badge color="green" variant="light" size="sm">
+                  {t('profile.subscriptionActiveBadge')}
+                </Badge>
+              )}
+            </Group>
+          </div>
+        </Group>
 
         <form onSubmit={handleSubmit(onSubmit)} noValidate>
           <Stack gap="sm">
             <Group grow>
               <TextInput
-                label="Email"
+                label={t('profile.emailLabel')}
                 withAsterisk
                 error={errors.email?.message}
                 {...register('email')}
               />
               <TextInput
-                label="Телефон"
+                label={t('profile.phoneLabel')}
                 withAsterisk
                 error={errors.phone?.message}
                 {...register('phone')}
@@ -111,21 +197,28 @@ function ProfileForm() {
             </Group>
 
             <TextInput
-              label="Название компании"
+              label={t('profile.companyNameLabel')}
               withAsterisk
               error={errors.company_name?.message}
               {...register('company_name')}
             />
 
-            <Switch
-              label="Автопродление подписки"
-              description="При приближении срока окончания подписки автоматически создаётся платёж на продление"
-              {...register('auto_renew')}
+            <Controller
+              name="auto_renew"
+              control={control}
+              render={({ field }) => (
+                <Switch
+                  label={t('profile.autoRenewLabel')}
+                  description={t('profile.autoRenewDescription')}
+                  checked={field.value}
+                  onChange={(event) => field.onChange(event.currentTarget.checked)}
+                />
+              )}
             />
 
             <Group justify="flex-end">
               <Button type="submit" loading={isSubmitting}>
-                Сохранить
+                {t('common.save')}
               </Button>
             </Group>
           </Stack>
@@ -136,6 +229,7 @@ function ProfileForm() {
 }
 
 function ChildAgeSettingsForm() {
+  const { t } = useTranslation()
   const { data: user } = useV1UsersMeRetrieve()
   const updateMutation = useV1UsersMeUpdatePartialUpdate()
 
@@ -154,7 +248,7 @@ function ChildAgeSettingsForm() {
   const onSubmit = async (values: ChildAgeFormValues) => {
     try {
       await updateMutation.mutateAsync({ data: values })
-      notifications.show({ color: 'green', message: 'Настройки детского возраста обновлены' })
+      notifications.show({ color: 'green', message: t('profile.childAgeUpdatedMessage') })
     } catch (error) {
       notifications.show({ color: 'red', message: extractErrorMessage(error) })
     }
@@ -163,7 +257,7 @@ function ChildAgeSettingsForm() {
   return (
     <Card withBorder padding="lg">
       <Stack gap="md">
-        <Title order={4}>Общие настройки детского возраста</Title>
+        <Title order={4}>{t('profile.childAgeSectionTitle')}</Title>
 
         <form onSubmit={handleSubmit(onSubmit)} noValidate>
           <Stack gap="sm">
@@ -175,8 +269,8 @@ function ChildAgeSettingsForm() {
                   <NumberInput
                     label={
                       <FieldLabel
-                        text="Возраст от"
-                        hint="Пусто — дети тарифицируются как взрослые везде, где не задано иное. Младше этого возраста — бесплатно"
+                        text={t('common.childAgeFromLabel')}
+                        hint={t('profile.childAgeFromHint')}
                       />
                     }
                     min={0}
@@ -190,7 +284,12 @@ function ChildAgeSettingsForm() {
                 control={control}
                 render={({ field }) => (
                   <NumberInput
-                    label={<FieldLabel text="Возраст до" hint="Включительно" />}
+                    label={
+                      <FieldLabel
+                        text={t('common.childAgeToLabel')}
+                        hint={t('common.childAgeToHint')}
+                      />
+                    }
                     min={0}
                     value={field.value ?? ''}
                     onChange={(value) => field.onChange(value === '' ? null : Number(value))}
@@ -201,7 +300,7 @@ function ChildAgeSettingsForm() {
 
             <Group justify="flex-end">
               <Button type="submit" loading={isSubmitting}>
-                Сохранить
+                {t('common.save')}
               </Button>
             </Group>
           </Stack>
@@ -212,6 +311,7 @@ function ChildAgeSettingsForm() {
 }
 
 function PasswordForm() {
+  const { t } = useTranslation()
   const changePasswordMutation = useChangePassword()
 
   const {
@@ -220,7 +320,7 @@ function PasswordForm() {
     reset,
     formState: { errors, isSubmitting },
   } = useForm<PasswordFormValues>({
-    resolver: zodResolver(passwordSchema),
+    resolver: zodResolver(createPasswordSchema(t)),
   })
 
   const onSubmit = async (values: PasswordFormValues) => {
@@ -230,7 +330,7 @@ function PasswordForm() {
         new_password: values.new_password,
         new_password_confirm: values.new_password_confirm,
       })
-      notifications.show({ color: 'green', message: 'Пароль изменён' })
+      notifications.show({ color: 'green', message: t('profile.passwordUpdatedMessage') })
       reset()
     } catch (error) {
       notifications.show({ color: 'red', message: extractErrorMessage(error) })
@@ -240,25 +340,25 @@ function PasswordForm() {
   return (
     <Card withBorder padding="lg">
       <Stack gap="md">
-        <Title order={4}>Смена пароля</Title>
+        <Title order={4}>{t('profile.passwordSectionTitle')}</Title>
 
         <form onSubmit={handleSubmit(onSubmit)} noValidate>
           <Stack gap="sm">
             <PasswordInput
-              label="Текущий пароль"
+              label={t('profile.oldPasswordLabel')}
               autoComplete="current-password"
               error={errors.old_password?.message}
               {...register('old_password')}
             />
             <Group grow>
               <PasswordInput
-                label="Новый пароль"
+                label={t('profile.newPasswordLabel')}
                 autoComplete="new-password"
                 error={errors.new_password?.message}
                 {...register('new_password')}
               />
               <PasswordInput
-                label="Повторите новый пароль"
+                label={t('profile.newPasswordConfirmLabel')}
                 autoComplete="new-password"
                 error={errors.new_password_confirm?.message}
                 {...register('new_password_confirm')}
@@ -267,7 +367,7 @@ function PasswordForm() {
 
             <Group justify="flex-end">
               <Button type="submit" loading={isSubmitting}>
-                Изменить пароль
+                {t('profile.changePasswordButton')}
               </Button>
             </Group>
           </Stack>

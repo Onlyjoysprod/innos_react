@@ -10,6 +10,7 @@ import {
   SegmentedControl,
   Stack,
   Switch,
+  Text,
   Textarea,
   TextInput,
 } from '@mantine/core'
@@ -24,51 +25,66 @@ import {
   type Unit,
 } from '@innos/api'
 import { IconChevronDown, IconChevronUp } from '@tabler/icons-react'
+import type { TFunction } from 'i18next'
 import { Controller, useForm, useWatch } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
+import { useMediaList } from '../uploads/api'
+import { LogoUploader } from '../uploads/LogoUploader'
+import { MediaManager } from '../uploads/MediaManager'
 import { FieldLabel } from '../../shared/ui/FieldLabel'
 import { extractErrorMessage } from '../../shared/api/error'
 
-const unitFormSchema = z
-  .object({
-    type: z.enum(['hotel', 'standalone']),
-    hotel: z.number().nullable().optional(),
-    category: z.number().nullable().optional(),
-    name: z.string().min(1, 'Введите название').max(255),
-    description: z.string().optional(),
-    adult_capacity: z.number().int().min(0),
-    child_capacity: z.number().int().min(0),
-    area: z.number().nullable().optional(),
-    floor: z.number().int().nullable().optional(),
-    is_active: z.boolean(),
-    star_rating: z.number().int().min(1).max(5).nullable().optional(),
-    country: z.string().optional(),
-    city: z.string().optional(),
-    address: z.string().optional(),
-    phone: z.string().optional(),
-    email: z.string().email('Некорректный email').optional().or(z.literal('')),
-    website: z.string().optional(),
-    postal_code: z.string().optional(),
-    check_in_time: z.string().optional(),
-    check_out_time: z.string().optional(),
-    child_price_age_from: z.number().int().min(0).max(32767).nullable().optional(),
-    child_price_age_to: z.number().int().min(0).max(32767).nullable().optional(),
-  })
-  .superRefine((data, ctx) => {
-    if (data.type === 'hotel' && !data.hotel) {
-      ctx.addIssue({ code: 'custom', path: ['hotel'], message: 'Выберите отель' })
-    }
-    if (data.type === 'standalone') {
-      if (!data.check_in_time) {
-        ctx.addIssue({ code: 'custom', path: ['check_in_time'], message: 'Укажите время заезда' })
+function createUnitFormSchema(t: TFunction) {
+  return z
+    .object({
+      type: z.enum(['hotel', 'standalone']),
+      hotel: z.number().nullable().optional(),
+      category: z.number().nullable().optional(),
+      name: z.string().min(1, t('units.form.nameRequired')).max(255),
+      description: z.string().optional(),
+      adult_capacity: z.number().int().min(0),
+      child_capacity: z.number().int().min(0),
+      area: z.number().nullable().optional(),
+      floor: z.number().int().nullable().optional(),
+      is_active: z.boolean(),
+      star_rating: z.number().int().min(1).max(5).nullable().optional(),
+      country: z.string().optional(),
+      city: z.string().optional(),
+      address: z.string().optional(),
+      phone: z.string().optional(),
+      email: z.string().email(t('units.form.emailInvalid')).optional().or(z.literal('')),
+      website: z.string().optional(),
+      postal_code: z.string().optional(),
+      check_in_time: z.string().optional(),
+      check_out_time: z.string().optional(),
+      child_price_age_from: z.number().int().min(0).max(32767).nullable().optional(),
+      child_price_age_to: z.number().int().min(0).max(32767).nullable().optional(),
+    })
+    .superRefine((data, ctx) => {
+      if (data.type === 'hotel' && !data.hotel) {
+        ctx.addIssue({ code: 'custom', path: ['hotel'], message: t('units.form.hotelRequired') })
       }
-      if (!data.check_out_time) {
-        ctx.addIssue({ code: 'custom', path: ['check_out_time'], message: 'Укажите время выезда' })
+      if (data.type === 'standalone') {
+        if (!data.check_in_time) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['check_in_time'],
+            message: t('units.form.checkInRequired'),
+          })
+        }
+        if (!data.check_out_time) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['check_out_time'],
+            message: t('units.form.checkOutRequired'),
+          })
+        }
       }
-    }
-  })
+    })
+}
 
-type UnitFormValues = z.infer<typeof unitFormSchema>
+type UnitFormValues = z.infer<ReturnType<typeof createUnitFormSchema>>
 
 function toFormValues(unit?: Unit, defaultHotelId?: number): UnitFormValues {
   const type: UnitFormValues['type'] = unit
@@ -120,6 +136,7 @@ export function UnitFormModal({
   defaultHotelId,
   onSuccess,
 }: UnitFormModalProps) {
+  const { t } = useTranslation()
   const isEdit = Boolean(unit)
   const [advancedOpened, { toggle: toggleAdvanced }] = useDisclosure(false)
   const hotelLocked = !isEdit && defaultHotelId != null
@@ -132,12 +149,13 @@ export function UnitFormModal({
     getValues,
     formState: { errors, isSubmitting },
   } = useForm<UnitFormValues>({
-    resolver: zodResolver(unitFormSchema),
+    resolver: zodResolver(createUnitFormSchema(t)),
     values: toFormValues(unit, defaultHotelId),
   })
 
   const type = useWatch({ control, name: 'type' })
   const selectedHotelId = useWatch({ control, name: 'hotel' })
+  const selectedCategoryId = useWatch({ control, name: 'category' })
 
   const { data: hotelsData } = useV1HotelsList(
     { page: 1 },
@@ -183,7 +201,7 @@ export function UnitFormModal({
         : await createMutation.mutateAsync({ data: payload })
       notifications.show({
         color: 'green',
-        message: isEdit ? 'Единица обновлена' : 'Единица создана',
+        message: isEdit ? t('units.form.updatedMessage') : t('units.form.createdMessage'),
       })
       onSuccess?.(saved)
       onClose()
@@ -200,12 +218,16 @@ export function UnitFormModal({
     value: String(category.id),
     label: category.name,
   }))
+  const selectedCategory = categoriesData?.results.find((c) => c.id === selectedCategoryId)
+  const usesSharedMedia = type === 'hotel' && Boolean(selectedCategory?.use_shared_media)
+  const { data: unitMedia } = useMediaList('unit', unit?.id ?? 0)
+  const unitLogo = unitMedia?.find((item) => item.is_logo)
 
   return (
     <Modal
       opened={opened}
       onClose={onClose}
-      title={isEdit ? 'Изменить единицу' : 'Новая бронируемая единица'}
+      title={isEdit ? t('units.form.titleEdit') : t('units.form.titleCreate')}
       size="lg"
     >
       <form onSubmit={handleSubmit(onSubmit)} noValidate>
@@ -219,8 +241,8 @@ export function UnitFormModal({
                   disabled={isEdit}
                   fullWidth
                   data={[
-                    { label: 'Номер в отеле', value: 'hotel' },
-                    { label: 'Самостоятельная единица', value: 'standalone' },
+                    { label: t('units.form.typeHotelOption'), value: 'hotel' },
+                    { label: t('units.form.typeStandaloneOption'), value: 'standalone' },
                   ]}
                   value={field.value}
                   onChange={(value) => {
@@ -243,7 +265,7 @@ export function UnitFormModal({
               control={control}
               render={({ field }) => (
                 <Select
-                  label="Отель"
+                  label={t('units.form.hotelLabel')}
                   withAsterisk
                   data={hotelOptions}
                   error={errors.hotel?.message}
@@ -263,8 +285,8 @@ export function UnitFormModal({
               control={control}
               render={({ field }) => (
                 <Select
-                  label="Категория"
-                  placeholder="Без категории"
+                  label={t('units.form.categoryLabel')}
+                  placeholder={t('units.form.categoryPlaceholder')}
                   clearable
                   disabled={!selectedHotelId}
                   data={categoryOptions}
@@ -276,7 +298,7 @@ export function UnitFormModal({
           )}
 
           <TextInput
-            label="Название"
+            label={t('units.form.nameLabel')}
             withAsterisk
             error={errors.name?.message}
             {...register('name')}
@@ -290,8 +312,8 @@ export function UnitFormModal({
                 <NumberInput
                   label={
                     <FieldLabel
-                      text="Вместимость взрослых"
-                      hint="Универсальные места — их может занять как взрослый, так и ребёнок"
+                      text={t('units.form.adultCapacityLabel')}
+                      hint={t('units.form.adultCapacityHint')}
                     />
                   }
                   min={0}
@@ -307,8 +329,8 @@ export function UnitFormModal({
                 <NumberInput
                   label={
                     <FieldLabel
-                      text="Вместимость детских мест"
-                      hint="Только для детей — взрослый гость такое место занять не может"
+                      text={t('units.form.childCapacityLabel')}
+                      hint={t('units.form.childCapacityHint')}
                     />
                   }
                   min={0}
@@ -325,7 +347,7 @@ export function UnitFormModal({
               control={control}
               render={({ field }) => (
                 <NumberInput
-                  label="Площадь, м²"
+                  label={t('units.form.areaLabel')}
                   decimalScale={1}
                   min={0}
                   value={field.value ?? ''}
@@ -338,7 +360,7 @@ export function UnitFormModal({
               control={control}
               render={({ field }) => (
                 <NumberInput
-                  label="Этаж"
+                  label={t('units.form.floorLabel')}
                   value={field.value ?? ''}
                   onChange={(value) => field.onChange(value === '' ? null : Number(value))}
                 />
@@ -346,25 +368,44 @@ export function UnitFormModal({
             />
           </Group>
 
-          <Switch label="Активен" {...register('is_active')} />
+          <Controller
+            name="is_active"
+            control={control}
+            render={({ field }) => (
+              <Switch
+                label={t('common.active')}
+                checked={field.value}
+                onChange={(event) => field.onChange(event.currentTarget.checked)}
+              />
+            )}
+          />
 
-          <Textarea label="Описание" autosize minRows={2} {...register('description')} />
+          <Textarea
+            label={t('units.form.descriptionLabel')}
+            autosize
+            minRows={2}
+            {...register('description')}
+          />
 
           {type === 'standalone' && (
             <>
-              <Divider label="Адрес и контакты" labelPosition="left" />
+              <Divider label={t('units.form.addressSectionTitle')} labelPosition="left" />
               <Group grow>
-                <TextInput label="Страна" {...register('country')} />
-                <TextInput label="Город" {...register('city')} />
+                <TextInput label={t('units.form.countryLabel')} {...register('country')} />
+                <TextInput label={t('units.form.cityLabel')} {...register('city')} />
               </Group>
-              <TextInput label="Адрес" {...register('address')} />
+              <TextInput label={t('units.form.addressLabel')} {...register('address')} />
               <Group grow>
-                <TextInput label="Телефон" {...register('phone')} />
-                <TextInput label="Email" error={errors.email?.message} {...register('email')} />
+                <TextInput label={t('units.form.phoneLabel')} {...register('phone')} />
+                <TextInput
+                  label={t('units.form.emailLabel')}
+                  error={errors.email?.message}
+                  {...register('email')}
+                />
               </Group>
               <Group grow>
-                <TextInput label="Сайт" {...register('website')} />
-                <TextInput label="Индекс" {...register('postal_code')} />
+                <TextInput label={t('units.form.websiteLabel')} {...register('website')} />
+                <TextInput label={t('units.form.postalCodeLabel')} {...register('postal_code')} />
               </Group>
               <Group grow>
                 <Controller
@@ -372,7 +413,7 @@ export function UnitFormModal({
                   control={control}
                   render={({ field }) => (
                     <NumberInput
-                      label="Звёздность"
+                      label={t('units.form.starRatingLabel')}
                       min={1}
                       max={5}
                       value={field.value ?? ''}
@@ -381,13 +422,13 @@ export function UnitFormModal({
                   )}
                 />
                 <TimeInput
-                  label="Время заезда"
+                  label={t('units.form.checkInLabel')}
                   withAsterisk
                   error={errors.check_in_time?.message}
                   {...register('check_in_time')}
                 />
                 <TimeInput
-                  label="Время выезда"
+                  label={t('units.form.checkOutLabel')}
                   withAsterisk
                   error={errors.check_out_time?.message}
                   {...register('check_out_time')}
@@ -405,7 +446,7 @@ export function UnitFormModal({
             onClick={toggleAdvanced}
             style={{ alignSelf: 'flex-start' }}
           >
-            Настройки детской цены
+            {t('units.form.advancedButtonLabel')}
           </Button>
 
           <Collapse expanded={advancedOpened}>
@@ -417,8 +458,8 @@ export function UnitFormModal({
                   <NumberInput
                     label={
                       <FieldLabel
-                        text="Детская цена — возраст от"
-                        hint="Пусто — применяются настройки категории/отеля, а если нигде не заданы — из профиля"
+                        text={t('common.childAgeFromLabel')}
+                        hint={t('units.form.childAgeFromHint')}
                       />
                     }
                     min={0}
@@ -432,7 +473,12 @@ export function UnitFormModal({
                 control={control}
                 render={({ field }) => (
                   <NumberInput
-                    label={<FieldLabel text="Детская цена — возраст до" hint="Включительно" />}
+                    label={
+                      <FieldLabel
+                        text={t('common.childAgeToLabel')}
+                        hint={t('common.childAgeToHint')}
+                      />
+                    }
                     min={0}
                     value={field.value ?? ''}
                     onChange={(value) => field.onChange(value === '' ? null : Number(value))}
@@ -442,12 +488,37 @@ export function UnitFormModal({
             </Group>
           </Collapse>
 
+          <Divider label={t('common.photo')} labelPosition="left" />
+          {!isEdit ? (
+            <Text size="sm" c="dimmed">
+              {t('units.form.photoSaveHint')}
+            </Text>
+          ) : usesSharedMedia ? (
+            <Text size="sm" c="dimmed">
+              {t('units.form.sharedMediaNotice', { name: selectedCategory?.name })}
+            </Text>
+          ) : (
+            <Stack gap="md">
+              {type === 'standalone' && <LogoUploader parentType="unit" parentId={unit!.id} />}
+              <div>
+                <Text size="sm" fw={500} mb={4}>
+                  {t('common.photo')}
+                </Text>
+                <MediaManager
+                  parentType="unit"
+                  parentId={unit!.id}
+                  excludeUploadId={unitLogo?.id}
+                />
+              </div>
+            </Stack>
+          )}
+
           <Group justify="flex-end" mt="sm">
             <Button variant="default" onClick={onClose}>
-              Отмена
+              {t('common.cancel')}
             </Button>
             <Button type="submit" loading={isSubmitting}>
-              {isEdit ? 'Сохранить' : 'Создать'}
+              {isEdit ? t('common.save') : t('common.create')}
             </Button>
           </Group>
         </Stack>

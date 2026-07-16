@@ -30,21 +30,27 @@ import {
   IconBuildingSkyscraper,
   IconDoor,
   IconPencil,
+  IconPhoto,
   IconPlus,
   IconTrash,
 } from '@tabler/icons-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { HotelFormModal } from '../../features/hotels/HotelFormModal'
 import { UnitCategoryFormModal } from '../../features/unit-categories/UnitCategoryFormModal'
 import { UnitFormModal } from '../../features/units/UnitFormModal'
+import { useMediaList } from '../../features/uploads/api'
+import { LogoUploader } from '../../features/uploads/LogoUploader'
+import { MediaManager } from '../../features/uploads/MediaManager'
 import { extractErrorMessage } from '../../shared/api/error'
 
 const categoriesQueryKey = ['/api/v1/unit-categories/']
 const unitsQueryKey = ['/api/v1/units/']
 
 export function HotelDetailPage() {
+  const { t } = useTranslation()
   const { hotelId } = useParams()
   const id = Number(hotelId)
   const queryClient = useQueryClient()
@@ -54,6 +60,8 @@ export function HotelDetailPage() {
     hotel: id,
   })
   const { data: unitsData, isFetching: isFetchingUnits } = useV1UnitsList({ hotel_id: id })
+  const { data: hotelMedia } = useMediaList('hotel', id)
+  const hotelLogo = hotelMedia?.find((item) => item.is_logo)
 
   const [hotelFormOpened, { open: openHotelForm, close: closeHotelForm }] = useDisclosure(false)
 
@@ -83,14 +91,14 @@ export function HotelDetailPage() {
   }
   const handleDeleteCategory = (category: UnitCategory) => {
     modals.openConfirmModal({
-      title: 'Удалить категорию',
-      children: <Text size="sm">Удалить категорию «{category.name}»?</Text>,
-      labels: { confirm: 'Удалить', cancel: 'Отмена' },
+      title: t('categories.list.deleteTitle'),
+      children: <Text size="sm">{t('categories.list.deleteConfirm', { name: category.name })}</Text>,
+      labels: { confirm: t('common.delete'), cancel: t('common.cancel') },
       confirmProps: { color: 'red' },
       onConfirm: async () => {
         try {
           await categoryDestroyMutation.mutateAsync({ id: category.id })
-          notifications.show({ color: 'green', message: 'Категория удалена' })
+          notifications.show({ color: 'green', message: t('categories.list.deletedMessage') })
           invalidateCategories()
         } catch (error) {
           notifications.show({ color: 'red', message: extractErrorMessage(error) })
@@ -109,14 +117,14 @@ export function HotelDetailPage() {
   }
   const handleDeleteUnit = (unit: Unit) => {
     modals.openConfirmModal({
-      title: 'Удалить единицу',
-      children: <Text size="sm">Удалить «{unit.name}»?</Text>,
-      labels: { confirm: 'Удалить', cancel: 'Отмена' },
+      title: t('units.list.deleteTitle'),
+      children: <Text size="sm">{t('units.list.deleteConfirm', { name: unit.name })}</Text>,
+      labels: { confirm: t('common.delete'), cancel: t('common.cancel') },
       confirmProps: { color: 'red' },
       onConfirm: async () => {
         try {
           await unitDestroyMutation.mutateAsync({ id: unit.id })
-          notifications.show({ color: 'green', message: 'Единица удалена' })
+          notifications.show({ color: 'green', message: t('units.list.deletedMessage') })
           invalidateUnits()
         } catch (error) {
           notifications.show({ color: 'red', message: extractErrorMessage(error) })
@@ -136,11 +144,11 @@ export function HotelDetailPage() {
           </ActionIcon>
           <Title order={2}>{hotel.name}</Title>
           <Badge color={hotel.is_active ? 'green' : 'gray'} variant="light">
-            {hotel.is_active ? 'Активен' : 'Неактивен'}
+            {hotel.is_active ? t('common.active') : t('common.inactive')}
           </Badge>
         </Group>
         <Button variant="default" leftSection={<IconPencil size={16} />} onClick={openHotelForm}>
-          Изменить
+          {t('common.edit')}
         </Button>
       </Group>
 
@@ -155,20 +163,35 @@ export function HotelDetailPage() {
         )}
       </Card>
 
-      <Tabs defaultValue="categories">
+      <Tabs defaultValue="media">
         <Tabs.List>
+          <Tabs.Tab value="media" leftSection={<IconPhoto size={16} />}>
+            {t('hotels.detail.mediaTab')}
+          </Tabs.Tab>
           <Tabs.Tab value="categories" leftSection={<IconBuildingSkyscraper size={16} />}>
-            Категории
+            {t('hotels.detail.categoriesTab')}
           </Tabs.Tab>
           <Tabs.Tab value="units" leftSection={<IconDoor size={16} />}>
-            Номера
+            {t('hotels.detail.unitsTab')}
           </Tabs.Tab>
         </Tabs.List>
+
+        <Tabs.Panel value="media" pt="md">
+          <Stack gap="lg">
+            <LogoUploader parentType="hotel" parentId={id} />
+            <div>
+              <Text size="sm" fw={500} mb={4}>
+                {t('hotels.detail.photoSectionTitle')}
+              </Text>
+              <MediaManager parentType="hotel" parentId={id} excludeUploadId={hotelLogo?.id} />
+            </div>
+          </Stack>
+        </Tabs.Panel>
 
         <Tabs.Panel value="categories" pt="md">
           <Group justify="flex-end" mb="sm">
             <Button size="xs" leftSection={<IconPlus size={14} />} onClick={handleCreateCategory}>
-              Добавить категорию
+              {t('hotels.detail.addCategoryButton')}
             </Button>
           </Group>
           <Box pos="relative">
@@ -181,9 +204,9 @@ export function HotelDetailPage() {
               <Table verticalSpacing="sm" highlightOnHover>
                 <Table.Thead>
                   <Table.Tr>
-                    <Table.Th>Название</Table.Th>
-                    <Table.Th>Общие медиа</Table.Th>
-                    <Table.Th>Статус</Table.Th>
+                    <Table.Th>{t('categories.list.columnName')}</Table.Th>
+                    <Table.Th>{t('categories.list.columnSharedMedia')}</Table.Th>
+                    <Table.Th>{t('categories.list.columnStatus')}</Table.Th>
                     <Table.Th />
                   </Table.Tr>
                 </Table.Thead>
@@ -191,10 +214,10 @@ export function HotelDetailPage() {
                   {categoriesData?.results.map((category) => (
                     <Table.Tr key={category.id}>
                       <Table.Td>{category.name}</Table.Td>
-                      <Table.Td>{category.use_shared_media ? 'Да' : 'Нет'}</Table.Td>
+                      <Table.Td>{category.use_shared_media ? t('common.yes') : t('common.no')}</Table.Td>
                       <Table.Td>
                         <Badge color={category.is_active ? 'green' : 'gray'} variant="light">
-                          {category.is_active ? 'Активна' : 'Неактивна'}
+                          {category.is_active ? t('common.active') : t('common.inactive')}
                         </Badge>
                       </Table.Td>
                       <Table.Td>
@@ -219,7 +242,7 @@ export function HotelDetailPage() {
           </Box>
           {categoriesData?.results.length === 0 && (
             <Text c="dimmed" ta="center" mt="md">
-              Категорий пока нет
+              {t('hotels.detail.noCategories')}
             </Text>
           )}
         </Tabs.Panel>
@@ -227,7 +250,7 @@ export function HotelDetailPage() {
         <Tabs.Panel value="units" pt="md">
           <Group justify="flex-end" mb="sm">
             <Button size="xs" leftSection={<IconPlus size={14} />} onClick={handleCreateUnit}>
-              Добавить номер
+              {t('hotels.detail.addUnitButton')}
             </Button>
           </Group>
           <Box pos="relative">
@@ -236,10 +259,10 @@ export function HotelDetailPage() {
               <Table verticalSpacing="sm" highlightOnHover>
                 <Table.Thead>
                   <Table.Tr>
-                    <Table.Th>Название</Table.Th>
-                    <Table.Th>Категория</Table.Th>
-                    <Table.Th>Вместимость</Table.Th>
-                    <Table.Th>Статус</Table.Th>
+                    <Table.Th>{t('units.list.columnName')}</Table.Th>
+                    <Table.Th>{t('units.list.columnCategory')}</Table.Th>
+                    <Table.Th>{t('units.list.columnCapacity')}</Table.Th>
+                    <Table.Th>{t('units.list.columnStatus')}</Table.Th>
                     <Table.Th />
                   </Table.Tr>
                 </Table.Thead>
@@ -251,11 +274,14 @@ export function HotelDetailPage() {
                         {unit.category ? (categoryNameById.get(unit.category) ?? '—') : '—'}
                       </Table.Td>
                       <Table.Td>
-                        {unit.adult_capacity} взр. + {unit.child_capacity} дет.
+                        {t('units.list.capacityFormat', {
+                          adults: unit.adult_capacity,
+                          children: unit.child_capacity,
+                        })}
                       </Table.Td>
                       <Table.Td>
                         <Badge color={unit.is_active ? 'green' : 'gray'} variant="light">
-                          {unit.is_active ? 'Активен' : 'Неактивен'}
+                          {unit.is_active ? t('common.active') : t('common.inactive')}
                         </Badge>
                       </Table.Td>
                       <Table.Td>
@@ -280,7 +306,7 @@ export function HotelDetailPage() {
           </Box>
           {unitsData?.results.length === 0 && (
             <Text c="dimmed" ta="center" mt="md">
-              Номеров пока нет
+              {t('hotels.detail.noUnits')}
             </Text>
           )}
         </Tabs.Panel>
