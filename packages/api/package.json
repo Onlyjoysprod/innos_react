@@ -1,0 +1,23 @@
+{
+  "name": "@innos/api",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "generate": "orval --config orval.config.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "^5.101.2"
+  },
+  "devDependencies": {
+    "@types/node": "^24.13.2",
+    "orval": "^8.22.0",
+    "typescript": "~6.0.2"
+  }
+}

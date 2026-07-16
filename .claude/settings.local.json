@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(///wsl.localhost/Ubuntu/home/kujaku/**)",
+      "Read(///wsl.localhost/Ubuntu/home/kujaku/projects/**)",
+      "Bash(pnpm -v)",
+      "Bash(npm -v)",
+      "Bash(corepack enable *)",
+      "Bash(corepack prepare *)",
+      "Bash(npm config *)",
+      "Bash(npm install *)",
+      "Bash(mkdir -p apps)",
+      "Bash(pnpm create *)",
+      "Bash(wsl.exe *)",
+      "Skill(run)",
+      "Bash(chromium-cli --version)",
+      "Bash(cp \"C:\\\\Users\\\\kujak\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\--wsl-localhost-Ubuntu-home-kujaku-projects-innos-react\\\\b974e784-e5af-41ed-b21c-32196f81575c\\\\scratchpad\\\\verify.mjs\" /tmp/pw-verify/verify.mjs)",
+      "Read(///wsl.localhost/Ubuntu/tmp/**)"
+    ]
+  }
+}
