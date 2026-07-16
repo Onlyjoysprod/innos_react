@@ -19,7 +19,7 @@ import { login } from '../features/auth/api'
 import { useAuthStore } from '../features/auth/store'
 
 const loginSchema = z.object({
-  username: z.string().min(1, 'Введите имя пользователя'),
+  username: z.string().min(1, 'Введите имя пользователя или email'),
   password: z.string().min(1, 'Введите пароль'),
 })
 
@@ -65,7 +65,7 @@ export function LoginPage() {
             )}
 
             <TextInput
-              label="Имя пользователя"
+              label="Имя пользователя или email"
               autoComplete="username"
               autoFocus
               error={errors.username?.message}

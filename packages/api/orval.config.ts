@@ -17,9 +17,8 @@ export default defineConfig({
           path: './src/http-client.ts',
           name: 'httpClient',
         },
-        query: {
-          useQuery: true,
-          useInfinite: false,
+        fetch: {
+          includeHttpResponseReturnType: false,
         },
       },
       clean: true,
