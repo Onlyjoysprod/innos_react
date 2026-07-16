@@ -3,6 +3,7 @@
     "save": "Save",
     "cancel": "Cancel",
     "create": "Create",
+    "apply": "Apply",
     "edit": "Edit",
     "delete": "Delete",
     "add": "Add",
@@ -26,14 +27,23 @@
     "hotels": "Hotels",
     "units": "Units",
     "profile": "Profile",
-    "logout": "Log out"
+    "logout": "Log out",
+    "language": "Language"
+  },
+  "superuser": {
+    "selectOwnerButton": "Select owner",
+    "searchPlaceholder": "Username or email...",
+    "noOwnersFound": "No owners found",
+    "clearActAs": "Clear owner selection",
+    "noOwnerSelectedTitle": "No owner selected",
+    "noOwnerSelectedBody": "Select an owner in the top right to see their hotels and units"
   },
   "dashboard": {
     "title": "Dashboard",
     "placeholder": "A summary of bookings and hotels will be here."
   },
   "auth": {
-    "loginTitle": "Sign in to Innos",
+    "loginTitle": "Sign in to innOS",
     "usernameLabel": "Username or email",
     "usernameRequired": "Enter your username or email",
     "passwordLabel": "Password",
@@ -93,6 +103,7 @@
       "languageHint": "Empty — inherited from the owner profile",
       "inheritOption": "— inherited from profile —",
       "individualSettingsButton": "Individual settings",
+      "childAgeButtonLabel": "Child price settings",
       "effectiveSummary": "Currently applied: timezone {{timezone}}, language {{language}}, check-in {{checkIn}}, check-out {{checkOut}}",
       "descriptionLabel": "Description",
       "starRatingLabel": "Star rating",
@@ -141,6 +152,7 @@
       "addButton": "Add unit",
       "searchPlaceholder": "Search by name...",
       "hotelFilterPlaceholder": "All hotels",
+      "filtersButton": "Filters",
       "standaloneLabel": "Standalone",
       "empty": "No units found",
       "columnName": "Name",

@@ -116,6 +116,7 @@ export function HotelFormModal({ opened, onClose, hotel, onSuccess }: HotelFormM
   const isEdit = Boolean(hotel)
   const [advancedOpened, { toggle: toggleAdvanced }] = useDisclosure(false)
   const [individualOpened, { toggle: toggleIndividual }] = useDisclosure(false)
+  const [childAgeOpened, { toggle: toggleChildAge }] = useDisclosure(false)
   const propertyTypeOptions = getPropertyTypeOptions(t)
   const languageOptions = getLanguageOptions(t)
 
@@ -410,44 +411,58 @@ export function HotelFormModal({ opened, onClose, hotel, onSuccess }: HotelFormM
                   )}
                 </Stack>
               </Collapse>
-
-              <Group grow>
-                <Controller
-                  name="child_price_age_from"
-                  control={control}
-                  render={({ field }) => (
-                    <NumberInput
-                      label={
-                        <FieldLabel
-                          text={t('common.childAgeFromLabel')}
-                          hint={t('hotels.form.childAgeFromHint')}
-                        />
-                      }
-                      min={0}
-                      value={field.value ?? ''}
-                      onChange={(value) => field.onChange(value === '' ? null : Number(value))}
-                    />
-                  )}
-                />
-                <Controller
-                  name="child_price_age_to"
-                  control={control}
-                  render={({ field }) => (
-                    <NumberInput
-                      label={
-                        <FieldLabel
-                          text={t('common.childAgeToLabel')}
-                          hint={t('common.childAgeToHint')}
-                        />
-                      }
-                      min={0}
-                      value={field.value ?? ''}
-                      onChange={(value) => field.onChange(value === '' ? null : Number(value))}
-                    />
-                  )}
-                />
-              </Group>
             </Stack>
+          </Collapse>
+
+          <Button
+            variant="subtle"
+            size="xs"
+            rightSection={
+              childAgeOpened ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />
+            }
+            onClick={toggleChildAge}
+            style={{ alignSelf: 'flex-start' }}
+          >
+            {t('hotels.form.childAgeButtonLabel')}
+          </Button>
+
+          <Collapse expanded={childAgeOpened}>
+            <Group grow>
+              <Controller
+                name="child_price_age_from"
+                control={control}
+                render={({ field }) => (
+                  <NumberInput
+                    label={
+                      <FieldLabel
+                        text={t('common.childAgeFromLabel')}
+                        hint={t('hotels.form.childAgeFromHint')}
+                      />
+                    }
+                    min={0}
+                    value={field.value ?? ''}
+                    onChange={(value) => field.onChange(value === '' ? null : Number(value))}
+                  />
+                )}
+              />
+              <Controller
+                name="child_price_age_to"
+                control={control}
+                render={({ field }) => (
+                  <NumberInput
+                    label={
+                      <FieldLabel
+                        text={t('common.childAgeToLabel')}
+                        hint={t('common.childAgeToHint')}
+                      />
+                    }
+                    min={0}
+                    value={field.value ?? ''}
+                    onChange={(value) => field.onChange(value === '' ? null : Number(value))}
+                  />
+                )}
+              />
+            </Group>
           </Collapse>
 
           <Group justify="flex-end" mt="sm">

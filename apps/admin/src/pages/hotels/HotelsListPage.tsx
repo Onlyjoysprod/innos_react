@@ -1,30 +1,41 @@
 import {
   ActionIcon,
+  Avatar,
   Badge,
   Box,
   Button,
+  Card,
   Group,
   LoadingOverlay,
   Pagination,
   Stack,
-  Table,
   Text,
   TextInput,
   Title,
 } from '@mantine/core'
-import { useDebouncedValue, useDisclosure } from '@mantine/hooks'
+import { useDebouncedValue, useDisclosure, useElementSize } from '@mantine/hooks'
 import { modals } from '@mantine/modals'
 import { notifications } from '@mantine/notifications'
-import { useV1HotelsDestroy, useV1HotelsList, type Hotel } from '@innos/api'
-import { IconPencil, IconPlus, IconSearch, IconTrash } from '@tabler/icons-react'
+import { useV1HotelsDestroy, useV1HotelsList, useV1UsersMeRetrieve, type Hotel } from '@innos/api'
+import {
+  IconBuildingSkyscraper,
+  IconPencil,
+  IconPlus,
+  IconSearch,
+  IconTrash,
+} from '@tabler/icons-react'
 import { keepPreviousData, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { HotelFormModal } from '../../features/hotels/HotelFormModal'
+import { NoOwnerSelectedNotice } from '../../features/superuser/NoOwnerSelectedNotice'
+import { useActAsStore } from '../../features/superuser/store'
 import { extractErrorMessage } from '../../shared/api/error'
+import { listGridBodyRowStyle, stickyListHeaderStyle } from '../../shared/ui/listGrid'
 
 const hotelsQueryKey = ['/api/v1/hotels/']
+const gridColumns = '2fr 1fr 1.5fr 0.6fr 110px 76px'
 
 export function HotelsListPage() {
   const { t } = useTranslation()
@@ -46,9 +57,15 @@ export function HotelsListPage() {
   const [formOpened, { open: openForm, close: closeForm }] = useDisclosure(false)
   const [editingHotel, setEditingHotel] = useState<Hotel | undefined>(undefined)
 
+  const { ref: toolbarRef, height: toolbarHeight } = useElementSize()
+
+  const { data: me } = useV1UsersMeRetrieve()
+  const actAsUserId = useActAsStore((state) => state.actAsUserId)
+  const blockedForSuperuser = Boolean(me?.is_superuser) && !actAsUserId
+
   const { data, isLoading, isFetching } = useV1HotelsList(
     { search: debouncedSearch || undefined, page },
-    { query: { placeholderData: keepPreviousData } },
+    { query: { placeholderData: keepPreviousData, enabled: !blockedForSuperuser } },
   )
 
   const destroyMutation = useV1HotelsDestroy()
@@ -87,71 +104,128 @@ export function HotelsListPage() {
 
   return (
     <Stack gap="md">
-      <Group justify="space-between">
-        <Title order={2}>{t('nav.hotels')}</Title>
-        <Button leftSection={<IconPlus size={16} />} onClick={handleCreate}>
-          {t('hotels.list.addButton')}
-        </Button>
-      </Group>
-
-      <TextInput
-        placeholder={t('hotels.list.searchPlaceholder')}
-        leftSection={<IconSearch size={16} />}
-        value={search}
-        onChange={(event) => {
-          setSearch(event.currentTarget.value)
-          setPage(1)
+      <Box
+        ref={toolbarRef}
+        style={{
+          position: 'sticky',
+          top: 'var(--app-shell-header-height)',
+          zIndex: 10,
+          backgroundColor: 'var(--mantine-color-body)',
+          borderBottom: '1px solid var(--mantine-color-default-border)',
         }}
-        maw={400}
-      />
+      >
+        <Stack gap="sm" pt="md" pb="sm">
+          <Group justify="space-between">
+            <Title order={2}>{t('nav.hotels')}</Title>
+            <Button
+              leftSection={<IconPlus size={16} />}
+              onClick={handleCreate}
+              disabled={blockedForSuperuser}
+            >
+              {t('hotels.list.addButton')}
+            </Button>
+          </Group>
+
+          <TextInput
+            placeholder={t('hotels.list.searchPlaceholder')}
+            leftSection={<IconSearch size={16} />}
+            value={search}
+            onChange={(event) => {
+              setSearch(event.currentTarget.value)
+              setPage(1)
+            }}
+            maw={400}
+          />
+        </Stack>
+      </Box>
 
       <Box pos="relative">
+        {blockedForSuperuser && <NoOwnerSelectedNotice />}
+
+        {!blockedForSuperuser && (
+          <>
         <LoadingOverlay visible={isFetching} zIndex={100} overlayProps={{ blur: 1 }} />
-        <Table.ScrollContainer minWidth={640}>
-          <Table verticalSpacing="sm" highlightOnHover>
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>{t('hotels.list.columnName')}</Table.Th>
-                <Table.Th>{t('hotels.list.columnType')}</Table.Th>
-                <Table.Th>{t('hotels.list.columnLocation')}</Table.Th>
-                <Table.Th>{t('hotels.list.columnStars')}</Table.Th>
-                <Table.Th>{t('hotels.list.columnStatus')}</Table.Th>
-                <Table.Th />
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {data?.results.map((hotel) => (
-                <Table.Tr
-                  key={hotel.id}
-                  style={{ cursor: 'pointer' }}
-                  onClick={() => navigate(`/hotels/${hotel.id}`)}
-                >
-                  <Table.Td>{hotel.name}</Table.Td>
-                  <Table.Td>{propertyTypeLabels[hotel.property_type ?? 'hotel']}</Table.Td>
-                  <Table.Td>
-                    {hotel.city}, {hotel.country}
-                  </Table.Td>
-                  <Table.Td>{hotel.star_rating ?? '—'}</Table.Td>
-                  <Table.Td>
-                    <Badge color={hotel.is_active ? 'green' : 'gray'} variant="light">
-                      {hotel.is_active ? t('common.active') : t('common.inactive')}
-                    </Badge>
-                  </Table.Td>
-                  <Table.Td onClick={(event) => event.stopPropagation()}>
-                    <Group gap="xs" justify="flex-end">
-                      <ActionIcon variant="subtle" onClick={() => handleEdit(hotel)}>
-                        <IconPencil size={16} />
-                      </ActionIcon>
-                      <ActionIcon variant="subtle" color="red" onClick={() => handleDelete(hotel)}>
-                        <IconTrash size={16} />
-                      </ActionIcon>
-                    </Group>
-                  </Table.Td>
-                </Table.Tr>
-              ))}
-            </Table.Tbody>
-          </Table>
-        </Table.ScrollContainer>
+
+        {/* Desktop/tablet: grid "table" with a sticky header row */}
+        <Box visibleFrom="sm">
+          <Box style={{ ...stickyListHeaderStyle(toolbarHeight), display: 'grid', gridTemplateColumns: gridColumns }}>
+            <Text fw={600} size="sm">{t('hotels.list.columnName')}</Text>
+            <Text fw={600} size="sm">{t('hotels.list.columnType')}</Text>
+            <Text fw={600} size="sm">{t('hotels.list.columnLocation')}</Text>
+            <Text fw={600} size="sm">{t('hotels.list.columnStars')}</Text>
+            <Text fw={600} size="sm">{t('hotels.list.columnStatus')}</Text>
+            <div />
+          </Box>
+          {data?.results.map((hotel) => (
+            <Box
+              key={hotel.id}
+              className="list-grid-row"
+              style={{ ...listGridBodyRowStyle, gridTemplateColumns: gridColumns, cursor: 'pointer' }}
+              onClick={() => navigate(`/hotels/${hotel.id}`)}
+            >
+              <Group gap="sm" wrap="nowrap">
+                <Avatar src={hotel.logo_url} radius="sm" size={36} color="blue">
+                  <IconBuildingSkyscraper size={18} />
+                </Avatar>
+                <Text size="sm">{hotel.name}</Text>
+              </Group>
+              <Text size="sm">{propertyTypeLabels[hotel.property_type ?? 'hotel']}</Text>
+              <Text size="sm">
+                {hotel.city}, {hotel.country}
+              </Text>
+              <Text size="sm">{hotel.star_rating ?? '—'}</Text>
+              <Badge color={hotel.is_active ? 'green' : 'gray'} variant="light" style={{ justifySelf: 'start' }}>
+                {hotel.is_active ? t('common.active') : t('common.inactive')}
+              </Badge>
+              <Group gap="xs" justify="flex-end" onClick={(event) => event.stopPropagation()}>
+                <ActionIcon variant="subtle" onClick={() => handleEdit(hotel)}>
+                  <IconPencil size={16} />
+                </ActionIcon>
+                <ActionIcon variant="subtle" color="red" onClick={() => handleDelete(hotel)}>
+                  <IconTrash size={16} />
+                </ActionIcon>
+              </Group>
+            </Box>
+          ))}
+        </Box>
+
+        {/* Mobile: card list instead of a cramped/scrolling table */}
+        <Stack gap="xs" hiddenFrom="sm">
+          {data?.results.map((hotel) => (
+            <Card
+              key={hotel.id}
+              withBorder
+              padding="sm"
+              style={{ cursor: 'pointer' }}
+              onClick={() => navigate(`/hotels/${hotel.id}`)}
+            >
+              <Group justify="space-between" wrap="nowrap" align="flex-start">
+                <Group gap="sm" wrap="nowrap">
+                  <Avatar src={hotel.logo_url} radius="sm" size={36} color="blue">
+                    <IconBuildingSkyscraper size={18} />
+                  </Avatar>
+                  <div>
+                    <Text fw={500} size="sm">{hotel.name}</Text>
+                    <Text size="xs" c="dimmed">
+                      {propertyTypeLabels[hotel.property_type ?? 'hotel']} · {hotel.city}, {hotel.country}
+                    </Text>
+                  </div>
+                </Group>
+                <Badge color={hotel.is_active ? 'green' : 'gray'} variant="light">
+                  {hotel.is_active ? t('common.active') : t('common.inactive')}
+                </Badge>
+              </Group>
+              <Group gap="xs" justify="flex-end" mt="xs" onClick={(event) => event.stopPropagation()}>
+                <ActionIcon variant="subtle" onClick={() => handleEdit(hotel)}>
+                  <IconPencil size={16} />
+                </ActionIcon>
+                <ActionIcon variant="subtle" color="red" onClick={() => handleDelete(hotel)}>
+                  <IconTrash size={16} />
+                </ActionIcon>
+              </Group>
+            </Card>
+          ))}
+        </Stack>
 
         {!isLoading && data?.results.length === 0 && (
           <Text c="dimmed" ta="center" mt="md">
@@ -160,9 +234,11 @@ export function HotelsListPage() {
         )}
 
         {totalPages > 1 && (
-          <Group justify="center">
+          <Group justify="center" mt="md">
             <Pagination value={page} onChange={setPage} total={totalPages} />
           </Group>
+        )}
+          </>
         )}
       </Box>
 

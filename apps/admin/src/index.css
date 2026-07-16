@@ -30,3 +30,19 @@ body {
 *::-webkit-scrollbar-thumb:hover {
   background-color: var(--mantine-color-gray-6);
 }
+
+/* Grid-based list rows (see shared/ui/GridTable) — plain :hover can't be
+   expressed via inline style. */
+.list-grid-row:hover {
+  background-color: var(--mantine-color-gray-0);
+}
+
+:root[data-mantine-color-scheme='dark'] .list-grid-row:hover {
+  background-color: var(--mantine-color-dark-6);
+}
+
+/* Modal/Drawer content is rounded — inset the scrollbar track a touch so the
+   thumb doesn't poke out past the corners. */
+[role='dialog']::-webkit-scrollbar-track {
+  margin-block: 6px;
+}

@@ -3,6 +3,7 @@
     "save": "Сохранить",
     "cancel": "Отмена",
     "create": "Создать",
+    "apply": "Применить",
     "edit": "Изменить",
     "delete": "Удалить",
     "add": "Добавить",
@@ -26,14 +27,23 @@
     "hotels": "Отели",
     "units": "Юниты",
     "profile": "Профиль",
-    "logout": "Выйти"
+    "logout": "Выйти",
+    "language": "Язык"
+  },
+  "superuser": {
+    "selectOwnerButton": "Выбрать владельца",
+    "searchPlaceholder": "Логин или почта...",
+    "noOwnersFound": "Владельцы не найдены",
+    "clearActAs": "Сбросить выбор владельца",
+    "noOwnerSelectedTitle": "Владелец не выбран",
+    "noOwnerSelectedBody": "Выберите владельца справа вверху, чтобы увидеть его отели и юниты"
   },
   "dashboard": {
     "title": "Дашборд",
     "placeholder": "Здесь будет сводка по бронированиям и отелям."
   },
   "auth": {
-    "loginTitle": "Вход в Innos",
+    "loginTitle": "Вход в innOS",
     "usernameLabel": "Имя пользователя или email",
     "usernameRequired": "Введите имя пользователя или email",
     "passwordLabel": "Пароль",
@@ -93,6 +103,7 @@
       "languageHint": "Пусто — наследуется от профиля владельца",
       "inheritOption": "— наследуется от профиля —",
       "individualSettingsButton": "Индивидуальные настройки",
+      "childAgeButtonLabel": "Настройки детской цены",
       "effectiveSummary": "Сейчас применяется: часовой пояс {{timezone}}, язык {{language}}, заезд {{checkIn}}, выезд {{checkOut}}",
       "descriptionLabel": "Описание",
       "starRatingLabel": "Звёздность",
@@ -138,9 +149,10 @@
   "units": {
     "list": {
       "title": "Юниты",
-      "addButton": "Добавить единицу",
+      "addButton": "Добавить юнит",
       "searchPlaceholder": "Поиск по названию...",
       "hotelFilterPlaceholder": "Все отели",
+      "filtersButton": "Фильтры",
       "standaloneLabel": "Самостоятельная",
       "empty": "Юниты не найдены",
       "columnName": "Название",

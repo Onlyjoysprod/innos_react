@@ -7,13 +7,13 @@ import {
   Group,
   Loader,
   LoadingOverlay,
+  Pagination,
   Stack,
-  Table,
   Tabs,
   Text,
   Title,
 } from '@mantine/core'
-import { useDisclosure } from '@mantine/hooks'
+import { useDisclosure, useElementSize } from '@mantine/hooks'
 import { modals } from '@mantine/modals'
 import { notifications } from '@mantine/notifications'
 import {
@@ -45,9 +45,12 @@ import { useMediaList } from '../../features/uploads/api'
 import { LogoUploader } from '../../features/uploads/LogoUploader'
 import { MediaManager } from '../../features/uploads/MediaManager'
 import { extractErrorMessage } from '../../shared/api/error'
+import { listGridBodyRowStyle, stickyListHeaderStyle } from '../../shared/ui/listGrid'
 
 const categoriesQueryKey = ['/api/v1/unit-categories/']
 const unitsQueryKey = ['/api/v1/units/']
+const categoriesGridColumns = '2fr 1.3fr 110px 76px'
+const unitsGridColumns = '2fr 1.3fr 1fr 110px 76px'
 
 export function HotelDetailPage() {
   const { t } = useTranslation()
@@ -56,10 +59,18 @@ export function HotelDetailPage() {
   const queryClient = useQueryClient()
 
   const { data: hotel, isLoading } = useV1HotelsRetrieve(id)
+  const [categoryPage, setCategoryPage] = useState(1)
   const { data: categoriesData, isFetching: isFetchingCategories } = useV1UnitCategoriesList({
     hotel: id,
+    page: categoryPage,
   })
-  const { data: unitsData, isFetching: isFetchingUnits } = useV1UnitsList({ hotel_id: id })
+  const [unitPage, setUnitPage] = useState(1)
+  const { data: unitsData, isFetching: isFetchingUnits } = useV1UnitsList({
+    hotel_id: id,
+    page: unitPage,
+  })
+  const categoryTotalPages = categoriesData ? Math.ceil(categoriesData.count / 20) : 0
+  const unitTotalPages = unitsData ? Math.ceil(unitsData.count / 20) : 0
   const { data: hotelMedia } = useMediaList('hotel', id)
   const hotelLogo = hotelMedia?.find((item) => item.is_logo)
 
@@ -73,6 +84,8 @@ export function HotelDetailPage() {
   const [unitFormOpened, { open: openUnitForm, close: closeUnitForm }] = useDisclosure(false)
   const [editingUnit, setEditingUnit] = useState<Unit | undefined>(undefined)
   const unitDestroyMutation = useV1UnitsDestroy()
+
+  const { ref: tabsListRef, height: tabsListHeight } = useElementSize()
 
   if (isLoading || !hotel) {
     return <Loader />
@@ -154,7 +167,7 @@ export function HotelDetailPage() {
 
       <Card withBorder padding="md">
         <Text size="sm" c="dimmed">
-          {hotel.city}, {hotel.country}, {hotel.address}
+          {hotel.country}, {hotel.city}, {hotel.address}
         </Text>
         {(hotel.phone || hotel.email) && (
           <Text size="sm" c="dimmed" mt={4}>
@@ -163,30 +176,27 @@ export function HotelDetailPage() {
         )}
       </Card>
 
-      <Tabs defaultValue="media">
-        <Tabs.List>
-          <Tabs.Tab value="media" leftSection={<IconPhoto size={16} />}>
-            {t('hotels.detail.mediaTab')}
-          </Tabs.Tab>
+      <Tabs defaultValue="categories">
+        <Tabs.List
+          ref={tabsListRef}
+          style={{
+            position: 'sticky',
+            top: 'var(--app-shell-header-height)',
+            zIndex: 10,
+            backgroundColor: 'var(--mantine-color-body)',
+            paddingTop: 'var(--mantine-spacing-md)',
+          }}
+        >
           <Tabs.Tab value="categories" leftSection={<IconBuildingSkyscraper size={16} />}>
             {t('hotels.detail.categoriesTab')}
           </Tabs.Tab>
           <Tabs.Tab value="units" leftSection={<IconDoor size={16} />}>
             {t('hotels.detail.unitsTab')}
           </Tabs.Tab>
+          <Tabs.Tab value="media" leftSection={<IconPhoto size={16} />}>
+            {t('hotels.detail.mediaTab')}
+          </Tabs.Tab>
         </Tabs.List>
-
-        <Tabs.Panel value="media" pt="md">
-          <Stack gap="lg">
-            <LogoUploader parentType="hotel" parentId={id} />
-            <div>
-              <Text size="sm" fw={500} mb={4}>
-                {t('hotels.detail.photoSectionTitle')}
-              </Text>
-              <MediaManager parentType="hotel" parentId={id} excludeUploadId={hotelLogo?.id} />
-            </div>
-          </Stack>
-        </Tabs.Panel>
 
         <Tabs.Panel value="categories" pt="md">
           <Group justify="flex-end" mb="sm">
@@ -200,50 +210,91 @@ export function HotelDetailPage() {
               zIndex={100}
               overlayProps={{ blur: 1 }}
             />
-            <Table.ScrollContainer minWidth={560}>
-              <Table verticalSpacing="sm" highlightOnHover>
-                <Table.Thead>
-                  <Table.Tr>
-                    <Table.Th>{t('categories.list.columnName')}</Table.Th>
-                    <Table.Th>{t('categories.list.columnSharedMedia')}</Table.Th>
-                    <Table.Th>{t('categories.list.columnStatus')}</Table.Th>
-                    <Table.Th />
-                  </Table.Tr>
-                </Table.Thead>
-                <Table.Tbody>
-                  {categoriesData?.results.map((category) => (
-                    <Table.Tr key={category.id}>
-                      <Table.Td>{category.name}</Table.Td>
-                      <Table.Td>{category.use_shared_media ? t('common.yes') : t('common.no')}</Table.Td>
-                      <Table.Td>
-                        <Badge color={category.is_active ? 'green' : 'gray'} variant="light">
-                          {category.is_active ? t('common.active') : t('common.inactive')}
-                        </Badge>
-                      </Table.Td>
-                      <Table.Td>
-                        <Group gap="xs" justify="flex-end">
-                          <ActionIcon variant="subtle" onClick={() => handleEditCategory(category)}>
-                            <IconPencil size={16} />
-                          </ActionIcon>
-                          <ActionIcon
-                            variant="subtle"
-                            color="red"
-                            onClick={() => handleDeleteCategory(category)}
-                          >
-                            <IconTrash size={16} />
-                          </ActionIcon>
-                        </Group>
-                      </Table.Td>
-                    </Table.Tr>
-                  ))}
-                </Table.Tbody>
-              </Table>
-            </Table.ScrollContainer>
+
+            <Box visibleFrom="sm">
+              <Box
+                style={{
+                  ...stickyListHeaderStyle(tabsListHeight),
+                  display: 'grid',
+                  gridTemplateColumns: categoriesGridColumns,
+                }}
+              >
+                <Text fw={600} size="sm">{t('categories.list.columnName')}</Text>
+                <Text fw={600} size="sm">{t('categories.list.columnSharedMedia')}</Text>
+                <Text fw={600} size="sm">{t('categories.list.columnStatus')}</Text>
+                <div />
+              </Box>
+              {categoriesData?.results.map((category) => (
+                <Box
+                  key={category.id}
+                  className="list-grid-row"
+                  style={{ ...listGridBodyRowStyle, gridTemplateColumns: categoriesGridColumns }}
+                >
+                  <Text size="sm">{category.name}</Text>
+                  <Text size="sm">{category.use_shared_media ? t('common.yes') : t('common.no')}</Text>
+                  <Badge
+                    color={category.is_active ? 'green' : 'gray'}
+                    variant="light"
+                    style={{ justifySelf: 'start' }}
+                  >
+                    {category.is_active ? t('common.active') : t('common.inactive')}
+                  </Badge>
+                  <Group gap="xs" justify="flex-end">
+                    <ActionIcon variant="subtle" onClick={() => handleEditCategory(category)}>
+                      <IconPencil size={16} />
+                    </ActionIcon>
+                    <ActionIcon
+                      variant="subtle"
+                      color="red"
+                      onClick={() => handleDeleteCategory(category)}
+                    >
+                      <IconTrash size={16} />
+                    </ActionIcon>
+                  </Group>
+                </Box>
+              ))}
+            </Box>
+
+            <Stack gap="xs" hiddenFrom="sm">
+              {categoriesData?.results.map((category) => (
+                <Card key={category.id} withBorder padding="sm">
+                  <Group justify="space-between" wrap="nowrap">
+                    <div>
+                      <Text fw={500} size="sm">{category.name}</Text>
+                      <Text size="xs" c="dimmed">
+                        {t('categories.list.columnSharedMedia')}:{' '}
+                        {category.use_shared_media ? t('common.yes') : t('common.no')}
+                      </Text>
+                    </div>
+                    <Badge color={category.is_active ? 'green' : 'gray'} variant="light">
+                      {category.is_active ? t('common.active') : t('common.inactive')}
+                    </Badge>
+                  </Group>
+                  <Group gap="xs" justify="flex-end" mt="xs">
+                    <ActionIcon variant="subtle" onClick={() => handleEditCategory(category)}>
+                      <IconPencil size={16} />
+                    </ActionIcon>
+                    <ActionIcon
+                      variant="subtle"
+                      color="red"
+                      onClick={() => handleDeleteCategory(category)}
+                    >
+                      <IconTrash size={16} />
+                    </ActionIcon>
+                  </Group>
+                </Card>
+              ))}
+            </Stack>
           </Box>
           {categoriesData?.results.length === 0 && (
             <Text c="dimmed" ta="center" mt="md">
               {t('hotels.detail.noCategories')}
             </Text>
+          )}
+          {categoryTotalPages > 1 && (
+            <Group justify="center" mt="md">
+              <Pagination value={categoryPage} onChange={setCategoryPage} total={categoryTotalPages} />
+            </Group>
           )}
         </Tabs.Panel>
 
@@ -255,60 +306,117 @@ export function HotelDetailPage() {
           </Group>
           <Box pos="relative">
             <LoadingOverlay visible={isFetchingUnits} zIndex={100} overlayProps={{ blur: 1 }} />
-            <Table.ScrollContainer minWidth={560}>
-              <Table verticalSpacing="sm" highlightOnHover>
-                <Table.Thead>
-                  <Table.Tr>
-                    <Table.Th>{t('units.list.columnName')}</Table.Th>
-                    <Table.Th>{t('units.list.columnCategory')}</Table.Th>
-                    <Table.Th>{t('units.list.columnCapacity')}</Table.Th>
-                    <Table.Th>{t('units.list.columnStatus')}</Table.Th>
-                    <Table.Th />
-                  </Table.Tr>
-                </Table.Thead>
-                <Table.Tbody>
-                  {unitsData?.results.map((unit) => (
-                    <Table.Tr key={unit.id}>
-                      <Table.Td>{unit.name}</Table.Td>
-                      <Table.Td>
+
+            <Box visibleFrom="sm">
+              <Box
+                style={{
+                  ...stickyListHeaderStyle(tabsListHeight),
+                  display: 'grid',
+                  gridTemplateColumns: unitsGridColumns,
+                }}
+              >
+                <Text fw={600} size="sm">{t('units.list.columnName')}</Text>
+                <Text fw={600} size="sm">{t('units.list.columnCategory')}</Text>
+                <Text fw={600} size="sm">{t('units.list.columnCapacity')}</Text>
+                <Text fw={600} size="sm">{t('units.list.columnStatus')}</Text>
+                <div />
+              </Box>
+              {unitsData?.results.map((unit) => (
+                <Box
+                  key={unit.id}
+                  className="list-grid-row"
+                  style={{ ...listGridBodyRowStyle, gridTemplateColumns: unitsGridColumns }}
+                >
+                  <Text size="sm">{unit.name}</Text>
+                  <Text size="sm">
+                    {unit.category ? (categoryNameById.get(unit.category) ?? '—') : '—'}
+                  </Text>
+                  <Text size="sm">
+                    {t('units.list.capacityFormat', {
+                      adults: unit.adult_capacity,
+                      children: unit.child_capacity,
+                    })}
+                  </Text>
+                  <Badge
+                    color={unit.is_active ? 'green' : 'gray'}
+                    variant="light"
+                    style={{ justifySelf: 'start' }}
+                  >
+                    {unit.is_active ? t('common.active') : t('common.inactive')}
+                  </Badge>
+                  <Group gap="xs" justify="flex-end">
+                    <ActionIcon variant="subtle" onClick={() => handleEditUnit(unit)}>
+                      <IconPencil size={16} />
+                    </ActionIcon>
+                    <ActionIcon
+                      variant="subtle"
+                      color="red"
+                      onClick={() => handleDeleteUnit(unit)}
+                    >
+                      <IconTrash size={16} />
+                    </ActionIcon>
+                  </Group>
+                </Box>
+              ))}
+            </Box>
+
+            <Stack gap="xs" hiddenFrom="sm">
+              {unitsData?.results.map((unit) => (
+                <Card key={unit.id} withBorder padding="sm">
+                  <Group justify="space-between" wrap="nowrap">
+                    <div>
+                      <Text fw={500} size="sm">{unit.name}</Text>
+                      <Text size="xs" c="dimmed">
                         {unit.category ? (categoryNameById.get(unit.category) ?? '—') : '—'}
-                      </Table.Td>
-                      <Table.Td>
+                        {' · '}
                         {t('units.list.capacityFormat', {
                           adults: unit.adult_capacity,
                           children: unit.child_capacity,
                         })}
-                      </Table.Td>
-                      <Table.Td>
-                        <Badge color={unit.is_active ? 'green' : 'gray'} variant="light">
-                          {unit.is_active ? t('common.active') : t('common.inactive')}
-                        </Badge>
-                      </Table.Td>
-                      <Table.Td>
-                        <Group gap="xs" justify="flex-end">
-                          <ActionIcon variant="subtle" onClick={() => handleEditUnit(unit)}>
-                            <IconPencil size={16} />
-                          </ActionIcon>
-                          <ActionIcon
-                            variant="subtle"
-                            color="red"
-                            onClick={() => handleDeleteUnit(unit)}
-                          >
-                            <IconTrash size={16} />
-                          </ActionIcon>
-                        </Group>
-                      </Table.Td>
-                    </Table.Tr>
-                  ))}
-                </Table.Tbody>
-              </Table>
-            </Table.ScrollContainer>
+                      </Text>
+                    </div>
+                    <Badge color={unit.is_active ? 'green' : 'gray'} variant="light">
+                      {unit.is_active ? t('common.active') : t('common.inactive')}
+                    </Badge>
+                  </Group>
+                  <Group gap="xs" justify="flex-end" mt="xs">
+                    <ActionIcon variant="subtle" onClick={() => handleEditUnit(unit)}>
+                      <IconPencil size={16} />
+                    </ActionIcon>
+                    <ActionIcon
+                      variant="subtle"
+                      color="red"
+                      onClick={() => handleDeleteUnit(unit)}
+                    >
+                      <IconTrash size={16} />
+                    </ActionIcon>
+                  </Group>
+                </Card>
+              ))}
+            </Stack>
           </Box>
           {unitsData?.results.length === 0 && (
             <Text c="dimmed" ta="center" mt="md">
               {t('hotels.detail.noUnits')}
             </Text>
           )}
+          {unitTotalPages > 1 && (
+            <Group justify="center" mt="md">
+              <Pagination value={unitPage} onChange={setUnitPage} total={unitTotalPages} />
+            </Group>
+          )}
+        </Tabs.Panel>
+
+        <Tabs.Panel value="media" pt="md">
+          <Stack gap="lg">
+            <LogoUploader parentType="hotel" parentId={id} />
+            <div>
+              <Text size="sm" fw={500} mb={4}>
+                {t('hotels.detail.photoSectionTitle')}
+              </Text>
+              <MediaManager parentType="hotel" parentId={id} excludeUploadId={hotelLogo?.id} />
+            </div>
+          </Stack>
         </Tabs.Panel>
       </Tabs>
 

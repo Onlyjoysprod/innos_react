@@ -1,11 +1,11 @@
 import {
+  ActionIcon,
   AppShell,
   Avatar,
   Burger,
   Group,
   Menu,
   NavLink,
-  SegmentedControl,
   Text,
   Title,
   UnstyledButton,
@@ -18,20 +18,35 @@ import {
   IconLayoutDashboard,
   IconLogout,
   IconUser,
+  IconWorld,
 } from '@tabler/icons-react'
-import { useV1UsersMeRetrieve } from '@innos/api'
+import { ApiError, useV1UsersMeRetrieve } from '@innos/api'
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { NavLink as RouterNavLink, Outlet, useNavigate } from 'react-router'
-import { setLanguage, type SupportedLanguage } from '../../app/i18n'
+import { setLanguage } from '../../app/i18n'
 import { logoutRequest } from '../../features/auth/api'
 import { useAuthStore } from '../../features/auth/store'
+import { OwnerSwitcher } from '../../features/superuser/OwnerSwitcher'
+import { useActAsStore } from '../../features/superuser/store'
 
 export function AppLayout() {
   const [opened, { toggle, close }] = useDisclosure()
   const navigate = useNavigate()
   const clear = useAuthStore((state) => state.clear)
-  const { data: user } = useV1UsersMeRetrieve()
+  const { data: user, isError: isUserError, error: userError } = useV1UsersMeRetrieve()
   const { t, i18n } = useTranslation()
+
+  useEffect(() => {
+    // A broken/expired session should never render an empty shell — if the
+    // core "who am I" call comes back unauthorized, force a real logout and
+    // redirect instead of leaving the user stuck on a blank page.
+    if (isUserError && userError instanceof ApiError && (userError.status === 401 || userError.status === 403)) {
+      clear()
+      useActAsStore.getState().clear()
+      navigate('/login', { replace: true })
+    }
+  }, [isUserError, userError, clear, navigate])
 
   const handleLogout = async () => {
     const { accessToken, refreshToken } = useAuthStore.getState()
@@ -41,6 +56,7 @@ export function AppLayout() {
       await logoutRequest(accessToken, refreshToken).catch(() => undefined)
     }
     clear()
+    useActAsStore.getState().clear()
     navigate('/login', { replace: true })
   }
 
@@ -54,19 +70,35 @@ export function AppLayout() {
         <Group h="100%" px="md" justify="space-between" wrap="nowrap">
           <Group gap="xs" wrap="nowrap">
             <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" />
-            <Title order={4}>Innos</Title>
+            <Title order={4}>
+              inn<Text component="span" fw={700} c="accent.6" inherit>OS</Text>
+            </Title>
           </Group>
 
           <Group gap="sm" wrap="nowrap">
-            <SegmentedControl
-              size="xs"
-              value={i18n.language}
-              onChange={(value) => setLanguage(value as SupportedLanguage)}
-              data={[
-                { label: 'RU', value: 'ru' },
-                { label: 'EN', value: 'en' },
-              ]}
-            />
+            {user?.is_superuser && <OwnerSwitcher />}
+
+            <Menu position="bottom-end" shadow="md" width={160}>
+              <Menu.Target>
+                <ActionIcon variant="subtle" color="gray" size="lg" aria-label={t('nav.language')}>
+                  <IconWorld size={18} />
+                </ActionIcon>
+              </Menu.Target>
+              <Menu.Dropdown>
+                <Menu.Item
+                  fw={i18n.language === 'ru' ? 700 : 400}
+                  onClick={() => setLanguage('ru')}
+                >
+                  Русский
+                </Menu.Item>
+                <Menu.Item
+                  fw={i18n.language === 'en' ? 700 : 400}
+                  onClick={() => setLanguage('en')}
+                >
+                  English
+                </Menu.Item>
+              </Menu.Dropdown>
+            </Menu>
 
             <Menu position="bottom-end" shadow="md" width={200}>
               <Menu.Target>

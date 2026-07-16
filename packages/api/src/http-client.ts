@@ -2,6 +2,7 @@ export interface HttpClientConfig {
   baseUrl: string
   getAccessToken?: () => string | null | undefined
   getLanguage?: () => string | null | undefined
+  getActAsUserId?: () => number | string | null | undefined
   refreshAccessToken?: () => Promise<string | null>
   onAuthFailure?: () => void
 }
@@ -32,6 +33,14 @@ async function performRequest(url: string, options: RequestInit): Promise<Respon
   const language = config.getLanguage?.()
   if (language) {
     headers.set('Accept-Language', language)
+  }
+  const actAsUserId = config.getActAsUserId?.()
+  // /users/me/* always targets the real authenticated user (identity, password,
+  // avatar, ...) — it must never be re-scoped to the acted-as owner, otherwise
+  // "who am I" flips to the acted-as user and the superuser loses the ability
+  // to tell/clear the act-as state (is_superuser would read false).
+  if (actAsUserId && !url.includes('/users/me/')) {
+    headers.set('X-Act-As-User', String(actAsUserId))
   }
   if (options.body && !headers.has('Content-Type') && !(options.body instanceof FormData)) {
     headers.set('Content-Type', 'application/json')
