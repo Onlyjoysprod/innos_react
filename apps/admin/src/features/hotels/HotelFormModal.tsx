@@ -8,13 +8,14 @@ import {
   Select,
   Stack,
   Switch,
+  Text,
   Textarea,
   TextInput,
 } from '@mantine/core'
 import { TimeInput } from '@mantine/dates'
 import { useDisclosure } from '@mantine/hooks'
 import { notifications } from '@mantine/notifications'
-import { PropertyTypeEnum, useV1HotelsCreate, useV1HotelsUpdate, type Hotel } from '@innos/api'
+import { LanguageEnum, PropertyTypeEnum, useV1HotelsCreate, useV1HotelsUpdate, type Hotel } from '@innos/api'
 import { IconChevronDown, IconChevronUp } from '@tabler/icons-react'
 import type { TFunction } from 'i18next'
 import { Controller, useForm } from 'react-hook-form'
@@ -22,6 +23,10 @@ import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { FieldLabel } from '../../shared/ui/FieldLabel'
 import { extractErrorMessage } from '../../shared/api/error'
+
+const timezoneOptions = (
+  typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : []
+).map((zone) => ({ value: zone, label: zone }))
 
 function getPropertyTypeOptions(t: TFunction) {
   return [
@@ -33,6 +38,16 @@ function getPropertyTypeOptions(t: TFunction) {
   ]
 }
 
+function getLanguageOptions(t: TFunction) {
+  return [
+    { value: '', label: t('hotels.form.inheritOption') },
+    ...Object.values(LanguageEnum).map((value) => ({
+      value,
+      label: t(`profile.language.${value}`, { defaultValue: value }),
+    })),
+  ]
+}
+
 function createHotelFormSchema(t: TFunction) {
   return z.object({
     name: z.string().min(1, t('hotels.form.nameRequired')).max(255),
@@ -40,10 +55,16 @@ function createHotelFormSchema(t: TFunction) {
     country: z.string().min(1, t('hotels.form.countryRequired')).max(100),
     city: z.string().min(1, t('hotels.form.cityRequired')).max(100),
     address: z.string().min(1, t('hotels.form.addressRequired')).max(500),
+    city_latin: z.string().max(100).optional(),
+    address_latin: z.string().max(500).optional(),
+    latitude: z.number().min(-90).max(90).nullable().optional(),
+    longitude: z.number().min(-180).max(180).nullable().optional(),
     phone: z.string().min(1, t('hotels.form.phoneRequired')).max(20),
     email: z.string().min(1, t('hotels.form.emailRequired')).email(t('hotels.form.emailInvalid')),
-    check_in_time: z.string().min(1, t('hotels.form.checkInRequired')),
-    check_out_time: z.string().min(1, t('hotels.form.checkOutRequired')),
+    timezone: z.string().optional(),
+    language: z.string().optional(),
+    check_in_time: z.string().optional(),
+    check_out_time: z.string().optional(),
     is_active: z.boolean(),
     description: z.string().max(2000).optional(),
     star_rating: z.number().int().min(1).max(5).nullable().optional(),
@@ -63,10 +84,16 @@ function toFormValues(hotel?: Hotel): HotelFormValues {
     country: hotel?.country ?? '',
     city: hotel?.city ?? '',
     address: hotel?.address ?? '',
+    city_latin: hotel?.city_latin ?? '',
+    address_latin: hotel?.address_latin ?? '',
+    latitude: hotel?.latitude ? Number(hotel.latitude) : null,
+    longitude: hotel?.longitude ? Number(hotel.longitude) : null,
     phone: hotel?.phone ?? '',
     email: hotel?.email ?? '',
-    check_in_time: hotel?.check_in_time?.slice(0, 5) ?? '14:00',
-    check_out_time: hotel?.check_out_time?.slice(0, 5) ?? '12:00',
+    timezone: hotel?.timezone ?? '',
+    language: hotel?.language ?? '',
+    check_in_time: hotel?.check_in_time?.slice(0, 5) ?? '',
+    check_out_time: hotel?.check_out_time?.slice(0, 5) ?? '',
     is_active: hotel?.is_active ?? true,
     description: hotel?.description ?? '',
     star_rating: hotel?.star_rating ?? null,
@@ -88,7 +115,9 @@ export function HotelFormModal({ opened, onClose, hotel, onSuccess }: HotelFormM
   const { t } = useTranslation()
   const isEdit = Boolean(hotel)
   const [advancedOpened, { toggle: toggleAdvanced }] = useDisclosure(false)
+  const [individualOpened, { toggle: toggleIndividual }] = useDisclosure(false)
   const propertyTypeOptions = getPropertyTypeOptions(t)
+  const languageOptions = getLanguageOptions(t)
 
   const {
     register,
@@ -109,6 +138,14 @@ export function HotelFormModal({ opened, onClose, hotel, onSuccess }: HotelFormM
       description: values.description || null,
       website: values.website || null,
       postal_code: values.postal_code || null,
+      city_latin: values.city_latin || null,
+      address_latin: values.address_latin || null,
+      latitude: values.latitude != null ? String(values.latitude) : null,
+      longitude: values.longitude != null ? String(values.longitude) : null,
+      timezone: values.timezone || null,
+      language: (values.language || null) as Hotel['language'],
+      check_in_time: values.check_in_time || null,
+      check_out_time: values.check_out_time || null,
       property_type: values.property_type as Hotel['property_type'],
     }
 
@@ -126,6 +163,10 @@ export function HotelFormModal({ opened, onClose, hotel, onSuccess }: HotelFormM
       notifications.show({ color: 'red', message: extractErrorMessage(error) })
     }
   }
+
+  const effective = hotel?.effective as
+    | { timezone?: string; language?: string; check_in_time?: string; check_out_time?: string }
+    | undefined
 
   return (
     <Modal
@@ -181,6 +222,11 @@ export function HotelFormModal({ opened, onClose, hotel, onSuccess }: HotelFormM
           />
 
           <Group grow>
+            <TextInput label={t('hotels.form.cityLatinLabel')} {...register('city_latin')} />
+            <TextInput label={t('hotels.form.addressLatinLabel')} {...register('address_latin')} />
+          </Group>
+
+          <Group grow>
             <TextInput
               label={t('hotels.form.phoneLabel')}
               withAsterisk
@@ -192,21 +238,6 @@ export function HotelFormModal({ opened, onClose, hotel, onSuccess }: HotelFormM
               withAsterisk
               error={errors.email?.message}
               {...register('email')}
-            />
-          </Group>
-
-          <Group grow>
-            <TimeInput
-              label={t('hotels.form.checkInLabel')}
-              withAsterisk
-              error={errors.check_in_time?.message}
-              {...register('check_in_time')}
-            />
-            <TimeInput
-              label={t('hotels.form.checkOutLabel')}
-              withAsterisk
-              error={errors.check_out_time?.message}
-              {...register('check_out_time')}
             />
           </Group>
 
@@ -261,6 +292,124 @@ export function HotelFormModal({ opened, onClose, hotel, onSuccess }: HotelFormM
               </Group>
 
               <TextInput label={t('hotels.form.postalCodeLabel')} {...register('postal_code')} />
+
+              <Group grow>
+                <Controller
+                  name="latitude"
+                  control={control}
+                  render={({ field }) => (
+                    <NumberInput
+                      label={t('hotels.form.latitudeLabel')}
+                      decimalScale={6}
+                      min={-90}
+                      max={90}
+                      value={field.value ?? ''}
+                      onChange={(value) => field.onChange(value === '' ? null : Number(value))}
+                    />
+                  )}
+                />
+                <Controller
+                  name="longitude"
+                  control={control}
+                  render={({ field }) => (
+                    <NumberInput
+                      label={t('hotels.form.longitudeLabel')}
+                      decimalScale={6}
+                      min={-180}
+                      max={180}
+                      value={field.value ?? ''}
+                      onChange={(value) => field.onChange(value === '' ? null : Number(value))}
+                    />
+                  )}
+                />
+              </Group>
+
+              <Button
+                variant="subtle"
+                size="xs"
+                rightSection={
+                  individualOpened ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />
+                }
+                onClick={toggleIndividual}
+                style={{ alignSelf: 'flex-start' }}
+              >
+                {t('hotels.form.individualSettingsButton')}
+              </Button>
+
+              <Collapse expanded={individualOpened}>
+                <Stack gap="sm">
+                  <Controller
+                    name="timezone"
+                    control={control}
+                    render={({ field }) => (
+                      <Select
+                        label={
+                          <FieldLabel
+                            text={t('hotels.form.timezoneLabel')}
+                            hint={t('hotels.form.timezoneHint')}
+                          />
+                        }
+                        placeholder={t('hotels.form.inheritOption')}
+                        searchable
+                        clearable
+                        data={timezoneOptions}
+                        value={field.value || null}
+                        onChange={(value) => field.onChange(value ?? '')}
+                      />
+                    )}
+                  />
+
+                  <Controller
+                    name="language"
+                    control={control}
+                    render={({ field }) => (
+                      <Select
+                        label={
+                          <FieldLabel
+                            text={t('hotels.form.languageLabel')}
+                            hint={t('hotels.form.languageHint')}
+                          />
+                        }
+                        data={languageOptions}
+                        value={field.value ?? ''}
+                        onChange={(value) => field.onChange(value ?? '')}
+                      />
+                    )}
+                  />
+
+                  <Group grow>
+                    <TimeInput
+                      label={
+                        <FieldLabel
+                          text={t('hotels.form.checkInLabel')}
+                          hint={t('hotels.form.checkInHint')}
+                        />
+                      }
+                      {...register('check_in_time')}
+                    />
+                    <TimeInput
+                      label={
+                        <FieldLabel
+                          text={t('hotels.form.checkOutLabel')}
+                          hint={t('hotels.form.checkOutHint')}
+                        />
+                      }
+                      {...register('check_out_time')}
+                    />
+                  </Group>
+
+                  {isEdit && effective && (
+                    <Text size="xs" c="dimmed">
+                      {t('hotels.form.effectiveSummary', {
+                        timezone: effective.timezone,
+                        language: effective.language,
+                        checkIn: effective.check_in_time?.slice(0, 5),
+                        checkOut: effective.check_out_time?.slice(0, 5),
+                      })}
+                    </Text>
+                  )}
+                </Stack>
+              </Collapse>
 
               <Group grow>
                 <Controller

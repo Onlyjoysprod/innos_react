@@ -42,11 +42,12 @@ async function performRequest(url: string, options: RequestInit): Promise<Respon
 export async function httpClient<T>(url: string, options: RequestInit = {}): Promise<T> {
   let response = await performRequest(url, options)
 
-  if (response.status === 401 && config.refreshAccessToken) {
-    const newToken = await config.refreshAccessToken()
+  if (response.status === 401) {
+    const newToken = config.refreshAccessToken ? await config.refreshAccessToken() : null
     if (newToken) {
       response = await performRequest(url, options)
-    } else {
+    }
+    if (response.status === 401) {
       config.onAuthFailure?.()
     }
   }

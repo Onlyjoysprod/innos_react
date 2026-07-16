@@ -18,6 +18,7 @@ import { TimeInput } from '@mantine/dates'
 import { useDisclosure } from '@mantine/hooks'
 import { notifications } from '@mantine/notifications'
 import {
+  LanguageEnum,
   useV1HotelsList,
   useV1UnitCategoriesList,
   useV1UnitsCreate,
@@ -34,6 +35,20 @@ import { LogoUploader } from '../uploads/LogoUploader'
 import { MediaManager } from '../uploads/MediaManager'
 import { FieldLabel } from '../../shared/ui/FieldLabel'
 import { extractErrorMessage } from '../../shared/api/error'
+
+const timezoneOptions = (
+  typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : []
+).map((zone) => ({ value: zone, label: zone }))
+
+function getLanguageOptions(t: TFunction) {
+  return [
+    { value: '', label: t('units.form.inheritOption') },
+    ...Object.values(LanguageEnum).map((value) => ({
+      value,
+      label: t(`profile.language.${value}`, { defaultValue: value }),
+    })),
+  ]
+}
 
 function createUnitFormSchema(t: TFunction) {
   return z
@@ -52,10 +67,16 @@ function createUnitFormSchema(t: TFunction) {
       country: z.string().optional(),
       city: z.string().optional(),
       address: z.string().optional(),
+      city_latin: z.string().max(100).optional(),
+      address_latin: z.string().max(500).optional(),
+      latitude: z.number().min(-90).max(90).nullable().optional(),
+      longitude: z.number().min(-180).max(180).nullable().optional(),
       phone: z.string().optional(),
       email: z.string().email(t('units.form.emailInvalid')).optional().or(z.literal('')),
       website: z.string().optional(),
       postal_code: z.string().optional(),
+      timezone: z.string().optional(),
+      language: z.string().optional(),
       check_in_time: z.string().optional(),
       check_out_time: z.string().optional(),
       child_price_age_from: z.number().int().min(0).max(32767).nullable().optional(),
@@ -64,22 +85,6 @@ function createUnitFormSchema(t: TFunction) {
     .superRefine((data, ctx) => {
       if (data.type === 'hotel' && !data.hotel) {
         ctx.addIssue({ code: 'custom', path: ['hotel'], message: t('units.form.hotelRequired') })
-      }
-      if (data.type === 'standalone') {
-        if (!data.check_in_time) {
-          ctx.addIssue({
-            code: 'custom',
-            path: ['check_in_time'],
-            message: t('units.form.checkInRequired'),
-          })
-        }
-        if (!data.check_out_time) {
-          ctx.addIssue({
-            code: 'custom',
-            path: ['check_out_time'],
-            message: t('units.form.checkOutRequired'),
-          })
-        }
       }
     })
 }
@@ -109,12 +114,18 @@ function toFormValues(unit?: Unit, defaultHotelId?: number): UnitFormValues {
     country: unit?.country ?? '',
     city: unit?.city ?? '',
     address: unit?.address ?? '',
+    city_latin: unit?.city_latin ?? '',
+    address_latin: unit?.address_latin ?? '',
+    latitude: unit?.latitude ? Number(unit.latitude) : null,
+    longitude: unit?.longitude ? Number(unit.longitude) : null,
     phone: unit?.phone ?? '',
     email: unit?.email ?? '',
     website: unit?.website ?? '',
     postal_code: unit?.postal_code ?? '',
-    check_in_time: unit?.check_in_time?.slice(0, 5) ?? (type === 'standalone' ? '14:00' : ''),
-    check_out_time: unit?.check_out_time?.slice(0, 5) ?? (type === 'standalone' ? '12:00' : ''),
+    timezone: unit?.timezone ?? '',
+    language: unit?.language ?? '',
+    check_in_time: unit?.check_in_time?.slice(0, 5) ?? '',
+    check_out_time: unit?.check_out_time?.slice(0, 5) ?? '',
     child_price_age_from: unit?.child_price_age_from ?? null,
     child_price_age_to: unit?.child_price_age_to ?? null,
   }
@@ -139,14 +150,15 @@ export function UnitFormModal({
   const { t } = useTranslation()
   const isEdit = Boolean(unit)
   const [advancedOpened, { toggle: toggleAdvanced }] = useDisclosure(false)
+  const [individualOpened, { toggle: toggleIndividual }] = useDisclosure(false)
   const hotelLocked = !isEdit && defaultHotelId != null
+  const languageOptions = getLanguageOptions(t)
 
   const {
     register,
     handleSubmit,
     control,
     setValue,
-    getValues,
     formState: { errors, isSubmitting },
   } = useForm<UnitFormValues>({
     resolver: zodResolver(createUnitFormSchema(t)),
@@ -187,10 +199,18 @@ export function UnitFormModal({
       country: isStandalone ? values.country || null : null,
       city: isStandalone ? values.city || null : null,
       address: isStandalone ? values.address || null : null,
+      city_latin: isStandalone ? values.city_latin || null : null,
+      address_latin: isStandalone ? values.address_latin || null : null,
+      latitude: isStandalone && values.latitude != null ? String(values.latitude) : null,
+      longitude: isStandalone && values.longitude != null ? String(values.longitude) : null,
       phone: isStandalone ? values.phone || null : null,
       email: isStandalone ? values.email || null : null,
       website: isStandalone ? values.website || null : null,
       postal_code: isStandalone ? values.postal_code || null : null,
+      timezone: isStandalone ? values.timezone || null : null,
+      language: isStandalone
+        ? ((values.language || null) as Unit['language'])
+        : null,
       check_in_time: isStandalone ? values.check_in_time || null : null,
       check_out_time: isStandalone ? values.check_out_time || null : null,
     }
@@ -249,10 +269,6 @@ export function UnitFormModal({
                     field.onChange(value)
                     setValue('hotel', null)
                     setValue('category', null)
-                    if (value === 'standalone') {
-                      setValue('check_in_time', getValues('check_in_time') || '14:00')
-                      setValue('check_out_time', getValues('check_out_time') || '12:00')
-                    }
                   }}
                 />
               )}
@@ -396,6 +412,13 @@ export function UnitFormModal({
               </Group>
               <TextInput label={t('units.form.addressLabel')} {...register('address')} />
               <Group grow>
+                <TextInput label={t('units.form.cityLatinLabel')} {...register('city_latin')} />
+                <TextInput
+                  label={t('units.form.addressLatinLabel')}
+                  {...register('address_latin')}
+                />
+              </Group>
+              <Group grow>
                 <TextInput label={t('units.form.phoneLabel')} {...register('phone')} />
                 <TextInput
                   label={t('units.form.emailLabel')}
@@ -409,31 +432,121 @@ export function UnitFormModal({
               </Group>
               <Group grow>
                 <Controller
-                  name="star_rating"
+                  name="latitude"
                   control={control}
                   render={({ field }) => (
                     <NumberInput
-                      label={t('units.form.starRatingLabel')}
-                      min={1}
-                      max={5}
+                      label={t('units.form.latitudeLabel')}
+                      decimalScale={6}
+                      min={-90}
+                      max={90}
                       value={field.value ?? ''}
                       onChange={(value) => field.onChange(value === '' ? null : Number(value))}
                     />
                   )}
                 />
-                <TimeInput
-                  label={t('units.form.checkInLabel')}
-                  withAsterisk
-                  error={errors.check_in_time?.message}
-                  {...register('check_in_time')}
-                />
-                <TimeInput
-                  label={t('units.form.checkOutLabel')}
-                  withAsterisk
-                  error={errors.check_out_time?.message}
-                  {...register('check_out_time')}
+                <Controller
+                  name="longitude"
+                  control={control}
+                  render={({ field }) => (
+                    <NumberInput
+                      label={t('units.form.longitudeLabel')}
+                      decimalScale={6}
+                      min={-180}
+                      max={180}
+                      value={field.value ?? ''}
+                      onChange={(value) => field.onChange(value === '' ? null : Number(value))}
+                    />
+                  )}
                 />
               </Group>
+              <Controller
+                name="star_rating"
+                control={control}
+                render={({ field }) => (
+                  <NumberInput
+                    label={t('units.form.starRatingLabel')}
+                    min={1}
+                    max={5}
+                    value={field.value ?? ''}
+                    onChange={(value) => field.onChange(value === '' ? null : Number(value))}
+                  />
+                )}
+              />
+
+              <Button
+                variant="subtle"
+                size="xs"
+                rightSection={
+                  individualOpened ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />
+                }
+                onClick={toggleIndividual}
+                style={{ alignSelf: 'flex-start' }}
+              >
+                {t('units.form.individualSettingsButton')}
+              </Button>
+
+              <Collapse expanded={individualOpened}>
+                <Stack gap="sm">
+                  <Controller
+                    name="timezone"
+                    control={control}
+                    render={({ field }) => (
+                      <Select
+                        label={
+                          <FieldLabel
+                            text={t('units.form.timezoneLabel')}
+                            hint={t('units.form.timezoneHint')}
+                          />
+                        }
+                        placeholder={t('units.form.inheritOption')}
+                        searchable
+                        clearable
+                        data={timezoneOptions}
+                        value={field.value || null}
+                        onChange={(value) => field.onChange(value ?? '')}
+                      />
+                    )}
+                  />
+                  <Controller
+                    name="language"
+                    control={control}
+                    render={({ field }) => (
+                      <Select
+                        label={
+                          <FieldLabel
+                            text={t('units.form.languageLabel')}
+                            hint={t('units.form.languageHint')}
+                          />
+                        }
+                        data={languageOptions}
+                        value={field.value ?? ''}
+                        onChange={(value) => field.onChange(value ?? '')}
+                      />
+                    )}
+                  />
+                  <Group grow>
+                    <TimeInput
+                      label={
+                        <FieldLabel
+                          text={t('units.form.checkInLabel')}
+                          hint={t('units.form.checkInHint')}
+                        />
+                      }
+                      {...register('check_in_time')}
+                    />
+                    <TimeInput
+                      label={
+                        <FieldLabel
+                          text={t('units.form.checkOutLabel')}
+                          hint={t('units.form.checkOutHint')}
+                        />
+                      }
+                      {...register('check_out_time')}
+                    />
+                  </Group>
+                </Stack>
+              </Collapse>
             </>
           )}
 

@@ -9,14 +9,18 @@ import {
   Group,
   NumberInput,
   PasswordInput,
+  Select,
   Stack,
   Switch,
   Text,
   TextInput,
   Title,
 } from '@mantine/core'
+import { TimeInput } from '@mantine/dates'
 import { notifications } from '@mantine/notifications'
 import {
+  CurrencyEnum,
+  LanguageEnum,
   getV1UsersMeRetrieveQueryKey,
   useV1UsersMeRetrieve,
   useV1UsersMeUpdatePartialUpdate,
@@ -31,6 +35,24 @@ import { useChangePassword } from '../features/profile/api'
 import { deleteAvatar, uploadAvatar } from '../features/uploads/api'
 import { extractErrorMessage } from '../shared/api/error'
 import { FieldLabel } from '../shared/ui/FieldLabel'
+
+const timezoneOptions = (
+  typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : []
+).map((zone) => ({ value: zone, label: zone }))
+
+function getCurrencyOptions(t: TFunction) {
+  return Object.values(CurrencyEnum).map((value) => ({
+    value,
+    label: t(`profile.currency.${value}`, { defaultValue: value }),
+  }))
+}
+
+function getLanguageOptions(t: TFunction) {
+  return Object.values(LanguageEnum).map((value) => ({
+    value,
+    label: t(`profile.language.${value}`, { defaultValue: value }),
+  }))
+}
 
 function createProfileSchema(t: TFunction) {
   return z.object({
@@ -49,6 +71,25 @@ const childAgeSchema = z.object({
 })
 
 type ChildAgeFormValues = z.infer<typeof childAgeSchema>
+
+const legalInfoSchema = z.object({
+  legal_name: z.string().max(500).optional(),
+  inn: z.string().optional(),
+  ogrn: z.string().max(15).optional(),
+  legal_address: z.string().max(500).optional(),
+})
+
+type LegalInfoFormValues = z.infer<typeof legalInfoSchema>
+
+const accountDefaultsSchema = z.object({
+  timezone: z.string().min(1),
+  currency: z.string().min(1),
+  language: z.string().min(1),
+  check_in_time: z.string().min(1),
+  check_out_time: z.string().min(1),
+})
+
+type AccountDefaultsFormValues = z.infer<typeof accountDefaultsSchema>
 
 function createPasswordSchema(t: TFunction) {
   return z
@@ -228,6 +269,194 @@ function ProfileForm() {
   )
 }
 
+function LegalInfoForm() {
+  const { t } = useTranslation()
+  const { data: user } = useV1UsersMeRetrieve()
+  const updateMutation = useV1UsersMeUpdatePartialUpdate()
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<LegalInfoFormValues>({
+    resolver: zodResolver(legalInfoSchema),
+    values: {
+      legal_name: user?.legal_name ?? '',
+      inn: user?.inn ?? '',
+      ogrn: user?.ogrn ?? '',
+      legal_address: user?.legal_address ?? '',
+    },
+  })
+
+  const onSubmit = async (values: LegalInfoFormValues) => {
+    try {
+      await updateMutation.mutateAsync({
+        data: {
+          legal_name: values.legal_name || null,
+          inn: values.inn || null,
+          ogrn: values.ogrn || null,
+          legal_address: values.legal_address || null,
+        },
+      })
+      notifications.show({ color: 'green', message: t('profile.legalUpdatedMessage') })
+    } catch (error) {
+      notifications.show({ color: 'red', message: extractErrorMessage(error) })
+    }
+  }
+
+  return (
+    <Card withBorder padding="lg">
+      <Stack gap="md">
+        <Title order={4}>{t('profile.legalSectionTitle')}</Title>
+
+        <form onSubmit={handleSubmit(onSubmit)} noValidate>
+          <Stack gap="sm">
+            <TextInput
+              label={
+                <FieldLabel text={t('profile.legalNameLabel')} hint={t('profile.legalNameHint')} />
+              }
+              error={errors.legal_name?.message}
+              {...register('legal_name')}
+            />
+
+            <Group grow>
+              <TextInput
+                label={t('profile.innLabel')}
+                error={errors.inn?.message}
+                {...register('inn')}
+              />
+              <TextInput
+                label={t('profile.ogrnLabel')}
+                error={errors.ogrn?.message}
+                {...register('ogrn')}
+              />
+            </Group>
+
+            <TextInput
+              label={t('profile.legalAddressLabel')}
+              error={errors.legal_address?.message}
+              {...register('legal_address')}
+            />
+
+            <Group justify="flex-end">
+              <Button type="submit" loading={isSubmitting}>
+                {t('common.save')}
+              </Button>
+            </Group>
+          </Stack>
+        </form>
+      </Stack>
+    </Card>
+  )
+}
+
+function AccountDefaultsForm() {
+  const { t } = useTranslation()
+  const { data: user } = useV1UsersMeRetrieve()
+  const updateMutation = useV1UsersMeUpdatePartialUpdate()
+  const currencyOptions = getCurrencyOptions(t)
+  const languageOptions = getLanguageOptions(t)
+
+  const {
+    handleSubmit,
+    control,
+    register,
+    formState: { isSubmitting },
+  } = useForm<AccountDefaultsFormValues>({
+    resolver: zodResolver(accountDefaultsSchema),
+    values: {
+      timezone: user?.timezone ?? 'Europe/Moscow',
+      currency: user?.currency ?? CurrencyEnum.RUB,
+      language: user?.language ?? LanguageEnum.ru,
+      check_in_time: user?.check_in_time?.slice(0, 5) ?? '14:00',
+      check_out_time: user?.check_out_time?.slice(0, 5) ?? '12:00',
+    },
+  })
+
+  const onSubmit = async (values: AccountDefaultsFormValues) => {
+    try {
+      await updateMutation.mutateAsync({
+        data: {
+          ...values,
+          currency: values.currency as (typeof CurrencyEnum)[keyof typeof CurrencyEnum],
+          language: values.language as (typeof LanguageEnum)[keyof typeof LanguageEnum],
+        },
+      })
+      notifications.show({ color: 'green', message: t('profile.defaultsUpdatedMessage') })
+    } catch (error) {
+      notifications.show({ color: 'red', message: extractErrorMessage(error) })
+    }
+  }
+
+  return (
+    <Card withBorder padding="lg">
+      <Stack gap="md">
+        <Title order={4}>{t('profile.defaultsSectionTitle')}</Title>
+
+        <form onSubmit={handleSubmit(onSubmit)} noValidate>
+          <Stack gap="sm">
+            <Controller
+              name="timezone"
+              control={control}
+              render={({ field }) => (
+                <Select
+                  label={<FieldLabel text={t('profile.timezoneLabel')} hint={t('profile.timezoneHint')} />}
+                  searchable
+                  data={timezoneOptions}
+                  value={field.value}
+                  onChange={(value) => field.onChange(value ?? '')}
+                />
+              )}
+            />
+
+            <Group grow>
+              <Controller
+                name="currency"
+                control={control}
+                render={({ field }) => (
+                  <Select
+                    label={
+                      <FieldLabel text={t('profile.currencyLabel')} hint={t('profile.currencyHint')} />
+                    }
+                    data={currencyOptions}
+                    value={field.value}
+                    onChange={(value) => field.onChange(value ?? '')}
+                  />
+                )}
+              />
+              <Controller
+                name="language"
+                control={control}
+                render={({ field }) => (
+                  <Select
+                    label={
+                      <FieldLabel text={t('profile.languageLabel')} hint={t('profile.languageHint')} />
+                    }
+                    data={languageOptions}
+                    value={field.value}
+                    onChange={(value) => field.onChange(value ?? '')}
+                  />
+                )}
+              />
+            </Group>
+
+            <Group grow>
+              <TimeInput label={t('profile.checkInLabel')} {...register('check_in_time')} />
+              <TimeInput label={t('profile.checkOutLabel')} {...register('check_out_time')} />
+            </Group>
+
+            <Group justify="flex-end">
+              <Button type="submit" loading={isSubmitting}>
+                {t('common.save')}
+              </Button>
+            </Group>
+          </Stack>
+        </form>
+      </Stack>
+    </Card>
+  )
+}
+
 function ChildAgeSettingsForm() {
   const { t } = useTranslation()
   const { data: user } = useV1UsersMeRetrieve()
@@ -381,6 +610,8 @@ export function ProfilePage() {
   return (
     <Stack gap="md" maw={640}>
       <ProfileForm />
+      <LegalInfoForm />
+      <AccountDefaultsForm />
       <ChildAgeSettingsForm />
       <PasswordForm />
     </Stack>
