@@ -34,6 +34,7 @@ import { NoOwnerSelectedNotice } from '../../features/superuser/NoOwnerSelectedN
 import { useActAsStore } from '../../features/superuser/store'
 import { extractErrorMessage } from '../../shared/api/error'
 import { listGridBodyRowStyle, stickyListHeaderStyle } from '../../shared/ui/listGrid'
+import { QueryErrorState } from '../../shared/ui/QueryErrorState'
 
 const gridColumns = '2fr 1.3fr 1.3fr 1fr 110px 76px'
 
@@ -60,7 +61,14 @@ export function UnitsListPage() {
 
   const { data: hotelsData } = useV1HotelsList({ page: 1 }, { query: { enabled: !blockedForSuperuser } })
   const { data: categoriesData } = useV1UnitCategoriesList({}, { query: { enabled: !blockedForSuperuser } })
-  const { data, isLoading, isFetching } = useV1UnitsList(
+  const {
+    data,
+    isLoading,
+    isFetching,
+    isError,
+    error,
+    refetch,
+  } = useV1UnitsList(
     {
       search: debouncedSearch || undefined,
       hotel_id: hotelFilter ? Number(hotelFilter) : undefined,
@@ -279,7 +287,9 @@ export function UnitsListPage() {
           ))}
         </Stack>
 
-        {!isLoading && data?.results.length === 0 && (
+        {isError && <QueryErrorState message={extractErrorMessage(error)} onRetry={() => refetch()} />}
+
+        {!isError && !isLoading && data?.results.length === 0 && (
           <Text c="dimmed" ta="center" mt="md">
             {t('units.list.empty')}
           </Text>

@@ -17,6 +17,8 @@ import {
   IconDoor,
   IconLayoutDashboard,
   IconLogout,
+  IconReportMoney,
+  IconTag,
   IconUser,
   IconWorld,
 } from '@tabler/icons-react'
@@ -149,6 +151,20 @@ export function AppLayout() {
           to="/units"
           label={t('nav.units')}
           leftSection={<IconDoor size={18} />}
+          onClick={close}
+        />
+        <NavLink
+          component={RouterNavLink}
+          to="/services"
+          label={t('nav.services')}
+          leftSection={<IconTag size={18} />}
+          onClick={close}
+        />
+        <NavLink
+          component={RouterNavLink}
+          to="/rate-plans"
+          label={t('nav.ratePlans')}
+          leftSection={<IconReportMoney size={18} />}
           onClick={close}
         />
       </AppShell.Navbar>

@@ -24,6 +24,10 @@ export function OwnerSwitcher() {
     { query: { enabled: opened } },
   )
 
+  // role=owner can also match superuser accounts (the two flags are independent
+  // on the backend) — superusers aren't a valid "act as" target, so drop them here.
+  const owners = data?.results.filter((owner) => !owner.is_superuser) ?? []
+
   const handleSelect = (id: number, label: string) => {
     setActAs(id, label)
     setSearch('')
@@ -86,12 +90,12 @@ export function OwnerSwitcher() {
                 <Loader size="xs" />
               </Group>
             )}
-            {!isFetching && data?.results.length === 0 && (
+            {!isFetching && owners.length === 0 && (
               <Text size="sm" c="dimmed" ta="center" py="sm">
                 {t('superuser.noOwnersFound')}
               </Text>
             )}
-            {data?.results.map((owner) => (
+            {owners.map((owner) => (
               <Button
                 key={owner.id}
                 variant="subtle"

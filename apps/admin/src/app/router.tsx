@@ -5,6 +5,9 @@ import { HotelDetailPage } from '../pages/hotels/HotelDetailPage'
 import { HotelsListPage } from '../pages/hotels/HotelsListPage'
 import { LoginPage } from '../pages/LoginPage'
 import { ProfilePage } from '../pages/ProfilePage'
+import { RatePlanCalendarPage } from '../pages/rate-plans/RatePlanCalendarPage'
+import { RatePlansListPage } from '../pages/rate-plans/RatePlansListPage'
+import { ServicesListPage } from '../pages/services/ServicesListPage'
 import { UnitsListPage } from '../pages/units/UnitsListPage'
 import { AppLayout } from '../shared/layout/AppLayout'
 
@@ -23,6 +26,9 @@ export const router = createBrowserRouter([
           { path: 'hotels', element: <HotelsListPage /> },
           { path: 'hotels/:hotelId', element: <HotelDetailPage /> },
           { path: 'units', element: <UnitsListPage /> },
+          { path: 'services', element: <ServicesListPage /> },
+          { path: 'rate-plans', element: <RatePlansListPage /> },
+          { path: 'rate-plans/:ratePlanId/calendar', element: <RatePlanCalendarPage /> },
           { path: 'profile', element: <ProfilePage /> },
         ],
       },

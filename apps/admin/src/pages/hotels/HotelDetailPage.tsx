@@ -46,6 +46,7 @@ import { LogoUploader } from '../../features/uploads/LogoUploader'
 import { MediaManager } from '../../features/uploads/MediaManager'
 import { extractErrorMessage } from '../../shared/api/error'
 import { listGridBodyRowStyle, stickyListHeaderStyle } from '../../shared/ui/listGrid'
+import { QueryErrorState } from '../../shared/ui/QueryErrorState'
 
 const categoriesQueryKey = ['/api/v1/unit-categories/']
 const unitsQueryKey = ['/api/v1/units/']
@@ -60,12 +61,24 @@ export function HotelDetailPage() {
 
   const { data: hotel, isLoading } = useV1HotelsRetrieve(id)
   const [categoryPage, setCategoryPage] = useState(1)
-  const { data: categoriesData, isFetching: isFetchingCategories } = useV1UnitCategoriesList({
+  const {
+    data: categoriesData,
+    isFetching: isFetchingCategories,
+    isError: isCategoriesError,
+    error: categoriesError,
+    refetch: refetchCategories,
+  } = useV1UnitCategoriesList({
     hotel: id,
     page: categoryPage,
   })
   const [unitPage, setUnitPage] = useState(1)
-  const { data: unitsData, isFetching: isFetchingUnits } = useV1UnitsList({
+  const {
+    data: unitsData,
+    isFetching: isFetchingUnits,
+    isError: isUnitsError,
+    error: unitsError,
+    refetch: refetchUnits,
+  } = useV1UnitsList({
     hotel_id: id,
     page: unitPage,
   })
@@ -286,7 +299,10 @@ export function HotelDetailPage() {
               ))}
             </Stack>
           </Box>
-          {categoriesData?.results.length === 0 && (
+          {isCategoriesError && (
+            <QueryErrorState message={extractErrorMessage(categoriesError)} onRetry={() => refetchCategories()} />
+          )}
+          {!isCategoriesError && categoriesData?.results.length === 0 && (
             <Text c="dimmed" ta="center" mt="md">
               {t('hotels.detail.noCategories')}
             </Text>
@@ -395,7 +411,10 @@ export function HotelDetailPage() {
               ))}
             </Stack>
           </Box>
-          {unitsData?.results.length === 0 && (
+          {isUnitsError && (
+            <QueryErrorState message={extractErrorMessage(unitsError)} onRetry={() => refetchUnits()} />
+          )}
+          {!isUnitsError && unitsData?.results.length === 0 && (
             <Text c="dimmed" ta="center" mt="md">
               {t('hotels.detail.noUnits')}
             </Text>

@@ -33,6 +33,7 @@ import { NoOwnerSelectedNotice } from '../../features/superuser/NoOwnerSelectedN
 import { useActAsStore } from '../../features/superuser/store'
 import { extractErrorMessage } from '../../shared/api/error'
 import { listGridBodyRowStyle, stickyListHeaderStyle } from '../../shared/ui/listGrid'
+import { QueryErrorState } from '../../shared/ui/QueryErrorState'
 
 const hotelsQueryKey = ['/api/v1/hotels/']
 const gridColumns = '2fr 1fr 1.5fr 0.6fr 110px 76px'
@@ -63,7 +64,14 @@ export function HotelsListPage() {
   const actAsUserId = useActAsStore((state) => state.actAsUserId)
   const blockedForSuperuser = Boolean(me?.is_superuser) && !actAsUserId
 
-  const { data, isLoading, isFetching } = useV1HotelsList(
+  const {
+    data,
+    isLoading,
+    isFetching,
+    isError,
+    error,
+    refetch,
+  } = useV1HotelsList(
     { search: debouncedSearch || undefined, page },
     { query: { placeholderData: keepPreviousData, enabled: !blockedForSuperuser } },
   )
@@ -227,7 +235,9 @@ export function HotelsListPage() {
           ))}
         </Stack>
 
-        {!isLoading && data?.results.length === 0 && (
+        {isError && <QueryErrorState message={extractErrorMessage(error)} onRetry={() => refetch()} />}
+
+        {!isError && !isLoading && data?.results.length === 0 && (
           <Text c="dimmed" ta="center" mt="md">
             {t('hotels.list.empty')}
           </Text>
