@@ -44,7 +44,10 @@
   },
   "dashboard": {
     "title": "Dashboard",
-    "placeholder": "A summary of bookings and hotels will be here."
+    "placeholder": "A summary of bookings and hotels will be here.",
+    "chessboard": {
+      "free": "Free"
+    }
   },
   "auth": {
     "loginTitle": "Sign in to innOS",
@@ -434,7 +437,65 @@
       "applyButton": "Apply",
       "pricesUpdatedMessage": "Prices updated",
       "setRestrictionsTitle": "Set restrictions",
-      "restrictionsUpdatedMessage": "Restrictions updated"
+      "restrictionsUpdatedMessage": "Restrictions updated",
+      "prevMonth": "Previous month",
+      "nextMonth": "Next month",
+      "standaloneGroupLabel": "Standalone units",
+      "noCategoryGroupLabel": "No category",
+      "occupiedNoName": "Occupied",
+      "editPriceRangeLabel": "Edit price",
+      "editRestrictionsLabel": "Restrictions",
+      "editAsRangeButton": "Edit as a range"
+    }
+  },
+  "bookings": {
+    "status": {
+      "pending": "Pending",
+      "confirmed": "Confirmed",
+      "completed": "Completed",
+      "canceled": "Canceled"
+    },
+    "resizeSuccessMessage": "Booking updated",
+    "details": {
+      "noGuest": "No guest",
+      "datesLabel": "Dates",
+      "nightsLabel": "Nights",
+      "guestsCountLabel": "Guests",
+      "servicesLabel": "Services",
+      "totalPriceLabel": "Total",
+      "paidLabel": "Paid",
+      "dueLabel": "Due"
+    },
+    "addBookingButton": "Add booking",
+    "form": {
+      "title": "New booking",
+      "unitLabel": "Unit",
+      "unitPlaceholder": "Select a unit",
+      "ratePlanLabel": "Rate plan",
+      "ratePlanPlaceholder": "No rate plan (manual price)",
+      "datesLimitedToPricedHint": "Only dates with a price set under this rate plan are selectable",
+      "guestModeLabel": "Guest",
+      "guestModeSearch": "Find existing",
+      "guestModeNew": "Create new",
+      "guestSearchPlaceholder": "Start typing a name, phone or email",
+      "guestSearchNoResults": "Nothing found",
+      "firstNameLabel": "First name",
+      "lastNameLabel": "Last name",
+      "emailLabel": "Email",
+      "phoneLabel": "Phone",
+      "checkInLabel": "Check-in",
+      "checkOutLabel": "Check-out",
+      "guestsCountLabel": "Guests count",
+      "commentLabel": "Comment",
+      "manualPriceToggle": "Manual price adjustment",
+      "adjustmentTypeLabel": "Adjustment type",
+      "adjustmentTypePercent": "Percent",
+      "adjustmentTypeFixed": "Amount",
+      "adjustmentValueLabel": "Adjustment value",
+      "totalPriceLabel": "Total price",
+      "totalPriceRequiredHint": "Without a rate plan, total price must be set explicitly",
+      "submitButton": "Create booking",
+      "createdMessage": "Booking created"
     }
   }
 }

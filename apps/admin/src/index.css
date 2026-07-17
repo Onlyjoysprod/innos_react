@@ -46,3 +46,16 @@ body {
 [role='dialog']::-webkit-scrollbar-track {
   margin-block: 6px;
 }
+
+/* Chessboard day cells (RatePlanCalendarPage/DashboardPage) — the tiny
+   edit/restriction icon buttons only appear on hover, plain :hover can't be
+   expressed via inline style. */
+.chessboard-cell-actions {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.chessboard-cell:hover .chessboard-cell-actions {
+  opacity: 1;
+  pointer-events: auto;
+}

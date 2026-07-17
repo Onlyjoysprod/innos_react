@@ -44,7 +44,10 @@
   },
   "dashboard": {
     "title": "Дашборд",
-    "placeholder": "Здесь будет сводка по бронированиям и отелям."
+    "placeholder": "Здесь будет сводка по бронированиям и отелям.",
+    "chessboard": {
+      "free": "Свободно"
+    }
   },
   "auth": {
     "loginTitle": "Вход в innOS",
@@ -434,7 +437,65 @@
       "applyButton": "Применить",
       "pricesUpdatedMessage": "Цены обновлены",
       "setRestrictionsTitle": "Задать ограничения",
-      "restrictionsUpdatedMessage": "Ограничения обновлены"
+      "restrictionsUpdatedMessage": "Ограничения обновлены",
+      "prevMonth": "Предыдущий месяц",
+      "nextMonth": "Следующий месяц",
+      "standaloneGroupLabel": "Самостоятельные юниты",
+      "noCategoryGroupLabel": "Без категории",
+      "occupiedNoName": "Занято",
+      "editPriceRangeLabel": "Изменить цену",
+      "editRestrictionsLabel": "Ограничения",
+      "editAsRangeButton": "Изменить как диапазон"
+    }
+  },
+  "bookings": {
+    "status": {
+      "pending": "Ожидает подтверждения",
+      "confirmed": "Подтверждено",
+      "completed": "Завершено",
+      "canceled": "Отменено"
+    },
+    "resizeSuccessMessage": "Бронь обновлена",
+    "details": {
+      "noGuest": "Без гостя",
+      "datesLabel": "Даты",
+      "nightsLabel": "Ночей",
+      "guestsCountLabel": "Гостей",
+      "servicesLabel": "Услуги",
+      "totalPriceLabel": "Итого",
+      "paidLabel": "Оплачено",
+      "dueLabel": "К оплате"
+    },
+    "addBookingButton": "Добавить бронирование",
+    "form": {
+      "title": "Новая бронь",
+      "unitLabel": "Юнит",
+      "unitPlaceholder": "Выберите юнит",
+      "ratePlanLabel": "Тариф",
+      "ratePlanPlaceholder": "Без тарифа (ручная цена)",
+      "datesLimitedToPricedHint": "Доступны только даты, на которые установлена цена по этому тарифу",
+      "guestModeLabel": "Гость",
+      "guestModeSearch": "Найти существующего",
+      "guestModeNew": "Создать нового",
+      "guestSearchPlaceholder": "Начните вводить имя, телефон или email",
+      "guestSearchNoResults": "Ничего не найдено",
+      "firstNameLabel": "Имя",
+      "lastNameLabel": "Фамилия",
+      "emailLabel": "Email",
+      "phoneLabel": "Телефон",
+      "checkInLabel": "Заезд",
+      "checkOutLabel": "Выезд",
+      "guestsCountLabel": "Кол-во гостей",
+      "commentLabel": "Комментарий",
+      "manualPriceToggle": "Ручная корректировка цены",
+      "adjustmentTypeLabel": "Тип корректировки",
+      "adjustmentTypePercent": "Процент",
+      "adjustmentTypeFixed": "Сумма",
+      "adjustmentValueLabel": "Значение корректировки",
+      "totalPriceLabel": "Итоговая цена",
+      "totalPriceRequiredHint": "Без тарифа нужно указать итоговую цену",
+      "submitButton": "Создать бронь",
+      "createdMessage": "Бронь создана"
     }
   }
 }

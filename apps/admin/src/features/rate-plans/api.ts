@@ -14,6 +14,7 @@ import {
   type RatePlanSetRestrictionsRequestRequest,
 } from '@innos/api'
 import { useQueryClient } from '@tanstack/react-query'
+import { toIsoDate } from '../../shared/utils/date'
 
 // The backend now has correct @extend_schema on all 8 custom RatePlan
 // actions (fixed 2026-07-17) — the generated hooks/types below are fully
@@ -25,14 +26,7 @@ export { useV1RatePlansCalendarRetrieve as useRatePlanCalendar } from '@innos/ap
 export const ratePlansQueryKey = ['/api/v1/rate-plans/']
 export const ratePlanCalendarQueryKey = (ratePlanId: number) => [`/api/v1/rate-plans/${ratePlanId}/calendar/`]
 
-// Native Date methods, not `toISOString()` — that formats in UTC and can
-// shift the calendar day for negative-offset local timezones.
-export function toIsoDate(date: Date): string {
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
-}
+export { toIsoDate }
 
 export function useAttachUnit(ratePlanId: number) {
   const queryClient = useQueryClient()

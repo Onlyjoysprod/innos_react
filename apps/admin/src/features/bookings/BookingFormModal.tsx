@@ -1,0 +1,370 @@
+import {
+  Button,
+  Checkbox,
+  Combobox,
+  Group,
+  Modal,
+  NumberInput,
+  Select,
+  SegmentedControl,
+  Stack,
+  Text,
+  Textarea,
+  TextInput,
+  useCombobox,
+} from '@mantine/core'
+import { DatePickerInput } from '@mantine/dates'
+import { notifications } from '@mantine/notifications'
+import {
+  GuaranteePrepaymentTypeEnum,
+  useV1GuestsCreate,
+  useV1GuestsList,
+  useV1RatePlansCalendarRetrieve,
+  useV1RatePlansList,
+  useV1UnitsList,
+} from '@innos/api'
+import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { extractErrorMessage } from '../../shared/api/error'
+import { addDays, toIsoDate } from '../../shared/utils/date'
+import { useCreateBooking } from './api'
+
+const BOOKING_HORIZON_DAYS = 365
+
+interface BookingFormModalProps {
+  opened: boolean
+  onClose: () => void
+  onCreated?: () => void
+  initialUnitId?: number
+  initialRatePlanId?: number
+}
+
+type GuestMode = 'search' | 'new'
+
+export function BookingFormModal({
+  opened,
+  onClose,
+  onCreated,
+  initialUnitId,
+  initialRatePlanId,
+}: BookingFormModalProps) {
+  const { t } = useTranslation()
+  const combobox = useCombobox()
+
+  const [unitId, setUnitId] = useState<string | null>(null)
+  const [ratePlanId, setRatePlanId] = useState<string | null>(null)
+  const [range, setRange] = useState<[string | null, string | null]>([null, null])
+  const [guestsCount, setGuestsCount] = useState<number | ''>(1)
+  const [comment, setComment] = useState('')
+
+  const [guestMode, setGuestMode] = useState<GuestMode>('search')
+  const [guestSearch, setGuestSearch] = useState('')
+  const [selectedGuestId, setSelectedGuestId] = useState<number | null>(null)
+  const [selectedGuestLabel, setSelectedGuestLabel] = useState('')
+  const [newFirstName, setNewFirstName] = useState('')
+  const [newLastName, setNewLastName] = useState('')
+  const [newEmail, setNewEmail] = useState('')
+  const [newPhone, setNewPhone] = useState('')
+
+  const [isManual, setIsManual] = useState(false)
+  const [adjustmentType, setAdjustmentType] = useState<GuaranteePrepaymentTypeEnum>(
+    GuaranteePrepaymentTypeEnum.percent,
+  )
+  const [adjustmentValue, setAdjustmentValue] = useState<number | ''>('')
+  const [totalPrice, setTotalPrice] = useState<number | ''>('')
+
+  useEffect(() => {
+    if (!opened) return
+    setUnitId(initialUnitId ? String(initialUnitId) : null)
+    setRatePlanId(initialRatePlanId ? String(initialRatePlanId) : null)
+    setRange([null, null])
+    setGuestsCount(1)
+    setComment('')
+    setGuestMode('search')
+    setGuestSearch('')
+    setSelectedGuestId(null)
+    setSelectedGuestLabel('')
+    setNewFirstName('')
+    setNewLastName('')
+    setNewEmail('')
+    setNewPhone('')
+    setIsManual(false)
+    setAdjustmentType(GuaranteePrepaymentTypeEnum.percent)
+    setAdjustmentValue('')
+    setTotalPrice('')
+  }, [opened, initialUnitId, initialRatePlanId])
+
+  const { data: unitsData } = useV1UnitsList({ page: 1, page_size: 200 }, { query: { enabled: opened } })
+  const { data: ratePlansData } = useV1RatePlansList({ page: 1 }, { query: { enabled: opened } })
+  const unitOptions = (unitsData?.results ?? []).map((u) => ({ value: String(u.id), label: u.name }))
+  const ratePlanOptions = (ratePlansData?.results ?? [])
+    .filter((rp) => unitId != null && rp.unit_ids.includes(Number(unitId)))
+    .map((rp) => ({ value: String(rp.id), label: rp.name }))
+
+  const hasRatePlan = ratePlanId != null
+  const requireManual = !hasRatePlan
+  const effectiveIsManual = requireManual || isManual
+
+  // Only rate-plan-priced dates are selectable — a manual booking with no
+  // rate plan has no per-day prices to check against, so no restriction.
+  const todayIso = useMemo(() => toIsoDate(new Date()), [])
+  const horizonEndIso = useMemo(() => addDays(todayIso, BOOKING_HORIZON_DAYS), [todayIso])
+  const { data: priceCalendar } = useV1RatePlansCalendarRetrieve(
+    Number(ratePlanId),
+    { unit_ids: unitId ?? '', start_date: todayIso, end_date: horizonEndIso },
+    { query: { enabled: opened && hasRatePlan && unitId != null } },
+  )
+  const pricedDates = useMemo(() => {
+    const dates = new Set<string>()
+    const unitCalendar = unitId != null ? priceCalendar?.[unitId] : undefined
+    for (const [date, day] of Object.entries(unitCalendar ?? {})) {
+      if (day?.price != null) dates.add(date)
+    }
+    return dates
+  }, [priceCalendar, unitId])
+
+  useEffect(() => {
+    setRange([null, null])
+  }, [unitId, ratePlanId])
+
+  const { data: guestSearchData, isFetching: isGuestSearching } = useV1GuestsList(
+    { search: guestSearch, page: 1 },
+    { query: { enabled: opened && guestMode === 'search' && guestSearch.trim().length > 0 } },
+  )
+  const guestResults = guestSearchData?.results ?? []
+
+  const createGuestMutation = useV1GuestsCreate()
+  const createBookingMutation = useCreateBooking()
+  const isSubmitting = createGuestMutation.isPending || createBookingMutation.isPending
+
+  const hasGuest = guestMode === 'search' ? selectedGuestId != null : Boolean(newFirstName && newLastName && newEmail && newPhone)
+  const canSubmit =
+    unitId != null &&
+    Boolean(range[0]) &&
+    Boolean(range[1]) &&
+    hasGuest &&
+    (!effectiveIsManual || hasRatePlan || totalPrice !== '')
+
+  const handleSubmit = async () => {
+    if (!canSubmit || !unitId || !range[0] || !range[1]) return
+    try {
+      let guestId = selectedGuestId
+      if (guestMode === 'new') {
+        const guest = await createGuestMutation.mutateAsync({
+          data: { first_name: newFirstName, last_name: newLastName, email: newEmail, phone: newPhone },
+        })
+        guestId = guest.id
+      }
+      if (!guestId) return
+
+      await createBookingMutation.mutateAsync({
+        data: {
+          unit: Number(unitId),
+          rate_plan: ratePlanId ? Number(ratePlanId) : undefined,
+          guests: [{ guest_id: guestId }],
+          check_in: range[0],
+          check_out: range[1],
+          guests_count: guestsCount === '' ? undefined : guestsCount,
+          comment: comment.trim() ? comment.trim() : undefined,
+          is_manual: effectiveIsManual,
+          price_adjustment_type: effectiveIsManual && hasRatePlan && adjustmentValue !== '' ? adjustmentType : undefined,
+          price_adjustment_value:
+            effectiveIsManual && hasRatePlan && adjustmentValue !== '' ? String(adjustmentValue) : undefined,
+          total_price: effectiveIsManual && totalPrice !== '' ? String(totalPrice) : undefined,
+        },
+      })
+      notifications.show({ color: 'green', message: t('bookings.form.createdMessage') })
+      onCreated?.()
+      onClose()
+    } catch (error) {
+      notifications.show({ color: 'red', message: extractErrorMessage(error) })
+    }
+  }
+
+  return (
+    <Modal opened={opened} onClose={onClose} title={t('bookings.form.title')} size="md">
+      <Stack gap="sm">
+        <Select
+          label={t('bookings.form.unitLabel')}
+          placeholder={t('bookings.form.unitPlaceholder')}
+          data={unitOptions}
+          value={unitId}
+          onChange={(value) => {
+            setUnitId(value)
+            setRatePlanId(null)
+          }}
+          searchable
+          required
+        />
+        <Select
+          label={t('bookings.form.ratePlanLabel')}
+          placeholder={t('bookings.form.ratePlanPlaceholder')}
+          data={ratePlanOptions}
+          value={ratePlanId}
+          onChange={setRatePlanId}
+          disabled={!unitId}
+          searchable
+          clearable
+        />
+        <DatePickerInput
+          type="range"
+          valueFormat="DD.MM.YYYY"
+          label={`${t('bookings.form.checkInLabel')} — ${t('bookings.form.checkOutLabel')}`}
+          description={hasRatePlan ? t('bookings.form.datesLimitedToPricedHint') : undefined}
+          value={range}
+          onChange={setRange}
+          excludeDate={hasRatePlan ? (date) => !pricedDates.has(date) : undefined}
+          disabled={!unitId}
+        />
+        <NumberInput
+          label={t('bookings.form.guestsCountLabel')}
+          value={guestsCount}
+          onChange={(value) => setGuestsCount(value === '' ? '' : Number(value))}
+          min={1}
+        />
+
+        <Text fw={500} size="sm" mt="xs">
+          {t('bookings.form.guestModeLabel')}
+        </Text>
+        <SegmentedControl
+          value={guestMode}
+          onChange={(value) => setGuestMode(value as GuestMode)}
+          data={[
+            { value: 'search', label: t('bookings.form.guestModeSearch') },
+            { value: 'new', label: t('bookings.form.guestModeNew') },
+          ]}
+        />
+
+        {guestMode === 'search' ? (
+          <Combobox
+            store={combobox}
+            onOptionSubmit={(value) => {
+              const guest = guestResults.find((g) => String(g.id) === value)
+              if (guest) {
+                setSelectedGuestId(guest.id)
+                setSelectedGuestLabel(`${guest.full_name} · ${guest.phone}`)
+              }
+              combobox.closeDropdown()
+            }}
+          >
+            <Combobox.Target>
+              <TextInput
+                placeholder={t('bookings.form.guestSearchPlaceholder')}
+                value={selectedGuestId != null ? selectedGuestLabel : guestSearch}
+                onChange={(event) => {
+                  setSelectedGuestId(null)
+                  setSelectedGuestLabel('')
+                  setGuestSearch(event.currentTarget.value)
+                  combobox.openDropdown()
+                }}
+                onFocus={() => combobox.openDropdown()}
+                rightSection={isGuestSearching ? <Text size="xs">…</Text> : null}
+              />
+            </Combobox.Target>
+            <Combobox.Dropdown>
+              <Combobox.Options>
+                {guestResults.length === 0 ? (
+                  <Combobox.Empty>{t('bookings.form.guestSearchNoResults')}</Combobox.Empty>
+                ) : (
+                  guestResults.map((guest) => (
+                    <Combobox.Option value={String(guest.id)} key={guest.id}>
+                      {guest.full_name} · {guest.phone}
+                    </Combobox.Option>
+                  ))
+                )}
+              </Combobox.Options>
+            </Combobox.Dropdown>
+          </Combobox>
+        ) : (
+          <Stack gap="xs">
+            <Group grow>
+              <TextInput
+                label={t('bookings.form.firstNameLabel')}
+                value={newFirstName}
+                onChange={(event) => setNewFirstName(event.currentTarget.value)}
+                required
+              />
+              <TextInput
+                label={t('bookings.form.lastNameLabel')}
+                value={newLastName}
+                onChange={(event) => setNewLastName(event.currentTarget.value)}
+                required
+              />
+            </Group>
+            <Group grow>
+              <TextInput
+                label={t('bookings.form.emailLabel')}
+                value={newEmail}
+                onChange={(event) => setNewEmail(event.currentTarget.value)}
+                required
+              />
+              <TextInput
+                label={t('bookings.form.phoneLabel')}
+                value={newPhone}
+                onChange={(event) => setNewPhone(event.currentTarget.value)}
+                required
+              />
+            </Group>
+          </Stack>
+        )}
+
+        <Textarea
+          label={t('bookings.form.commentLabel')}
+          value={comment}
+          onChange={(event) => setComment(event.currentTarget.value)}
+          autosize
+          minRows={2}
+        />
+
+        {hasRatePlan && (
+          <Checkbox
+            label={t('bookings.form.manualPriceToggle')}
+            checked={isManual}
+            onChange={(event) => setIsManual(event.currentTarget.checked)}
+          />
+        )}
+
+        {effectiveIsManual && hasRatePlan && (
+          <Group grow align="flex-end">
+            <Select
+              label={t('bookings.form.adjustmentTypeLabel')}
+              data={[
+                { value: GuaranteePrepaymentTypeEnum.percent, label: t('bookings.form.adjustmentTypePercent') },
+                { value: GuaranteePrepaymentTypeEnum.fixed, label: t('bookings.form.adjustmentTypeFixed') },
+              ]}
+              value={adjustmentType}
+              onChange={(value) => value && setAdjustmentType(value as GuaranteePrepaymentTypeEnum)}
+            />
+            <NumberInput
+              label={t('bookings.form.adjustmentValueLabel')}
+              value={adjustmentValue}
+              onChange={(value) => setAdjustmentValue(value === '' ? '' : Number(value))}
+              decimalScale={2}
+            />
+          </Group>
+        )}
+
+        {effectiveIsManual && (
+          <NumberInput
+            label={t('bookings.form.totalPriceLabel')}
+            description={!hasRatePlan ? t('bookings.form.totalPriceRequiredHint') : undefined}
+            value={totalPrice}
+            onChange={(value) => setTotalPrice(value === '' ? '' : Number(value))}
+            min={0}
+            decimalScale={2}
+            required={!hasRatePlan}
+          />
+        )}
+
+        <Group justify="flex-end" mt="md">
+          <Button variant="default" onClick={onClose}>
+            {t('common.cancel')}
+          </Button>
+          <Button onClick={handleSubmit} disabled={!canSubmit} loading={isSubmitting}>
+            {t('bookings.form.submitButton')}
+          </Button>
+        </Group>
+      </Stack>
+    </Modal>
+  )
+}
