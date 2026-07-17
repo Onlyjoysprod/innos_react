@@ -35,10 +35,9 @@ import { LogoUploader } from '../uploads/LogoUploader'
 import { MediaManager } from '../uploads/MediaManager'
 import { FieldLabel } from '../../shared/ui/FieldLabel'
 import { extractErrorMessage } from '../../shared/api/error'
+import { filterTimezoneOptions, getTimezoneOptions } from '../../shared/utils/timezone'
 
-const timezoneOptions = (
-  typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : []
-).map((zone) => ({ value: zone, label: zone }))
+const timezoneOptions = getTimezoneOptions()
 
 function getLanguageOptions(t: TFunction) {
   return [
@@ -502,6 +501,7 @@ export function UnitFormModal({
                         placeholder={t('units.form.inheritOption')}
                         searchable
                         clearable
+                        filter={filterTimezoneOptions}
                         data={timezoneOptions}
                         value={field.value || null}
                         onChange={(value) => field.onChange(value ?? '')}

@@ -23,10 +23,9 @@ import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { FieldLabel } from '../../shared/ui/FieldLabel'
 import { extractErrorMessage } from '../../shared/api/error'
+import { filterTimezoneOptions, getTimezoneOptions } from '../../shared/utils/timezone'
 
-const timezoneOptions = (
-  typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : []
-).map((zone) => ({ value: zone, label: zone }))
+const timezoneOptions = getTimezoneOptions()
 
 function getPropertyTypeOptions(t: TFunction) {
   return [
@@ -353,6 +352,7 @@ export function HotelFormModal({ opened, onClose, hotel, onSuccess }: HotelFormM
                         placeholder={t('hotels.form.inheritOption')}
                         searchable
                         clearable
+                        filter={filterTimezoneOptions}
                         data={timezoneOptions}
                         value={field.value || null}
                         onChange={(value) => field.onChange(value ?? '')}

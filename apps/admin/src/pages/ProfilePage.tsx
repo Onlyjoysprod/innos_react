@@ -35,10 +35,9 @@ import { useChangePassword } from '../features/profile/api'
 import { deleteAvatar, uploadAvatar } from '../features/uploads/api'
 import { extractErrorMessage } from '../shared/api/error'
 import { FieldLabel } from '../shared/ui/FieldLabel'
+import { filterTimezoneOptions, getTimezoneOptions } from '../shared/utils/timezone'
 
-const timezoneOptions = (
-  typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : []
-).map((zone) => ({ value: zone, label: zone }))
+const timezoneOptions = getTimezoneOptions()
 
 function getCurrencyOptions(t: TFunction) {
   return Object.values(CurrencyEnum).map((value) => ({
@@ -402,6 +401,7 @@ function AccountDefaultsForm() {
                 <Select
                   label={<FieldLabel text={t('profile.timezoneLabel')} hint={t('profile.timezoneHint')} />}
                   searchable
+                  filter={filterTimezoneOptions}
                   data={timezoneOptions}
                   value={field.value}
                   onChange={(value) => field.onChange(value ?? '')}
