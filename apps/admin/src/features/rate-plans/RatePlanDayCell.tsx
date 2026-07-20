@@ -72,6 +72,8 @@ export function RatePlanDayCell({
     background = 'var(--mantine-color-red-1)'
   } else if (day?.checkin_closed) {
     background = 'var(--mantine-color-orange-1)'
+  } else if (day?.price != null) {
+    background = 'var(--mantine-color-green-1)'
   }
 
   return (

@@ -6,6 +6,7 @@ export interface OccupiedDay {
   check_in?: string
   check_out?: string
   status?: string
+  amount_due?: number
 }
 
 export interface BookingBlock {
@@ -14,8 +15,22 @@ export interface BookingBlock {
   checkIn: string
   checkOut: string
   status: string
+  amountDue: number | undefined
   startIndex: number
   endIndex: number
+  // Occupied days only ever cover the *nights* of a stay (check_in..check_out
+  // exclusive) — the arrival and departure day cells are each shared with
+  // whoever is checking out/in that same day. So the block itself only
+  // renders into HALF of its first and last cell, e.g. a stay 15→18 shows
+  // as [half of 15][16][17][half of 18], leaving room for a same-day
+  // turnover's block on the other half. These flags say whether that half-cut
+  // is actually visible in the current dayKeys window: true whenever the
+  // real check_in/check_out date lines up with a rendered day column, false
+  // when the run is truncated by the edge of the visible month (arrival/
+  // departure happened outside this view) — in that case the block instead
+  // fills the full cell so it doesn't show a false half-cut at the boundary.
+  arrivalCutoff: boolean
+  departureCutoff: boolean
 }
 
 // Collapses a row of per-day occupied cells into one block per contiguous
@@ -30,29 +45,38 @@ export function groupBookingBlocks(
   const blocks: BookingBlock[] = []
   let current: BookingBlock | null = null
 
+  const finalize = (block: BookingBlock) => {
+    block.arrivalCutoff = dayKeys[block.startIndex] === block.checkIn
+    block.departureCutoff = dayKeys[block.endIndex + 1] === block.checkOut
+    return block
+  }
+
   for (let index = 0; index < dayKeys.length; index += 1) {
     const occupied = dayByDate[dayKeys[index]]
     if (occupied?.booking_id != null) {
       if (current && current.bookingId === occupied.booking_id) {
         current.endIndex = index
       } else {
-        if (current) blocks.push(current)
+        if (current) blocks.push(finalize(current))
         current = {
           bookingId: occupied.booking_id,
           guestName: occupied.guest_name ?? '',
           checkIn: occupied.check_in ?? dayKeys[index],
           checkOut: occupied.check_out ?? dayKeys[index],
           status: occupied.status ?? '',
+          amountDue: occupied.amount_due,
           startIndex: index,
           endIndex: index,
+          arrivalCutoff: false,
+          departureCutoff: false,
         }
       }
     } else if (current) {
-      blocks.push(current)
+      blocks.push(finalize(current))
       current = null
     }
   }
-  if (current) blocks.push(current)
+  if (current) blocks.push(finalize(current))
 
   return blocks
 }

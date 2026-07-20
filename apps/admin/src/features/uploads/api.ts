@@ -1,5 +1,4 @@
 import {
-  httpClient,
   v1HotelsMediaCreate,
   v1HotelsMediaDestroy,
   v1HotelsMediaList,
@@ -95,19 +94,6 @@ export function deleteMedia(
   mediaId: number,
 ): Promise<void> {
   return DELETE_MEDIA_BY_PARENT[parentType](parentId, mediaId)
-}
-
-export function uploadAvatar(file: File): Promise<Upload> {
-  const formData = new FormData()
-  formData.append('file', file)
-  return httpClient<Upload>('/api/v1/users/me/avatar/', {
-    method: 'POST',
-    body: formData,
-  })
-}
-
-export function deleteAvatar(): Promise<void> {
-  return httpClient<void>('/api/v1/users/me/avatar/', { method: 'DELETE' })
 }
 
 export function mediaQueryKey(parentType: UploadParentType, parentId: number) {

@@ -436,6 +436,10 @@
       "unitsAllHint": "Empty — applies to all attached units",
       "applyButton": "Apply",
       "pricesUpdatedMessage": "Prices updated",
+      "clearPriceButton": "Clear price",
+      "clearPriceTitle": "Clear the price for this period?",
+      "clearPriceConfirmBody": "The price for the selected date range will be removed — these dates will become unavailable for sale under this rate plan until a price is set again.",
+      "priceClearedMessage": "Price cleared",
       "setRestrictionsTitle": "Set restrictions",
       "restrictionsUpdatedMessage": "Restrictions updated",
       "prevMonth": "Previous month",
@@ -450,14 +454,34 @@
   },
   "bookings": {
     "status": {
-      "pending": "Pending",
+      "awaiting_payment": "Awaiting payment",
+      "pending": "Pending confirmation",
       "confirmed": "Confirmed",
+      "confirmedPaid": "Paid",
+      "confirmedBalanceDue": "Confirmed. Balance due",
       "completed": "Completed",
       "canceled": "Canceled"
     },
+    "cancellationReason": {
+      "owner": "Canceled by the owner",
+      "expired": "Auto-canceled — not paid in time"
+    },
     "resizeSuccessMessage": "Booking updated",
+    "confirmSuccessMessage": "Booking confirmed",
+    "cancelSuccessMessage": "Booking canceled",
+    "confirmButton": "Confirm",
+    "cancelButton": "Cancel",
+    "confirmActionTitle": "Confirm this booking?",
+    "cancelActionTitle": "Cancel this booking?",
+    "cancelActionBody": "This cannot be undone. Any payment already made through the platform will be refunded automatically according to the rate plan's cancellation policy.",
+    "recordPaymentButton": "Confirm payment",
+    "recordPaymentSuccessMessage": "Payment recorded",
+    "recordPaymentActionTitle": "Confirm payment for this booking?",
+    "recordPaymentActionBody": "The remaining {{amount}} will be marked as paid manually — use this only if the money has actually been received from the guest directly.",
     "details": {
       "noGuest": "No guest",
+      "numberLabel": "Booking number",
+      "cancellationReasonLabel": "Cancellation reason",
       "datesLabel": "Dates",
       "nightsLabel": "Nights",
       "guestsCountLabel": "Guests",
@@ -495,7 +519,7 @@
       "totalPriceLabel": "Total price",
       "totalPriceRequiredHint": "Without a rate plan, total price must be set explicitly",
       "submitButton": "Create booking",
-      "createdMessage": "Booking created"
+      "createdMessage": "Booking {{number}} created"
     }
   }
 }

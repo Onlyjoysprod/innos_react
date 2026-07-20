@@ -22,17 +22,18 @@ import {
   CurrencyEnum,
   LanguageEnum,
   getV1UsersMeRetrieveQueryKey,
+  useV1UsersMeAvatarCreate,
+  useV1UsersMeAvatarDestroy,
+  useV1UsersMeChangePasswordCreate,
   useV1UsersMeRetrieve,
   useV1UsersMeUpdatePartialUpdate,
 } from '@innos/api'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { IconCamera, IconTrash, IconUser } from '@tabler/icons-react'
 import type { TFunction } from 'i18next'
 import { Controller, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
-import { useChangePassword } from '../features/profile/api'
-import { deleteAvatar, uploadAvatar } from '../features/uploads/api'
 import { extractErrorMessage } from '../shared/api/error'
 import { FieldLabel } from '../shared/ui/FieldLabel'
 import { filterTimezoneOptions, getTimezoneOptions } from '../shared/utils/timezone'
@@ -112,19 +113,13 @@ function AvatarUploader() {
   const invalidateUser = () =>
     queryClient.invalidateQueries({ queryKey: getV1UsersMeRetrieveQueryKey() })
 
-  const uploadMutation = useMutation({
-    mutationFn: uploadAvatar,
-    onSuccess: invalidateUser,
-  })
-  const deleteMutation = useMutation({
-    mutationFn: deleteAvatar,
-    onSuccess: invalidateUser,
-  })
+  const uploadMutation = useV1UsersMeAvatarCreate({ mutation: { onSuccess: invalidateUser } })
+  const deleteMutation = useV1UsersMeAvatarDestroy({ mutation: { onSuccess: invalidateUser } })
 
   const handleUpload = async (file: File | null) => {
     if (!file) return
     try {
-      await uploadMutation.mutateAsync(file)
+      await uploadMutation.mutateAsync({ data: { file } })
     } catch (error) {
       notifications.show({ color: 'red', message: extractErrorMessage(error) })
     }
@@ -541,7 +536,7 @@ function ChildAgeSettingsForm() {
 
 function PasswordForm() {
   const { t } = useTranslation()
-  const changePasswordMutation = useChangePassword()
+  const changePasswordMutation = useV1UsersMeChangePasswordCreate()
 
   const {
     register,
@@ -555,9 +550,11 @@ function PasswordForm() {
   const onSubmit = async (values: PasswordFormValues) => {
     try {
       await changePasswordMutation.mutateAsync({
-        old_password: values.old_password,
-        new_password: values.new_password,
-        new_password_confirm: values.new_password_confirm,
+        data: {
+          old_password: values.old_password,
+          new_password: values.new_password,
+          new_password_confirm: values.new_password_confirm,
+        },
       })
       notifications.show({ color: 'green', message: t('profile.passwordUpdatedMessage') })
       reset()

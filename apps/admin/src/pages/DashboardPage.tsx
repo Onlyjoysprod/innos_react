@@ -1,6 +1,7 @@
 import { ActionIcon, Box, Button, Group, LoadingOverlay, Stack, Title } from '@mantine/core'
 import {
   useV1BookingsOccupancyRetrieve,
+  useV1BookingsPricingAvailabilityRetrieve,
   useV1HotelsList,
   useV1UnitCategoriesList,
   useV1UnitsList,
@@ -83,6 +84,11 @@ export function DashboardPage() {
     { query: { enabled: !blockedForSuperuser } },
   )
 
+  const { data: pricingAvailability, isFetching: isPricingFetching } = useV1BookingsPricingAvailabilityRetrieve(
+    { start_date: startDate, end_date: endDate },
+    { query: { enabled: !blockedForSuperuser } },
+  )
+
   const handleGoPrevMonth = () => setCursor((c) => addMonths(c.year, c.month, -1))
   const handleGoNextMonth = () => setCursor((c) => addMonths(c.year, c.month, 1))
 
@@ -114,7 +120,7 @@ export function DashboardPage() {
       </Group>
 
       <Box pos="relative">
-        <LoadingOverlay visible={isOccupancyFetching} zIndex={100} overlayProps={{ blur: 1 }} />
+        <LoadingOverlay visible={isOccupancyFetching || isPricingFetching} zIndex={100} overlayProps={{ blur: 1 }} />
         {isOccupancyError ? (
           <QueryErrorState message={extractErrorMessage(occupancyError)} onRetry={() => refetchOccupancy()} />
         ) : (
@@ -122,16 +128,14 @@ export function DashboardPage() {
             columns={columns}
             rows={rows}
             renderCell={(rowKey, columnKey) => {
-              const day = occupancy?.[rowKey]?.[columnKey]
-              return (
-                <Box
-                  style={{
-                    height: '100%',
-                    minHeight: 40,
-                    backgroundColor: day ? 'var(--mantine-color-teal-1)' : 'transparent',
-                  }}
-                />
-              )
+              const available = pricingAvailability?.[rowKey]?.[columnKey]
+              const backgroundColor =
+                available == null
+                  ? undefined
+                  : available
+                    ? 'var(--mantine-color-green-1)'
+                    : 'var(--mantine-color-red-1)'
+              return <Box style={{ height: '100%', minHeight: 40, backgroundColor }} />
             }}
             renderRowOverlay={(rowKey, cellWidth) => {
               const blocks = groupBookingBlocks(occupancy?.[rowKey] ?? {}, dayKeys)

@@ -436,6 +436,10 @@
       "unitsAllHint": "Пусто — применится ко всем привязанным единицам",
       "applyButton": "Применить",
       "pricesUpdatedMessage": "Цены обновлены",
+      "clearPriceButton": "Очистить цену",
+      "clearPriceTitle": "Очистить цену на этот период?",
+      "clearPriceConfirmBody": "Цена на выбранный диапазон дат будет снята — эти даты станут недоступны для продажи по тарифу, пока цена не будет установлена заново.",
+      "priceClearedMessage": "Цена снята",
       "setRestrictionsTitle": "Задать ограничения",
       "restrictionsUpdatedMessage": "Ограничения обновлены",
       "prevMonth": "Предыдущий месяц",
@@ -450,14 +454,34 @@
   },
   "bookings": {
     "status": {
+      "awaiting_payment": "Ожидает оплату",
       "pending": "Ожидает подтверждения",
       "confirmed": "Подтверждено",
+      "confirmedPaid": "Оплачено",
+      "confirmedBalanceDue": "Подтверждено. Есть долг",
       "completed": "Завершено",
       "canceled": "Отменено"
     },
+    "cancellationReason": {
+      "owner": "Отменено владельцем",
+      "expired": "Автоматически — не оплачено в срок"
+    },
     "resizeSuccessMessage": "Бронь обновлена",
+    "confirmSuccessMessage": "Бронь подтверждена",
+    "cancelSuccessMessage": "Бронь отменена",
+    "confirmButton": "Подтвердить",
+    "cancelButton": "Отменить",
+    "confirmActionTitle": "Подтвердить эту бронь?",
+    "cancelActionTitle": "Отменить эту бронь?",
+    "cancelActionBody": "Это действие необратимо. Уже внесённая через сервис оплата будет возвращена автоматически согласно политике отмены тарифа.",
+    "recordPaymentButton": "Подтвердить оплату",
+    "recordPaymentSuccessMessage": "Оплата зафиксирована",
+    "recordPaymentActionTitle": "Подтвердить оплату этой брони?",
+    "recordPaymentActionBody": "Остаток {{amount}} будет отмечен как оплаченный вручную — используйте только если деньги уже фактически получены от гостя напрямую.",
     "details": {
       "noGuest": "Без гостя",
+      "numberLabel": "Номер брони",
+      "cancellationReasonLabel": "Причина отмены",
       "datesLabel": "Даты",
       "nightsLabel": "Ночей",
       "guestsCountLabel": "Гостей",
@@ -495,7 +519,7 @@
       "totalPriceLabel": "Итоговая цена",
       "totalPriceRequiredHint": "Без тарифа нужно указать итоговую цену",
       "submitButton": "Создать бронь",
-      "createdMessage": "Бронь создана"
+      "createdMessage": "Бронь {{number}} создана"
     }
   }
 }

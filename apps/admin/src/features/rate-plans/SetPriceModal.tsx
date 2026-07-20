@@ -1,5 +1,6 @@
-import { Button, Group, Modal, MultiSelect, NumberInput, Stack } from '@mantine/core'
+import { Button, Group, Modal, MultiSelect, NumberInput, Stack, Text } from '@mantine/core'
 import { DatePickerInput } from '@mantine/dates'
+import { modals } from '@mantine/modals'
 import { notifications } from '@mantine/notifications'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -62,6 +63,31 @@ export function SetPriceModal({
     }
   }
 
+  const handleClear = () => {
+    if (!range[0] || !range[1]) return
+    modals.openConfirmModal({
+      title: t('ratePlans.calendar.clearPriceTitle'),
+      children: <Text size="sm">{t('ratePlans.calendar.clearPriceConfirmBody')}</Text>,
+      labels: { confirm: t('ratePlans.calendar.clearPriceButton'), cancel: t('common.cancel') },
+      confirmProps: { color: 'red' },
+      onConfirm: async () => {
+        if (!range[0] || !range[1]) return
+        try {
+          await setPricesMutation.mutateAsync({
+            start_date: range[0],
+            end_date: range[1],
+            price: null,
+            unit_ids: unitIds.length > 0 ? unitIds.map(Number) : undefined,
+          })
+          notifications.show({ color: 'green', message: t('ratePlans.calendar.priceClearedMessage') })
+          onClose()
+        } catch (error) {
+          notifications.show({ color: 'red', message: extractErrorMessage(error) })
+        }
+      },
+    })
+  }
+
   return (
     <Modal opened={opened} onClose={onClose} title={t('ratePlans.calendar.setPricesTitle')}>
       <Stack gap="sm">
@@ -98,17 +124,28 @@ export function SetPriceModal({
           searchable
           clearable
         />
-        <Group justify="flex-end" mt="md">
-          <Button variant="default" onClick={onClose}>
-            {t('common.cancel')}
-          </Button>
+        <Group justify="space-between" mt="md">
           <Button
-            onClick={handleSubmit}
-            disabled={!range[0] || !range[1] || price === ''}
+            variant="light"
+            color="red"
+            onClick={handleClear}
+            disabled={!range[0] || !range[1]}
             loading={setPricesMutation.isPending}
           >
-            {t('ratePlans.calendar.applyButton')}
+            {t('ratePlans.calendar.clearPriceButton')}
           </Button>
+          <Group gap="xs">
+            <Button variant="default" onClick={onClose}>
+              {t('common.cancel')}
+            </Button>
+            <Button
+              onClick={handleSubmit}
+              disabled={!range[0] || !range[1] || price === ''}
+              loading={setPricesMutation.isPending}
+            >
+              {t('ratePlans.calendar.applyButton')}
+            </Button>
+          </Group>
         </Group>
       </Stack>
     </Modal>

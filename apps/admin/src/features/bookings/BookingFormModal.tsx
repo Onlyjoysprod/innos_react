@@ -157,7 +157,7 @@ export function BookingFormModal({
       }
       if (!guestId) return
 
-      await createBookingMutation.mutateAsync({
+      const created = await createBookingMutation.mutateAsync({
         data: {
           unit: Number(unitId),
           rate_plan: ratePlanId ? Number(ratePlanId) : undefined,
@@ -173,7 +173,10 @@ export function BookingFormModal({
           total_price: effectiveIsManual && totalPrice !== '' ? String(totalPrice) : undefined,
         },
       })
-      notifications.show({ color: 'green', message: t('bookings.form.createdMessage') })
+      notifications.show({
+        color: 'green',
+        message: t('bookings.form.createdMessage', { number: created.booking_number }),
+      })
       onCreated?.()
       onClose()
     } catch (error) {

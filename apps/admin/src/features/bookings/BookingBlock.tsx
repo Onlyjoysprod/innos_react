@@ -3,6 +3,7 @@ import { notifications } from '@mantine/notifications'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { extractErrorMessage } from '../../shared/api/error'
+import { getBookingStatusBackground, getBookingStatusColorName } from '../../shared/utils/bookingStatus'
 import { addDays, daysBetween } from '../../shared/utils/date'
 import type { BookingBlock as BookingBlockData } from '../../shared/utils/bookingBlocks'
 import { useResizeBooking } from './api'
@@ -14,12 +15,7 @@ interface BookingBlockProps {
   onResized?: () => void
 }
 
-const STATUS_BACKGROUND: Record<string, string> = {
-  pending: 'var(--mantine-color-yellow-2)',
-  confirmed: 'var(--mantine-color-teal-2)',
-  completed: 'var(--mantine-color-gray-3)',
-  canceled: 'var(--mantine-color-red-2)',
-}
+const RESIZE_HANDLE_WIDTH = 10
 
 type DragState = { edge: 'start' | 'end'; deltaDays: number } | null
 
@@ -83,8 +79,13 @@ export function BookingBlock({ block, cellWidth, onResized }: BookingBlockProps)
     if (startIndex > endIndex) startIndex = endIndex
   }
 
-  const left = startIndex * cellWidth
-  const width = (endIndex - startIndex + 1) * cellWidth
+  // Block only occupies half of its arrival/departure cell (the other half
+  // belongs to whoever else is checking out/in that same day) — see the
+  // arrivalCutoff/departureCutoff doc comment in bookingBlocks.ts.
+  const arrivalOffset = block.arrivalCutoff ? cellWidth / 2 : 0
+  const departureOffset = block.departureCutoff ? cellWidth / 2 : 0
+  const left = startIndex * cellWidth + arrivalOffset
+  const width = (endIndex - startIndex + 1) * cellWidth + departureOffset - arrivalOffset
 
   return (
     <Popover opened={opened} onChange={setOpened} withArrow position="bottom-start" shadow="md" trapFocus>
@@ -97,11 +98,11 @@ export function BookingBlock({ block, cellWidth, onResized }: BookingBlockProps)
             bottom: 3,
             left,
             width,
-            backgroundColor: STATUS_BACKGROUND[block.status] ?? 'var(--mantine-color-gray-2)',
+            backgroundColor: getBookingStatusBackground(getBookingStatusColorName(block.status, block.amountDue)),
             borderRadius: 4,
             display: 'flex',
             alignItems: 'center',
-            padding: '0 8px',
+            padding: `0 ${canResize ? RESIZE_HANDLE_WIDTH + 2 : 8}px`,
             cursor: 'pointer',
             pointerEvents: 'auto',
             boxShadow: '0 0 0 1px var(--mantine-color-default-border)',
@@ -110,8 +111,28 @@ export function BookingBlock({ block, cellWidth, onResized }: BookingBlockProps)
           {canResize && (
             <Box
               onPointerDown={handlePointerDown('start')}
-              style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 8, cursor: 'ew-resize' }}
-            />
+              style={{
+                position: 'absolute',
+                left: 0,
+                top: 0,
+                bottom: 0,
+                width: RESIZE_HANDLE_WIDTH,
+                cursor: 'ew-resize',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Box
+                style={{
+                  width: 3,
+                  height: '55%',
+                  borderRadius: 2,
+                  backgroundColor: 'rgba(0, 0, 0, 0.35)',
+                  pointerEvents: 'none',
+                }}
+              />
+            </Box>
           )}
           <Text size="xs" fw={500} truncate style={{ maxWidth: '100%' }}>
             {block.guestName || t('bookings.details.noGuest')}
@@ -119,8 +140,28 @@ export function BookingBlock({ block, cellWidth, onResized }: BookingBlockProps)
           {canResize && (
             <Box
               onPointerDown={handlePointerDown('end')}
-              style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: 8, cursor: 'ew-resize' }}
-            />
+              style={{
+                position: 'absolute',
+                right: 0,
+                top: 0,
+                bottom: 0,
+                width: RESIZE_HANDLE_WIDTH,
+                cursor: 'ew-resize',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Box
+                style={{
+                  width: 3,
+                  height: '55%',
+                  borderRadius: 2,
+                  backgroundColor: 'rgba(0, 0, 0, 0.35)',
+                  pointerEvents: 'none',
+                }}
+              />
+            </Box>
           )}
         </Box>
       </Popover.Target>

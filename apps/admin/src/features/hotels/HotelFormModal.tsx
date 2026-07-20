@@ -164,9 +164,7 @@ export function HotelFormModal({ opened, onClose, hotel, onSuccess }: HotelFormM
     }
   }
 
-  const effective = hotel?.effective as
-    | { timezone?: string; language?: string; check_in_time?: string; check_out_time?: string }
-    | undefined
+  const effective = hotel?.effective
 
   return (
     <Modal

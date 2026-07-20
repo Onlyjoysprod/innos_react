@@ -1,6 +1,10 @@
-import { Badge, Divider, Group, Loader, Stack, Text } from '@mantine/core'
+import { Badge, Button, Divider, Group, Loader, Stack, Text } from '@mantine/core'
+import { modals } from '@mantine/modals'
+import { notifications } from '@mantine/notifications'
 import { useTranslation } from 'react-i18next'
-import { useBooking } from './api'
+import { useBooking, useCancelBooking, useConfirmBooking, useRecordManualPayment } from './api'
+import { extractErrorMessage } from '../../shared/api/error'
+import { getBookingStatusColorName } from '../../shared/utils/bookingStatus'
 import { formatDateRu, daysBetween } from '../../shared/utils/date'
 
 interface BookingDetailsPopoverProps {
@@ -8,16 +12,15 @@ interface BookingDetailsPopoverProps {
   opened: boolean
 }
 
-const STATUS_COLOR: Record<string, string> = {
-  pending: 'yellow',
-  confirmed: 'teal',
-  completed: 'gray',
-  canceled: 'red',
-}
+const CONFIRMABLE_STATUSES = new Set(['awaiting_payment', 'pending'])
+const CANCELABLE_STATUSES = new Set(['awaiting_payment', 'pending', 'confirmed'])
 
 export function BookingDetailsPopover({ bookingId, opened }: BookingDetailsPopoverProps) {
   const { t } = useTranslation()
   const { data: booking, isLoading } = useBooking(bookingId, { query: { enabled: opened } })
+  const confirmMutation = useConfirmBooking(bookingId)
+  const cancelMutation = useCancelBooking(bookingId)
+  const recordPaymentMutation = useRecordManualPayment(bookingId)
 
   if (isLoading || !booking) {
     return (
@@ -27,10 +30,74 @@ export function BookingDetailsPopover({ bookingId, opened }: BookingDetailsPopov
     )
   }
 
-  const mainGuest =
-    booking.booking_guests.find((bg) => bg.is_main)?.guest_data ?? booking.booking_guests[0]?.guest_data
-
+  const mainGuest = booking.main_guest ?? booking.booking_guests[0]?.guest_data
   const nights = daysBetween(booking.check_in, booking.check_out)
+  const checkInTime = booking.unit_data.hotel?.check_in_time.slice(0, 5)
+  const checkOutTime = booking.unit_data.hotel?.check_out_time.slice(0, 5)
+
+  const statusColor = getBookingStatusColorName(booking.status, booking.amount_due)
+  const statusLabel =
+    booking.status === 'confirmed'
+      ? t(Number(booking.amount_due) > 0 ? 'bookings.status.confirmedBalanceDue' : 'bookings.status.confirmedPaid')
+      : t(`bookings.status.${booking.status}`)
+
+  const canConfirm = CONFIRMABLE_STATUSES.has(booking.status ?? '')
+  const canCancel = CANCELABLE_STATUSES.has(booking.status ?? '')
+  // Manual bookings only: money for those changes hands directly between
+  // guest and owner, outside the platform, so there's no payment-provider
+  // webhook to flip the status automatically — the owner has to say so
+  // themselves. Non-manual bookings (widget/owner-panel bookings paid via
+  // the platform) get their paid/due state from the provider's response,
+  // never from this button.
+  const canRecordPayment = Boolean(booking.is_manual) && booking.status === 'confirmed' && Number(booking.amount_due) > 0
+
+  const handleConfirm = () => {
+    modals.openConfirmModal({
+      title: t('bookings.confirmActionTitle'),
+      labels: { confirm: t('bookings.confirmButton'), cancel: t('common.cancel') },
+      onConfirm: async () => {
+        try {
+          await confirmMutation.mutateAsync()
+          notifications.show({ color: 'green', message: t('bookings.confirmSuccessMessage') })
+        } catch (error) {
+          notifications.show({ color: 'red', message: extractErrorMessage(error) })
+        }
+      },
+    })
+  }
+
+  const handleRecordPayment = () => {
+    modals.openConfirmModal({
+      title: t('bookings.recordPaymentActionTitle'),
+      children: <Text size="sm">{t('bookings.recordPaymentActionBody', { amount: booking.amount_due })}</Text>,
+      labels: { confirm: t('bookings.recordPaymentButton'), cancel: t('common.cancel') },
+      onConfirm: async () => {
+        try {
+          await recordPaymentMutation.mutateAsync()
+          notifications.show({ color: 'green', message: t('bookings.recordPaymentSuccessMessage') })
+        } catch (error) {
+          notifications.show({ color: 'red', message: extractErrorMessage(error) })
+        }
+      },
+    })
+  }
+
+  const handleCancel = () => {
+    modals.openConfirmModal({
+      title: t('bookings.cancelActionTitle'),
+      children: <Text size="sm">{t('bookings.cancelActionBody')}</Text>,
+      labels: { confirm: t('bookings.cancelButton'), cancel: t('common.cancel') },
+      confirmProps: { color: 'red' },
+      onConfirm: async () => {
+        try {
+          await cancelMutation.mutateAsync()
+          notifications.show({ color: 'green', message: t('bookings.cancelSuccessMessage') })
+        } catch (error) {
+          notifications.show({ color: 'red', message: extractErrorMessage(error) })
+        }
+      },
+    })
+  }
 
   return (
     <Stack gap={6} miw={280} maw={340}>
@@ -38,10 +105,20 @@ export function BookingDetailsPopover({ bookingId, opened }: BookingDetailsPopov
         <Text fw={600} truncate>
           {mainGuest?.full_name ?? t('bookings.details.noGuest')}
         </Text>
-        <Badge color={STATUS_COLOR[booking.status ?? ''] ?? 'gray'} size="sm">
-          {t(`bookings.status.${booking.status}`)}
+        <Badge color={statusColor} size="sm">
+          {statusLabel}
         </Badge>
       </Group>
+
+      <Text size="xs" c="dimmed">
+        {t('bookings.details.numberLabel')}: {booking.booking_number}
+      </Text>
+
+      {booking.status === 'canceled' && booking.cancellation_reason && (
+        <Text size="xs" c="dimmed">
+          {t('bookings.details.cancellationReasonLabel')}: {t(`bookings.cancellationReason.${booking.cancellation_reason}`)}
+        </Text>
+      )}
 
       {mainGuest && (
         <Text size="xs" c="dimmed">
@@ -54,7 +131,9 @@ export function BookingDetailsPopover({ bookingId, opened }: BookingDetailsPopov
       <Group justify="space-between">
         <Text size="sm">{t('bookings.details.datesLabel')}</Text>
         <Text size="sm">
-          {formatDateRu(booking.check_in)} – {formatDateRu(booking.check_out)}
+          {formatDateRu(booking.check_in)}
+          {checkInTime ? ` (${checkInTime})` : ''} – {formatDateRu(booking.check_out)}
+          {checkOutTime ? ` (${checkOutTime})` : ''}
         </Text>
       </Group>
       <Group justify="space-between">
@@ -105,6 +184,35 @@ export function BookingDetailsPopover({ bookingId, opened }: BookingDetailsPopov
           <Text size="xs" c="dimmed">
             {booking.comment}
           </Text>
+        </>
+      )}
+
+      {(canConfirm || canCancel || canRecordPayment) && (
+        <>
+          <Divider />
+          <Group justify="flex-end" gap="xs">
+            {canCancel && (
+              <Button size="xs" variant="light" color="red" onClick={handleCancel} loading={cancelMutation.isPending}>
+                {t('bookings.cancelButton')}
+              </Button>
+            )}
+            {canRecordPayment && (
+              <Button
+                size="xs"
+                variant="light"
+                color="green"
+                onClick={handleRecordPayment}
+                loading={recordPaymentMutation.isPending}
+              >
+                {t('bookings.recordPaymentButton')}
+              </Button>
+            )}
+            {canConfirm && (
+              <Button size="xs" variant="light" color="green" onClick={handleConfirm} loading={confirmMutation.isPending}>
+                {t('bookings.confirmButton')}
+              </Button>
+            )}
+          </Group>
         </>
       )}
     </Stack>
