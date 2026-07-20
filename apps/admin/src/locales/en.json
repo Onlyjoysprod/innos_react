@@ -448,6 +448,8 @@
       "noCategoryGroupLabel": "No category",
       "occupiedNoName": "Occupied",
       "editPriceRangeLabel": "Edit price",
+      "adultPriceShort": "Adult",
+      "childPriceShort": "Child",
       "editRestrictionsLabel": "Restrictions",
       "editAsRangeButton": "Edit as a range"
     }
@@ -457,16 +459,18 @@
       "awaiting_payment": "Awaiting payment",
       "pending": "Pending confirmation",
       "confirmed": "Confirmed",
-      "confirmedPaid": "Paid",
+      "confirmedPaid": "Confirmed. Paid",
       "confirmedBalanceDue": "Confirmed. Balance due",
       "completed": "Completed",
       "canceled": "Canceled"
     },
     "cancellationReason": {
       "owner": "Canceled by the owner",
-      "expired": "Auto-canceled — not paid in time"
+      "expired": "Auto-canceled — not paid in time",
+      "payment_failed": "Auto-canceled — payment failed"
     },
     "resizeSuccessMessage": "Booking updated",
+    "editDatesTitle": "Edit booking dates",
     "confirmSuccessMessage": "Booking confirmed",
     "cancelSuccessMessage": "Booking canceled",
     "confirmButton": "Confirm",
@@ -476,15 +480,20 @@
     "cancelActionBody": "This cannot be undone. Any payment already made through the platform will be refunded automatically according to the rate plan's cancellation policy.",
     "recordPaymentButton": "Confirm payment",
     "recordPaymentSuccessMessage": "Payment recorded",
-    "recordPaymentActionTitle": "Confirm payment for this booking?",
-    "recordPaymentActionBody": "The remaining {{amount}} will be marked as paid manually — use this only if the money has actually been received from the guest directly.",
+    "recordPaymentActionTitle": "Confirm payment for this booking",
+    "recordPaymentActionBody": "{{amount}} is still due. Enter the amount you actually received from the guest directly — this can be done in several parts.",
+    "recordPaymentAmountLabel": "Payment amount",
+    "recordPaymentFullButton": "Full balance",
     "details": {
       "noGuest": "No guest",
       "numberLabel": "Booking number",
       "cancellationReasonLabel": "Cancellation reason",
+      "awaitingPaymentHint": "Awaiting payment from the guest — cannot be confirmed or canceled manually until the payment completes",
       "datesLabel": "Dates",
       "nightsLabel": "Nights",
       "guestsCountLabel": "Guests",
+      "adultsShort": "Adults",
+      "childrenShort": "Children",
       "servicesLabel": "Services",
       "totalPriceLabel": "Total",
       "paidLabel": "Paid",
@@ -520,6 +529,37 @@
       "totalPriceRequiredHint": "Without a rate plan, total price must be set explicitly",
       "submitButton": "Create booking",
       "createdMessage": "Booking {{number}} created"
+    },
+    "guestData": {
+      "notFilledBadge": "Guest data not filled in",
+      "fillButton": "Fill in guest data",
+      "modalTitle": "Booking guest data",
+      "adultsSectionLabel": "Adults",
+      "childrenSectionLabel": "Children",
+      "childAgeLabel": "Child, {{age}} years old",
+      "savedMessage": "Guest data saved",
+      "lastNameLabel": "Last name",
+      "firstNameLabel": "First name",
+      "middleNameLabel": "Middle name",
+      "emailLabel": "Email",
+      "phoneLabel": "Phone",
+      "dateOfBirthLabel": "Date of birth",
+      "genderLabel": "Gender",
+      "genderMale": "Male",
+      "genderFemale": "Female",
+      "citizenshipLabel": "Citizenship",
+      "documentTypeLabel": "Document type",
+      "documentNumberLabel": "Document number",
+      "documentIssueDateLabel": "Document issue date",
+      "documentType": {
+        "passport_rf": "Russian citizen's passport",
+        "foreign_passport_rf": "Russian foreign travel passport",
+        "foreign_passport": "Foreign citizen's passport",
+        "residence_permit": "Residence permit",
+        "temporary_residence_permit": "Temporary residence permit",
+        "birth_certificate": "Birth certificate",
+        "other": "Other document"
+      }
     }
   }
 }

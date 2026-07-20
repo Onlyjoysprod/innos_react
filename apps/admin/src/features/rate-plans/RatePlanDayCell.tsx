@@ -1,4 +1,4 @@
-import { ActionIcon, Button, Group, Popover, Stack, Switch, Text, Tooltip } from '@mantine/core'
+import { ActionIcon, Button, Divider, Group, Popover, Stack, Switch, Text, Tooltip } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import type { V1RatePlansCalendarRetrieve200 } from '@innos/api'
 import { IconBan, IconPencil } from '@tabler/icons-react'
@@ -67,7 +67,6 @@ export function RatePlanDayCell({
   }
 
   let background = 'transparent'
-  const content: string = day?.price != null ? String(day.price) : '—'
   if (day?.sales_closed) {
     background = 'var(--mantine-color-red-1)'
   } else if (day?.checkin_closed) {
@@ -75,6 +74,14 @@ export function RatePlanDayCell({
   } else if (day?.price != null) {
     background = 'var(--mantine-color-green-1)'
   }
+
+  const hasChildPrice = day?.child_price != null
+  const tooltipLabel =
+    day?.price == null
+      ? '—'
+      : hasChildPrice
+        ? `${t('ratePlans.calendar.adultPriceShort')}: ${day.price} · ${t('ratePlans.calendar.childPriceShort')}: ${day.child_price}`
+        : String(day.price)
 
   return (
     <div
@@ -88,12 +95,29 @@ export function RatePlanDayCell({
         alignItems: 'center',
         justifyContent: 'center',
         padding: '0 2px',
+        overflow: 'hidden',
       }}
     >
-      <Tooltip label={content} disabled={!isAttached} openDelay={300}>
-        <Text size="xs" truncate style={{ maxWidth: '100%' }}>
-          {content}
-        </Text>
+      <Tooltip label={tooltipLabel} disabled={!isAttached} openDelay={300}>
+        {day?.price == null ? (
+          <Text size="xs" truncate style={{ maxWidth: '100%' }}>
+            —
+          </Text>
+        ) : hasChildPrice ? (
+          <Group gap={4} wrap="nowrap" justify="center" style={{ width: '100%', overflow: 'hidden' }}>
+            <Text size="xs" truncate style={{ minWidth: 0, flex: '0 1 auto' }}>
+              {day.price}
+            </Text>
+            <Divider orientation="vertical" color="gray.4" style={{ alignSelf: 'stretch', flexShrink: 0 }} />
+            <Text size="xs" truncate style={{ minWidth: 0, flex: '0 1 auto' }}>
+              {day.child_price}
+            </Text>
+          </Group>
+        ) : (
+          <Text size="xs" truncate style={{ maxWidth: '100%' }}>
+            {day.price}
+          </Text>
+        )}
       </Tooltip>
 
       {isAttached && (

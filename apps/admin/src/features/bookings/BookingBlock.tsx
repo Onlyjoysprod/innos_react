@@ -88,7 +88,23 @@ export function BookingBlock({ block, cellWidth, onResized }: BookingBlockProps)
   const width = (endIndex - startIndex + 1) * cellWidth + departureOffset - arrivalOffset
 
   return (
-    <Popover opened={opened} onChange={setOpened} withArrow position="bottom-start" shadow="md" trapFocus>
+    <Popover
+      opened={opened}
+      onChange={setOpened}
+      withArrow
+      position="bottom-start"
+      shadow="md"
+      trapFocus
+      closeOnClickOutside={false}
+      // Mantine's own defaults put Popover (300) *above* Modal (200) — fine
+      // normally, but this popover hosts action buttons that open Modals
+      // (payment/dates/guest-data) which then need to sit on top of it, not
+      // under it. Dropping below Modal's default instead of bumping every
+      // nested Modal's zIndex keeps those Modals' own internal popovers
+      // (Select/DateInput dropdowns, still at the default 300) correctly
+      // stacked above their own Modal.
+      zIndex={150}
+    >
       <Popover.Target>
         <Box
           onClick={() => setOpened((v) => !v)}

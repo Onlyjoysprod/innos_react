@@ -1,8 +1,14 @@
-import { Badge, Button, Divider, Group, Loader, Stack, Text } from '@mantine/core'
+import { ActionIcon, Badge, Button, Divider, Group, Loader, Stack, Text } from '@mantine/core'
 import { modals } from '@mantine/modals'
 import { notifications } from '@mantine/notifications'
+import { IconPencil } from '@tabler/icons-react'
+import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { useBooking, useCancelBooking, useConfirmBooking, useRecordManualPayment } from './api'
+import { bookingQueryKey, useBooking, useCancelBooking, useConfirmBooking } from './api'
+import { EditDatesModal } from './EditDatesModal'
+import { FillGuestDataModal } from './FillGuestDataModal'
+import { RecordPaymentModal } from './RecordPaymentModal'
 import { extractErrorMessage } from '../../shared/api/error'
 import { getBookingStatusColorName } from '../../shared/utils/bookingStatus'
 import { formatDateRu, daysBetween } from '../../shared/utils/date'
@@ -12,15 +18,23 @@ interface BookingDetailsPopoverProps {
   opened: boolean
 }
 
-const CONFIRMABLE_STATUSES = new Set(['awaiting_payment', 'pending'])
-const CANCELABLE_STATUSES = new Set(['awaiting_payment', 'pending', 'confirmed'])
+// awaiting_payment is deliberately excluded from both — the backend now hard-
+// blocks confirm()/cancel() while a booking is awaiting_payment (that status
+// is only ever left by the system: a successful/failed provider webhook or
+// the unpaid-timeout auto-cancel), so the owner has no manual action here.
+const CONFIRMABLE_STATUSES = new Set(['pending'])
+const CANCELABLE_STATUSES = new Set(['pending', 'confirmed'])
 
 export function BookingDetailsPopover({ bookingId, opened }: BookingDetailsPopoverProps) {
   const { t } = useTranslation()
+  const queryClient = useQueryClient()
   const { data: booking, isLoading } = useBooking(bookingId, { query: { enabled: opened } })
   const confirmMutation = useConfirmBooking(bookingId)
   const cancelMutation = useCancelBooking(bookingId)
-  const recordPaymentMutation = useRecordManualPayment(bookingId)
+  const [paymentModalOpened, setPaymentModalOpened] = useState(false)
+  const [datesModalOpened, setDatesModalOpened] = useState(false)
+  const [guestDataModalOpened, setGuestDataModalOpened] = useState(false)
+  const refetchBooking = () => queryClient.invalidateQueries({ queryKey: bookingQueryKey(bookingId) })
 
   if (isLoading || !booking) {
     return (
@@ -31,6 +45,8 @@ export function BookingDetailsPopover({ bookingId, opened }: BookingDetailsPopov
   }
 
   const mainGuest = booking.main_guest ?? booking.booking_guests[0]?.guest_data
+  const adultsCount = booking.booking_guests.filter((bg) => bg.child_age == null).length
+  const childrenCount = booking.booking_guests.length - adultsCount
   const nights = daysBetween(booking.check_in, booking.check_out)
   const checkInTime = booking.unit_data.hotel?.check_in_time.slice(0, 5)
   const checkOutTime = booking.unit_data.hotel?.check_out_time.slice(0, 5)
@@ -59,22 +75,6 @@ export function BookingDetailsPopover({ bookingId, opened }: BookingDetailsPopov
         try {
           await confirmMutation.mutateAsync()
           notifications.show({ color: 'green', message: t('bookings.confirmSuccessMessage') })
-        } catch (error) {
-          notifications.show({ color: 'red', message: extractErrorMessage(error) })
-        }
-      },
-    })
-  }
-
-  const handleRecordPayment = () => {
-    modals.openConfirmModal({
-      title: t('bookings.recordPaymentActionTitle'),
-      children: <Text size="sm">{t('bookings.recordPaymentActionBody', { amount: booking.amount_due })}</Text>,
-      labels: { confirm: t('bookings.recordPaymentButton'), cancel: t('common.cancel') },
-      onConfirm: async () => {
-        try {
-          await recordPaymentMutation.mutateAsync()
-          notifications.show({ color: 'green', message: t('bookings.recordPaymentSuccessMessage') })
         } catch (error) {
           notifications.show({ color: 'red', message: extractErrorMessage(error) })
         }
@@ -128,13 +128,25 @@ export function BookingDetailsPopover({ bookingId, opened }: BookingDetailsPopov
 
       <Divider />
 
-      <Group justify="space-between">
+      <Group justify="space-between" wrap="nowrap" gap={4}>
         <Text size="sm">{t('bookings.details.datesLabel')}</Text>
-        <Text size="sm">
-          {formatDateRu(booking.check_in)}
-          {checkInTime ? ` (${checkInTime})` : ''} – {formatDateRu(booking.check_out)}
-          {checkOutTime ? ` (${checkOutTime})` : ''}
-        </Text>
+        <Group gap={4} wrap="nowrap">
+          <Text size="sm">
+            {formatDateRu(booking.check_in)}
+            {checkInTime ? ` (${checkInTime})` : ''} – {formatDateRu(booking.check_out)}
+            {checkOutTime ? ` (${checkOutTime})` : ''}
+          </Text>
+          {booking.status !== 'completed' && booking.status !== 'canceled' && (
+            <ActionIcon
+              size="xs"
+              variant="subtle"
+              onClick={() => setDatesModalOpened(true)}
+              aria-label={t('bookings.editDatesTitle')}
+            >
+              <IconPencil size={12} />
+            </ActionIcon>
+          )}
+        </Group>
       </Group>
       <Group justify="space-between">
         <Text size="sm">{t('bookings.details.nightsLabel')}</Text>
@@ -142,8 +154,22 @@ export function BookingDetailsPopover({ bookingId, opened }: BookingDetailsPopov
       </Group>
       <Group justify="space-between">
         <Text size="sm">{t('bookings.details.guestsCountLabel')}</Text>
-        <Text size="sm">{booking.guests_count ?? 1}</Text>
+        <Text size="sm">
+          {t('bookings.details.adultsShort')}: {adultsCount}
+          {childrenCount > 0 ? `, ${t('bookings.details.childrenShort')}: ${childrenCount}` : ''}
+        </Text>
       </Group>
+
+      {booking.guest_registration_status && !booking.guest_registration_status.ready_for_registration && (
+        <Group justify="space-between" wrap="nowrap" gap={4}>
+          <Badge color="yellow" variant="light" size="sm" style={{ textTransform: 'none' }}>
+            {t('bookings.guestData.notFilledBadge')}
+          </Badge>
+          <Button size="compact-xs" variant="subtle" onClick={() => setGuestDataModalOpened(true)}>
+            {t('bookings.guestData.fillButton')}
+          </Button>
+        </Group>
+      )}
 
       {booking.booking_services.length > 0 && (
         <>
@@ -187,6 +213,12 @@ export function BookingDetailsPopover({ bookingId, opened }: BookingDetailsPopov
         </>
       )}
 
+      {booking.status === 'awaiting_payment' && (
+        <Text size="xs" c="dimmed" fs="italic">
+          {t('bookings.details.awaitingPaymentHint')}
+        </Text>
+      )}
+
       {(canConfirm || canCancel || canRecordPayment) && (
         <>
           <Divider />
@@ -197,13 +229,7 @@ export function BookingDetailsPopover({ bookingId, opened }: BookingDetailsPopov
               </Button>
             )}
             {canRecordPayment && (
-              <Button
-                size="xs"
-                variant="light"
-                color="green"
-                onClick={handleRecordPayment}
-                loading={recordPaymentMutation.isPending}
-              >
+              <Button size="xs" variant="light" color="green" onClick={() => setPaymentModalOpened(true)}>
                 {t('bookings.recordPaymentButton')}
               </Button>
             )}
@@ -215,6 +241,26 @@ export function BookingDetailsPopover({ bookingId, opened }: BookingDetailsPopov
           </Group>
         </>
       )}
+
+      <RecordPaymentModal
+        opened={paymentModalOpened}
+        onClose={() => setPaymentModalOpened(false)}
+        bookingId={bookingId}
+        amountDue={booking.amount_due}
+      />
+      <EditDatesModal
+        opened={datesModalOpened}
+        onClose={() => setDatesModalOpened(false)}
+        bookingId={bookingId}
+        checkIn={booking.check_in}
+        checkOut={booking.check_out}
+      />
+      <FillGuestDataModal
+        opened={guestDataModalOpened}
+        onClose={() => setGuestDataModalOpened(false)}
+        booking={booking}
+        onSaved={refetchBooking}
+      />
     </Stack>
   )
 }

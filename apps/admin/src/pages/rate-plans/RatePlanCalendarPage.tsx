@@ -1,4 +1,4 @@
-import { ActionIcon, Box, Button, Group, Loader, LoadingOverlay, Stack, Title } from '@mantine/core'
+import { ActionIcon, Box, Button, Group, Loader, LoadingOverlay, Stack, Text, Title } from '@mantine/core'
 import {
   useV1HotelsList,
   useV1RatePlansCalendarRetrieve,
@@ -7,7 +7,7 @@ import {
   useV1UnitsList,
   useV1UsersMeRetrieve,
 } from '@innos/api'
-import { IconArrowLeft, IconChevronLeft, IconChevronRight } from '@tabler/icons-react'
+import { IconArrowLeft, IconBabyCarriage, IconChevronLeft, IconChevronRight, IconHome, IconUser } from '@tabler/icons-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
@@ -81,10 +81,42 @@ export function RatePlanCalendarPage() {
     { query: { enabled: !blockedForSuperuser && attachedUnitIdList.length > 0 } },
   )
 
-  const rows = buildUnitGroupRows(attachedUnits, categoriesData?.results ?? [], hotelsData?.results ?? [], {
+  const baseRows = buildUnitGroupRows(attachedUnits, categoriesData?.results ?? [], hotelsData?.results ?? [], {
     standalone: t('ratePlans.calendar.standaloneGroupLabel'),
     noCategory: t('ratePlans.calendar.noCategoryGroupLabel'),
   })
+
+  // Pricing legend icons live once per row (next to the unit name) instead of
+  // repeated in every day cell — pricing_mode/use_child_pricing are rate-plan-
+  // wide settings, so every row on this page shares the same icon(s).
+  const showsTwoPrices = ratePlan?.pricing_mode === 'per_guest' && Boolean(ratePlan.use_child_pricing)
+  const pricingIcon =
+    showsTwoPrices ? (
+      <Group gap={3} wrap="nowrap" style={{ flexShrink: 0 }}>
+        <IconUser size={12} />
+        <IconBabyCarriage size={12} />
+      </Group>
+    ) : ratePlan?.pricing_mode === 'per_unit' ? (
+      <IconHome size={12} style={{ flexShrink: 0 }} />
+    ) : null
+
+  const rows = pricingIcon
+    ? baseRows.map((row) =>
+        row.type === 'item'
+          ? {
+              ...row,
+              label: (
+                <Group justify="space-between" wrap="nowrap" gap={4} style={{ width: '100%' }}>
+                  <Text size="sm" truncate>
+                    {row.label}
+                  </Text>
+                  {pricingIcon}
+                </Group>
+              ),
+            }
+          : row,
+      )
+    : baseRows
 
   const columns: ChessboardColumn[] = monthDays.map((d) => ({
     key: toIsoDate(d),
@@ -190,6 +222,7 @@ export function RatePlanCalendarPage() {
           <ChessboardGrid
             columns={columns}
             rows={rows}
+            cellWidth={showsTwoPrices ? 76 : undefined}
             renderCell={(rowKey, columnKey) => {
               const unitId = Number(rowKey)
               const day = calendar?.[String(unitId)]?.[columnKey] as CalendarDay | undefined
@@ -208,6 +241,7 @@ export function RatePlanCalendarPage() {
                     openPriceModal({
                       range: [start, end],
                       price: day?.price ?? undefined,
+                      childPrice: day?.child_price ?? undefined,
                       unitIds: [unitId],
                     })
                   }}

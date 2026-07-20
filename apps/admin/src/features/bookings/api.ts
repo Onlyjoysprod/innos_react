@@ -1,4 +1,14 @@
-import { httpClient, useV1BookingsCancelCreate, useV1BookingsConfirmCreate, useV1BookingsCreate, useV1BookingsPartialUpdate, type Booking } from '@innos/api'
+import {
+  httpClient,
+  useV1BookingsAddGuestCreate,
+  useV1BookingsCancelCreate,
+  useV1BookingsConfirmCreate,
+  useV1BookingsCreate,
+  useV1BookingsPartialUpdate,
+  useV1BookingsRemoveGuestCreate,
+  type Booking,
+  type BookingAddGuestRequestRequest,
+} from '@innos/api'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 // Backend has correct @extend_schema on all Booking custom actions and the
@@ -45,7 +55,7 @@ export function useResizeBooking(bookingId: number) {
   })
   return {
     ...mutation,
-    mutateAsync: (data: { check_in: string } | { check_out: string }) =>
+    mutateAsync: (data: { check_in: string } | { check_out: string } | { check_in: string; check_out: string }) =>
       mutation.mutateAsync({ id: bookingId, data }),
   }
 }
@@ -71,6 +81,25 @@ export function useCancelBooking(bookingId: number) {
   return { ...mutation, mutateAsync: () => mutation.mutateAsync({ id: bookingId }) }
 }
 
+export function useAddGuest(bookingId: number) {
+  const invalidate = useBookingActionInvalidation(bookingId)
+  const mutation = useV1BookingsAddGuestCreate({ mutation: { onSuccess: invalidate } })
+  return {
+    ...mutation,
+    mutateAsync: (data: BookingAddGuestRequestRequest) => mutation.mutateAsync({ id: bookingId, data }),
+  }
+}
+
+export function useRemoveGuest(bookingId: number) {
+  const invalidate = useBookingActionInvalidation(bookingId)
+  const mutation = useV1BookingsRemoveGuestCreate({ mutation: { onSuccess: invalidate } })
+  return {
+    ...mutation,
+    mutateAsync: (bookingGuestId: number) =>
+      mutation.mutateAsync({ id: bookingId, data: { booking_guest_id: bookingGuestId } }),
+  }
+}
+
 function recordManualPayment(bookingId: number, amount?: string): Promise<Booking> {
   return httpClient<Booking>(`/api/v1/bookings/${bookingId}/record_manual_payment/`, {
     method: 'POST',
@@ -79,14 +108,14 @@ function recordManualPayment(bookingId: number, amount?: string): Promise<Bookin
   })
 }
 
-// No amount field in the UI — this marks the *entire* current amount_due as
-// paid in one action (backend defaults to that when amount is omitted),
-// matching what the button means to the owner ("оплата произведена
-// полностью"), not a partial-payment form.
+// Takes an explicit amount — a partial payment leaves the booking confirmed
+// with a smaller amount_due, repeatable across several payments until it
+// reaches zero. The UI (RecordPaymentModal) always sends an amount so it can
+// enforce the "can't exceed the balance" cap itself before submitting.
 export function useRecordManualPayment(bookingId: number) {
   const invalidate = useBookingActionInvalidation(bookingId)
   const mutation = useMutation({
-    mutationFn: () => recordManualPayment(bookingId),
+    mutationFn: (amount: string) => recordManualPayment(bookingId, amount),
     onSuccess: invalidate,
   })
   return mutation

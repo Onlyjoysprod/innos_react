@@ -448,6 +448,8 @@
       "noCategoryGroupLabel": "Без категории",
       "occupiedNoName": "Занято",
       "editPriceRangeLabel": "Изменить цену",
+      "adultPriceShort": "Взрослый",
+      "childPriceShort": "Ребёнок",
       "editRestrictionsLabel": "Ограничения",
       "editAsRangeButton": "Изменить как диапазон"
     }
@@ -457,16 +459,18 @@
       "awaiting_payment": "Ожидает оплату",
       "pending": "Ожидает подтверждения",
       "confirmed": "Подтверждено",
-      "confirmedPaid": "Оплачено",
+      "confirmedPaid": "Подтверждено. Оплачено",
       "confirmedBalanceDue": "Подтверждено. Есть долг",
       "completed": "Завершено",
       "canceled": "Отменено"
     },
     "cancellationReason": {
       "owner": "Отменено владельцем",
-      "expired": "Автоматически — не оплачено в срок"
+      "expired": "Автоматически — не оплачено в срок",
+      "payment_failed": "Автоматически — платёж не прошёл"
     },
     "resizeSuccessMessage": "Бронь обновлена",
+    "editDatesTitle": "Изменить даты брони",
     "confirmSuccessMessage": "Бронь подтверждена",
     "cancelSuccessMessage": "Бронь отменена",
     "confirmButton": "Подтвердить",
@@ -476,15 +480,20 @@
     "cancelActionBody": "Это действие необратимо. Уже внесённая через сервис оплата будет возвращена автоматически согласно политике отмены тарифа.",
     "recordPaymentButton": "Подтвердить оплату",
     "recordPaymentSuccessMessage": "Оплата зафиксирована",
-    "recordPaymentActionTitle": "Подтвердить оплату этой брони?",
-    "recordPaymentActionBody": "Остаток {{amount}} будет отмечен как оплаченный вручную — используйте только если деньги уже фактически получены от гостя напрямую.",
+    "recordPaymentActionTitle": "Подтвердить оплату этой брони",
+    "recordPaymentActionBody": "К оплате осталось {{amount}}. Укажите сумму, которую фактически получили от гостя напрямую — можно частями, за несколько раз.",
+    "recordPaymentAmountLabel": "Сумма оплаты",
+    "recordPaymentFullButton": "Весь остаток",
     "details": {
       "noGuest": "Без гостя",
       "numberLabel": "Номер брони",
       "cancellationReasonLabel": "Причина отмены",
+      "awaitingPaymentHint": "Ожидает оплату гостем — подтвердить или отменить вручную нельзя, пока платёж не завершится",
       "datesLabel": "Даты",
       "nightsLabel": "Ночей",
       "guestsCountLabel": "Гостей",
+      "adultsShort": "Взрослых",
+      "childrenShort": "Детей",
       "servicesLabel": "Услуги",
       "totalPriceLabel": "Итого",
       "paidLabel": "Оплачено",
@@ -520,6 +529,37 @@
       "totalPriceRequiredHint": "Без тарифа нужно указать итоговую цену",
       "submitButton": "Создать бронь",
       "createdMessage": "Бронь {{number}} создана"
+    },
+    "guestData": {
+      "notFilledBadge": "Данные гостей не заполнены",
+      "fillButton": "Заполнить данные гостей",
+      "modalTitle": "Данные гостей брони",
+      "adultsSectionLabel": "Взрослые",
+      "childrenSectionLabel": "Дети",
+      "childAgeLabel": "Ребёнок, {{age}} лет",
+      "savedMessage": "Данные гостя сохранены",
+      "lastNameLabel": "Фамилия",
+      "firstNameLabel": "Имя",
+      "middleNameLabel": "Отчество",
+      "emailLabel": "Email",
+      "phoneLabel": "Телефон",
+      "dateOfBirthLabel": "Дата рождения",
+      "genderLabel": "Пол",
+      "genderMale": "Мужской",
+      "genderFemale": "Женский",
+      "citizenshipLabel": "Гражданство",
+      "documentTypeLabel": "Тип документа",
+      "documentNumberLabel": "Номер документа",
+      "documentIssueDateLabel": "Дата выдачи документа",
+      "documentType": {
+        "passport_rf": "Паспорт гражданина РФ",
+        "foreign_passport_rf": "Загранпаспорт РФ",
+        "foreign_passport": "Паспорт иностранного гражданина",
+        "residence_permit": "Вид на жительство (ВНЖ)",
+        "temporary_residence_permit": "Разрешение на временное проживание (РВП)",
+        "birth_certificate": "Свидетельство о рождении",
+        "other": "Иной документ"
+      }
     }
   }
 }

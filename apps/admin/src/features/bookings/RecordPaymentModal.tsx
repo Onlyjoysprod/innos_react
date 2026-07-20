@@ -1,0 +1,75 @@
+import { Button, Group, Modal, NumberInput, Stack, Text } from '@mantine/core'
+import { notifications } from '@mantine/notifications'
+import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { extractErrorMessage } from '../../shared/api/error'
+import { useRecordManualPayment } from './api'
+
+interface RecordPaymentModalProps {
+  opened: boolean
+  onClose: () => void
+  bookingId: number
+  amountDue: string
+}
+
+export function RecordPaymentModal({ opened, onClose, bookingId, amountDue }: RecordPaymentModalProps) {
+  const { t } = useTranslation()
+  const [amount, setAmount] = useState<number | ''>('')
+  const mutation = useRecordManualPayment(bookingId)
+  const maxAmount = Number(amountDue)
+
+  useEffect(() => {
+    if (opened) setAmount('')
+  }, [opened])
+
+  const handleSubmit = async () => {
+    if (amount === '' || amount <= 0) return
+    try {
+      await mutation.mutateAsync(String(amount))
+      notifications.show({ color: 'green', message: t('bookings.recordPaymentSuccessMessage') })
+      onClose()
+    } catch (error) {
+      notifications.show({ color: 'red', message: extractErrorMessage(error) })
+    }
+  }
+
+  return (
+    <Modal opened={opened} onClose={onClose} title={t('bookings.recordPaymentActionTitle')}>
+      <Stack gap="sm">
+        <Text size="sm" c="dimmed">
+          {t('bookings.recordPaymentActionBody', { amount: amountDue })}
+        </Text>
+
+        <Group justify="space-between" gap="xs" wrap="nowrap">
+          <Text size="sm" fw={500}>
+            {t('bookings.recordPaymentAmountLabel')}
+          </Text>
+          <Button size="compact-xs" variant="subtle" onClick={() => setAmount(maxAmount)}>
+            {t('bookings.recordPaymentFullButton')}
+          </Button>
+        </Group>
+        <NumberInput
+          value={amount}
+          onChange={(value) => setAmount(value === '' ? '' : Number(value))}
+          min={0.01}
+          max={maxAmount}
+          decimalScale={2}
+          required
+        />
+
+        <Group justify="flex-end" mt="xs">
+          <Button variant="default" onClick={onClose}>
+            {t('common.cancel')}
+          </Button>
+          <Button
+            onClick={handleSubmit}
+            disabled={amount === '' || Number(amount) <= 0}
+            loading={mutation.isPending}
+          >
+            {t('bookings.recordPaymentButton')}
+          </Button>
+        </Group>
+      </Stack>
+    </Modal>
+  )
+}
