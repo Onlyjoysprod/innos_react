@@ -1,4 +1,4 @@
-import { Button, Group, Modal, Stack } from '@mantine/core'
+import { Button, Group, Modal, NumberInput, Stack } from '@mantine/core'
 import { DatePickerInput } from '@mantine/dates'
 import { notifications } from '@mantine/notifications'
 import { useEffect, useState } from 'react'
@@ -12,21 +12,30 @@ interface EditDatesModalProps {
   bookingId: number
   checkIn: string
   checkOut: string
+  currentTotalPrice: string
 }
 
-export function EditDatesModal({ opened, onClose, bookingId, checkIn, checkOut }: EditDatesModalProps) {
+export function EditDatesModal({ opened, onClose, bookingId, checkIn, checkOut, currentTotalPrice }: EditDatesModalProps) {
   const { t } = useTranslation()
   const [range, setRange] = useState<[string | null, string | null]>([checkIn, checkOut])
+  const [customPrice, setCustomPrice] = useState<number | ''>('')
   const mutation = useResizeBooking(bookingId)
 
   useEffect(() => {
-    if (opened) setRange([checkIn, checkOut])
+    if (opened) {
+      setRange([checkIn, checkOut])
+      setCustomPrice('')
+    }
   }, [opened, checkIn, checkOut])
 
   const handleSubmit = async () => {
     if (!range[0] || !range[1]) return
     try {
-      await mutation.mutateAsync({ check_in: range[0], check_out: range[1] })
+      await mutation.mutateAsync({
+        check_in: range[0],
+        check_out: range[1],
+        ...(customPrice !== '' ? { total_price: String(customPrice) } : {}),
+      })
       notifications.show({ color: 'green', message: t('bookings.resizeSuccessMessage') })
       onClose()
     } catch (error) {
@@ -43,6 +52,15 @@ export function EditDatesModal({ opened, onClose, bookingId, checkIn, checkOut }
           label={`${t('bookings.form.checkInLabel')} — ${t('bookings.form.checkOutLabel')}`}
           value={range}
           onChange={setRange}
+        />
+        <NumberInput
+          label={t('bookings.customPriceLabel')}
+          description={t('bookings.customPriceHint', { current: currentTotalPrice })}
+          placeholder={t('bookings.customPricePlaceholder')}
+          value={customPrice}
+          onChange={(value) => setCustomPrice(value === '' ? '' : Number(value))}
+          min={0}
+          decimalScale={2}
         />
         <Group justify="flex-end" mt="xs">
           <Button variant="default" onClick={onClose}>

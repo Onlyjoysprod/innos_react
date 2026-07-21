@@ -88,14 +88,16 @@ export function RatePlanCalendarPage() {
 
   // Pricing legend icons live once per row (next to the unit name) instead of
   // repeated in every day cell — pricing_mode/use_child_pricing are rate-plan-
-  // wide settings, so every row on this page shares the same icon(s).
+  // wide settings, so every row on this page shares the same icon(s). Stacked
+  // vertically (adult over child) to line up with the adult/child prices,
+  // which are stacked the same way in each day cell.
   const showsTwoPrices = ratePlan?.pricing_mode === 'per_guest' && Boolean(ratePlan.use_child_pricing)
   const pricingIcon =
     showsTwoPrices ? (
-      <Group gap={3} wrap="nowrap" style={{ flexShrink: 0 }}>
+      <Stack gap={1} align="center" style={{ flexShrink: 0 }}>
         <IconUser size={12} />
         <IconBabyCarriage size={12} />
-      </Group>
+      </Stack>
     ) : ratePlan?.pricing_mode === 'per_unit' ? (
       <IconHome size={12} style={{ flexShrink: 0 }} />
     ) : null
@@ -222,7 +224,6 @@ export function RatePlanCalendarPage() {
           <ChessboardGrid
             columns={columns}
             rows={rows}
-            cellWidth={showsTwoPrices ? 76 : undefined}
             renderCell={(rowKey, columnKey) => {
               const unitId = Number(rowKey)
               const day = calendar?.[String(unitId)]?.[columnKey] as CalendarDay | undefined

@@ -1,23 +1,27 @@
 import {
   httpClient,
   useV1BookingsAddGuestCreate,
+  useV1BookingsAddServiceCreate,
   useV1BookingsCancelCreate,
   useV1BookingsConfirmCreate,
   useV1BookingsCreate,
   useV1BookingsPartialUpdate,
+  useV1BookingsRecordManualRefundCreate,
   useV1BookingsRemoveGuestCreate,
+  useV1BookingsRemoveServiceCreate,
   type Booking,
   type BookingAddGuestRequestRequest,
+  type BookingAddServiceRequestRequest,
 } from '@innos/api'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 // Backend has correct @extend_schema on all Booking custom actions and the
 // serializer fields we need (fixed 2026-07-17) — generated hooks/types are
 // fully trustworthy, no hand-rolled httpClient calls needed, EXCEPT
-// record_manual_payment (still lacks @extend_schema as of 2026-07-21, so its
-// generated request type is the wrong one, `BookingRequest` instead of
-// `{amount?: string}` — hand-rolled below like the pre-2026-07-20 avatar/
-// change-password workarounds were, until that gets relayed and fixed too.
+// record_manual_payment and cancellation_preview (still lack @extend_schema
+// as of 2026-07-22, so their generated request/response types are wrong —
+// hand-rolled below like the pre-2026-07-20 avatar/change-password
+// workarounds were, until that gets relayed and fixed too.
 // This file only adds the thin invalidation wiring the generated hooks don't carry.
 
 export {
@@ -55,8 +59,18 @@ export function useResizeBooking(bookingId: number) {
   })
   return {
     ...mutation,
-    mutateAsync: (data: { check_in: string } | { check_out: string } | { check_in: string; check_out: string }) =>
-      mutation.mutateAsync({ id: bookingId, data }),
+    // total_price is optional here on purpose: the backend only skips its own
+    // recalculation when total_price is present in the SAME PATCH as the
+    // date change (bookings/serializers.py BookingSerializer.update()) — so
+    // sending it alongside check_in/check_out is how the owner locks in a
+    // custom price instead of the automatic one; omitting it lets the price
+    // recalculate as usual.
+    mutateAsync: (
+      data:
+        | { check_in: string; total_price?: string }
+        | { check_out: string; total_price?: string }
+        | { check_in: string; check_out: string; total_price?: string },
+    ) => mutation.mutateAsync({ id: bookingId, data }),
   }
 }
 
@@ -100,6 +114,80 @@ export function useRemoveGuest(bookingId: number) {
   }
 }
 
+// guests_count is a plain writable field on update (unlike `guests`, which
+// the backend silently drops on PATCH — composition changes only ever go
+// through add_guest/remove_guest). Raising it opens up a blank guest slot in
+// GuestsModal; lowering it below the currently-registered guest count is
+// allowed on purpose — it flags the booking as needing reconciliation
+// (registered count no longer matches the declared one) without deleting
+// anyone, leaving that choice to the owner.
+export function useUpdateGuestsCount(bookingId: number) {
+  const queryClient = useQueryClient()
+  const mutation = useV1BookingsPartialUpdate({
+    mutation: {
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: bookingsQueryKey })
+        queryClient.invalidateQueries({ queryKey: bookingQueryKey(bookingId) })
+      },
+    },
+  })
+  return {
+    ...mutation,
+    mutateAsync: (guestsCount: number) => mutation.mutateAsync({ id: bookingId, data: { guests_count: guestsCount } }),
+  }
+}
+
+// A plain total_price-only PATCH always wins over recalculation (see
+// useResizeBooking's comment) — used to let the owner override the price
+// after add_service/remove_service, which (unlike date/guest changes) always
+// apply their own price delta immediately server-side with no way to opt out
+// in the same request.
+export function useUpdateTotalPrice(bookingId: number) {
+  const invalidate = useBookingActionInvalidation(bookingId)
+  const mutation = useV1BookingsPartialUpdate({ mutation: { onSuccess: invalidate } })
+  return {
+    ...mutation,
+    mutateAsync: (totalPrice: string) => mutation.mutateAsync({ id: bookingId, data: { total_price: totalPrice } }),
+  }
+}
+
+export function useAddService(bookingId: number) {
+  const invalidate = useBookingActionInvalidation(bookingId)
+  const mutation = useV1BookingsAddServiceCreate({ mutation: { onSuccess: invalidate } })
+  return {
+    ...mutation,
+    mutateAsync: (data: BookingAddServiceRequestRequest) => mutation.mutateAsync({ id: bookingId, data }),
+  }
+}
+
+export function useRemoveService(bookingId: number) {
+  const invalidate = useBookingActionInvalidation(bookingId)
+  const mutation = useV1BookingsRemoveServiceCreate({ mutation: { onSuccess: invalidate } })
+  return {
+    ...mutation,
+    mutateAsync: (serviceId: number) => mutation.mutateAsync({ id: bookingId, data: { service_id: serviceId } }),
+  }
+}
+
+// cancellation_preview lacks @extend_schema, so its generated type is the
+// wrong fallback (Booking) — the real response shape matches
+// BookingCancelResponse minus `status`/`refunded_payment_ids` (see
+// bookings/views.py get_cancellation_preview on the backend).
+export interface CancellationPreview {
+  total_paid: string
+  platform_paid: string
+  manual_paid: string
+  penalty_amount: string
+  acquiring_fee_amount: string
+  refund_via_platform: string
+  service_fee_refund_auto: boolean
+  owner_settlement_amount: string
+}
+
+export function getCancellationPreview(bookingId: number): Promise<CancellationPreview> {
+  return httpClient<CancellationPreview>(`/api/v1/bookings/${bookingId}/cancellation_preview/`)
+}
+
 function recordManualPayment(bookingId: number, amount?: string): Promise<Booking> {
   return httpClient<Booking>(`/api/v1/bookings/${bookingId}/record_manual_payment/`, {
     method: 'POST',
@@ -119,4 +207,18 @@ export function useRecordManualPayment(bookingId: number) {
     onSuccess: invalidate,
   })
   return mutation
+}
+
+// Bookkeeping only — the platform never moved this money, so this just
+// records what the owner actually refunded the guest directly (in full, in
+// part, or not at all, overriding the tariff's own penalty rule if they
+// choose to). Never touches the service fee refund, which stays fully
+// automatic/independent (see cancel's own service_fee_refund_auto).
+export function useRecordManualRefund(bookingId: number) {
+  const invalidate = useBookingActionInvalidation(bookingId)
+  const mutation = useV1BookingsRecordManualRefundCreate({ mutation: { onSuccess: invalidate } })
+  return {
+    ...mutation,
+    mutateAsync: (amount?: string) => mutation.mutateAsync({ id: bookingId, data: { amount } }),
+  }
 }

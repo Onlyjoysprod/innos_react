@@ -22,6 +22,7 @@ import { Controller, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { FieldLabel } from '../../shared/ui/FieldLabel'
+import { PhoneInput } from '../../shared/ui/PhoneInput'
 import { extractErrorMessage } from '../../shared/api/error'
 import { filterTimezoneOptions, getTimezoneOptions } from '../../shared/utils/timezone'
 
@@ -225,11 +226,18 @@ export function HotelFormModal({ opened, onClose, hotel, onSuccess }: HotelFormM
           </Group>
 
           <Group grow>
-            <TextInput
-              label={t('hotels.form.phoneLabel')}
-              withAsterisk
-              error={errors.phone?.message}
-              {...register('phone')}
+            <Controller
+              name="phone"
+              control={control}
+              render={({ field }) => (
+                <PhoneInput
+                  label={t('hotels.form.phoneLabel')}
+                  required
+                  error={errors.phone?.message}
+                  value={field.value}
+                  onChange={field.onChange}
+                />
+              )}
             />
             <TextInput
               label={t('hotels.form.emailLabel')}

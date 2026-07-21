@@ -1,21 +1,29 @@
 import { ActionIcon, Badge, Button, Divider, Group, Loader, Stack, Text } from '@mantine/core'
-import { modals } from '@mantine/modals'
-import { notifications } from '@mantine/notifications'
+import { useV1RatePlansRetrieve } from '@innos/api'
 import { IconPencil } from '@tabler/icons-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { bookingQueryKey, useBooking, useCancelBooking, useConfirmBooking } from './api'
+import { bookingQueryKey, useBooking } from './api'
+import { BookingServicesModal } from './BookingServicesModal'
+import { CancelBookingModal } from './CancelBookingModal'
+import { ConfirmBookingModal } from './ConfirmBookingModal'
 import { EditDatesModal } from './EditDatesModal'
-import { FillGuestDataModal } from './FillGuestDataModal'
+import { GuestsModal } from './GuestsModal'
 import { RecordPaymentModal } from './RecordPaymentModal'
-import { extractErrorMessage } from '../../shared/api/error'
 import { getBookingStatusColorName } from '../../shared/utils/bookingStatus'
 import { formatDateRu, daysBetween } from '../../shared/utils/date'
 
 interface BookingDetailsPopoverProps {
   bookingId: number
   opened: boolean
+  // The parent Popover normally closes on outside click; nested Modals
+  // (payment/dates/guests/services/cancel/confirm) portal outside the
+  // Popover's own DOM subtree, so a click inside one of them would otherwise
+  // be seen as "outside" and close the whole thing out from under the user.
+  // This reports whether any of those Modals is currently open so the parent
+  // can suspend closeOnClickOutside for as long as one is.
+  onModalStateChange?: (anyModalOpen: boolean) => void
 }
 
 // awaiting_payment is deliberately excluded from both — the backend now hard-
@@ -25,16 +33,40 @@ interface BookingDetailsPopoverProps {
 const CONFIRMABLE_STATUSES = new Set(['pending'])
 const CANCELABLE_STATUSES = new Set(['pending', 'confirmed'])
 
-export function BookingDetailsPopover({ bookingId, opened }: BookingDetailsPopoverProps) {
+export function BookingDetailsPopover({ bookingId, opened, onModalStateChange }: BookingDetailsPopoverProps) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const { data: booking, isLoading } = useBooking(bookingId, { query: { enabled: opened } })
-  const confirmMutation = useConfirmBooking(bookingId)
-  const cancelMutation = useCancelBooking(bookingId)
   const [paymentModalOpened, setPaymentModalOpened] = useState(false)
   const [datesModalOpened, setDatesModalOpened] = useState(false)
-  const [guestDataModalOpened, setGuestDataModalOpened] = useState(false)
+  const [guestsModalOpened, setGuestsModalOpened] = useState(false)
+  const [servicesModalOpened, setServicesModalOpened] = useState(false)
+  const [cancelModalOpened, setCancelModalOpened] = useState(false)
+  const [confirmModalOpened, setConfirmModalOpened] = useState(false)
   const refetchBooking = () => queryClient.invalidateQueries({ queryKey: bookingQueryKey(bookingId) })
+
+  useEffect(() => {
+    onModalStateChange?.(
+      paymentModalOpened ||
+        datesModalOpened ||
+        guestsModalOpened ||
+        servicesModalOpened ||
+        cancelModalOpened ||
+        confirmModalOpened,
+    )
+  }, [
+    paymentModalOpened,
+    datesModalOpened,
+    guestsModalOpened,
+    servicesModalOpened,
+    cancelModalOpened,
+    confirmModalOpened,
+    onModalStateChange,
+  ])
+
+  const { data: ratePlan } = useV1RatePlansRetrieve(booking?.rate_plan ?? 0, {
+    query: { enabled: opened && booking?.rate_plan != null },
+  })
 
   if (isLoading || !booking) {
     return (
@@ -59,45 +91,22 @@ export function BookingDetailsPopover({ bookingId, opened }: BookingDetailsPopov
 
   const canConfirm = CONFIRMABLE_STATUSES.has(booking.status ?? '')
   const canCancel = CANCELABLE_STATUSES.has(booking.status ?? '')
-  // Manual bookings only: money for those changes hands directly between
-  // guest and owner, outside the platform, so there's no payment-provider
-  // webhook to flip the status automatically — the owner has to say so
-  // themselves. Non-manual bookings (widget/owner-panel bookings paid via
-  // the platform) get their paid/due state from the provider's response,
-  // never from this button.
-  const canRecordPayment = Boolean(booking.is_manual) && booking.status === 'confirmed' && Number(booking.amount_due) > 0
+  // Available for ANY confirmed booking with a balance left, not just manual
+  // ones — depending on the rate plan's guarantee settings, a widget booking
+  // can go through with no payment at all or with only a deposit paid, and
+  // the rest of the balance is always settled directly between the owner and
+  // the guest off-platform, so the owner enters that amount themselves.
+  const canRecordPayment = booking.status === 'confirmed' && Number(booking.amount_due) > 0
 
-  const handleConfirm = () => {
-    modals.openConfirmModal({
-      title: t('bookings.confirmActionTitle'),
-      labels: { confirm: t('bookings.confirmButton'), cancel: t('common.cancel') },
-      onConfirm: async () => {
-        try {
-          await confirmMutation.mutateAsync()
-          notifications.show({ color: 'green', message: t('bookings.confirmSuccessMessage') })
-        } catch (error) {
-          notifications.show({ color: 'red', message: extractErrorMessage(error) })
-        }
-      },
-    })
-  }
-
-  const handleCancel = () => {
-    modals.openConfirmModal({
-      title: t('bookings.cancelActionTitle'),
-      children: <Text size="sm">{t('bookings.cancelActionBody')}</Text>,
-      labels: { confirm: t('bookings.cancelButton'), cancel: t('common.cancel') },
-      confirmProps: { color: 'red' },
-      onConfirm: async () => {
-        try {
-          await cancelMutation.mutateAsync()
-          notifications.show({ color: 'green', message: t('bookings.cancelSuccessMessage') })
-        } catch (error) {
-          notifications.show({ color: 'red', message: extractErrorMessage(error) })
-        }
-      },
-    })
-  }
+  // Registered guest count vs the declared guests_count — a mismatch (either
+  // direction) means the composition needs a look, independent of the
+  // backend's own guest_registration_status (which only ever flags
+  // under-filled/undocumented guests, not a headcount the owner has since
+  // declared lower than what's actually registered).
+  const registeredGuestsCount = booking.booking_guests.length
+  const guestsNeedReconciliation =
+    registeredGuestsCount !== (booking.guests_count ?? registeredGuestsCount) ||
+    Boolean(booking.guest_registration_status && !booking.guest_registration_status.ready_for_registration)
 
   return (
     <Stack gap={6} miw={280} maw={340}>
@@ -128,6 +137,14 @@ export function BookingDetailsPopover({ bookingId, opened }: BookingDetailsPopov
 
       <Divider />
 
+      {ratePlan && (
+        <Group justify="space-between" wrap="nowrap" gap={4}>
+          <Text size="sm">{t('bookings.details.ratePlanLabel')}</Text>
+          <Text size="sm" truncate>
+            {ratePlan.name}
+          </Text>
+        </Group>
+      )}
       <Group justify="space-between" wrap="nowrap" gap={4}>
         <Text size="sm">{t('bookings.details.datesLabel')}</Text>
         <Group gap={4} wrap="nowrap">
@@ -152,40 +169,48 @@ export function BookingDetailsPopover({ bookingId, opened }: BookingDetailsPopov
         <Text size="sm">{t('bookings.details.nightsLabel')}</Text>
         <Text size="sm">{nights}</Text>
       </Group>
-      <Group justify="space-between">
+      <Group justify="space-between" wrap="nowrap" gap={4}>
         <Text size="sm">{t('bookings.details.guestsCountLabel')}</Text>
-        <Text size="sm">
-          {t('bookings.details.adultsShort')}: {adultsCount}
-          {childrenCount > 0 ? `, ${t('bookings.details.childrenShort')}: ${childrenCount}` : ''}
-        </Text>
+        <Group gap={4} wrap="nowrap">
+          <Text size="sm">
+            {t('bookings.details.adultsShort')}: {adultsCount}
+            {childrenCount > 0 ? `, ${t('bookings.details.childrenShort')}: ${childrenCount}` : ''}
+          </Text>
+          <ActionIcon
+            size="xs"
+            variant="subtle"
+            onClick={() => setGuestsModalOpened(true)}
+            aria-label={t('bookings.guestData.manageButton')}
+          >
+            <IconPencil size={12} />
+          </ActionIcon>
+        </Group>
       </Group>
 
-      {booking.guest_registration_status && !booking.guest_registration_status.ready_for_registration && (
-        <Group justify="space-between" wrap="nowrap" gap={4}>
-          <Badge color="yellow" variant="light" size="sm" style={{ textTransform: 'none' }}>
-            {t('bookings.guestData.notFilledBadge')}
-          </Badge>
-          <Button size="compact-xs" variant="subtle" onClick={() => setGuestDataModalOpened(true)}>
-            {t('bookings.guestData.fillButton')}
-          </Button>
-        </Group>
+      {guestsNeedReconciliation && (
+        <Badge color="yellow" variant="light" size="sm" style={{ textTransform: 'none', alignSelf: 'flex-start' }}>
+          {t('bookings.guestData.notFilledBadge')}
+        </Badge>
       )}
 
+      <Divider label={t('bookings.details.servicesLabel')} labelPosition="left" />
       {booking.booking_services.length > 0 && (
-        <>
-          <Divider label={t('bookings.details.servicesLabel')} labelPosition="left" />
-          <Stack gap={2}>
-            {booking.booking_services.map((service) => (
-              <Group key={service.id} justify="space-between" wrap="nowrap">
-                <Text size="xs" truncate>
-                  {service.service_name} {service.quantity && service.quantity > 1 ? `× ${service.quantity}` : ''}
-                </Text>
-                <Text size="xs">{service.price_at_booking}</Text>
-              </Group>
-            ))}
-          </Stack>
-        </>
+        <Stack gap={2}>
+          {booking.booking_services.map((service) => (
+            <Group key={service.id} justify="space-between" wrap="nowrap">
+              <Text size="xs" truncate>
+                {service.service_name} {service.quantity && service.quantity > 1 ? `× ${service.quantity}` : ''}
+              </Text>
+              <Text size="xs">{service.price_at_booking}</Text>
+            </Group>
+          ))}
+        </Stack>
       )}
+      <Group justify="flex-end">
+        <Button size="compact-xs" variant="subtle" onClick={() => setServicesModalOpened(true)}>
+          {t('bookings.services.manageButton')}
+        </Button>
+      </Group>
 
       <Divider />
 
@@ -203,6 +228,23 @@ export function BookingDetailsPopover({ bookingId, opened }: BookingDetailsPopov
         <Text size="sm">{t('bookings.details.dueLabel')}</Text>
         <Text size="sm">{booking.amount_due}</Text>
       </Group>
+      {Number(booking.manual_refunded_amount) > 0 && (
+        <Group justify="space-between">
+          <Text size="sm">{t('bookings.details.manualRefundedLabel')}</Text>
+          <Text size="sm">{booking.manual_refunded_amount}</Text>
+        </Group>
+      )}
+      {booking.guarantee_notice?.required && (
+        <>
+          <Group justify="space-between">
+            <Text size="sm">{t('bookings.details.depositLabel')}</Text>
+            <Text size="sm">{booking.guarantee_notice.amount}</Text>
+          </Group>
+          <Text size="xs" c="dimmed">
+            {t('bookings.details.depositHint')}
+          </Text>
+        </>
+      )}
 
       {booking.comment && (
         <>
@@ -224,7 +266,7 @@ export function BookingDetailsPopover({ bookingId, opened }: BookingDetailsPopov
           <Divider />
           <Group justify="flex-end" gap="xs">
             {canCancel && (
-              <Button size="xs" variant="light" color="red" onClick={handleCancel} loading={cancelMutation.isPending}>
+              <Button size="xs" variant="light" color="red" onClick={() => setCancelModalOpened(true)}>
                 {t('bookings.cancelButton')}
               </Button>
             )}
@@ -234,7 +276,7 @@ export function BookingDetailsPopover({ bookingId, opened }: BookingDetailsPopov
               </Button>
             )}
             {canConfirm && (
-              <Button size="xs" variant="light" color="green" onClick={handleConfirm} loading={confirmMutation.isPending}>
+              <Button size="xs" variant="light" color="green" onClick={() => setConfirmModalOpened(true)}>
                 {t('bookings.confirmButton')}
               </Button>
             )}
@@ -254,12 +296,32 @@ export function BookingDetailsPopover({ bookingId, opened }: BookingDetailsPopov
         bookingId={bookingId}
         checkIn={booking.check_in}
         checkOut={booking.check_out}
+        currentTotalPrice={booking.total_price}
       />
-      <FillGuestDataModal
-        opened={guestDataModalOpened}
-        onClose={() => setGuestDataModalOpened(false)}
+      <GuestsModal
+        opened={guestsModalOpened}
+        onClose={() => setGuestsModalOpened(false)}
         booking={booking}
         onSaved={refetchBooking}
+      />
+      <BookingServicesModal
+        opened={servicesModalOpened}
+        onClose={() => {
+          setServicesModalOpened(false)
+          refetchBooking()
+        }}
+        booking={booking}
+      />
+      <CancelBookingModal
+        opened={cancelModalOpened}
+        onClose={() => setCancelModalOpened(false)}
+        bookingId={bookingId}
+      />
+      <ConfirmBookingModal
+        opened={confirmModalOpened}
+        onClose={() => setConfirmModalOpened(false)}
+        bookingId={bookingId}
+        depositAmount={booking.guarantee_notice?.required ? booking.guarantee_notice.amount : undefined}
       />
     </Stack>
   )

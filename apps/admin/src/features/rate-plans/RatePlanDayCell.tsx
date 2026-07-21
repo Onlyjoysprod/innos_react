@@ -104,15 +104,15 @@ export function RatePlanDayCell({
             —
           </Text>
         ) : hasChildPrice ? (
-          <Group gap={4} wrap="nowrap" justify="center" style={{ width: '100%', overflow: 'hidden' }}>
-            <Text size="xs" truncate style={{ minWidth: 0, flex: '0 1 auto' }}>
+          <Stack gap={2} align="center" style={{ width: '100%', overflow: 'hidden' }}>
+            <Text size="xs" truncate lh={1} style={{ maxWidth: '100%' }}>
               {day.price}
             </Text>
-            <Divider orientation="vertical" color="gray.4" style={{ alignSelf: 'stretch', flexShrink: 0 }} />
-            <Text size="xs" truncate style={{ minWidth: 0, flex: '0 1 auto' }}>
+            <Divider color="gray.4" style={{ width: '80%' }} />
+            <Text size="xs" truncate lh={1} style={{ maxWidth: '100%' }}>
               {day.child_price}
             </Text>
-          </Group>
+          </Stack>
         ) : (
           <Text size="xs" truncate style={{ maxWidth: '100%' }}>
             {day.price}

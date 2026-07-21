@@ -36,6 +36,7 @@ import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { extractErrorMessage } from '../shared/api/error'
 import { FieldLabel } from '../shared/ui/FieldLabel'
+import { PhoneInput } from '../shared/ui/PhoneInput'
 import { filterTimezoneOptions, getTimezoneOptions } from '../shared/utils/timezone'
 
 const timezoneOptions = getTimezoneOptions()
@@ -223,11 +224,18 @@ function ProfileForm() {
                 error={errors.email?.message}
                 {...register('email')}
               />
-              <TextInput
-                label={t('profile.phoneLabel')}
-                withAsterisk
-                error={errors.phone?.message}
-                {...register('phone')}
+              <Controller
+                name="phone"
+                control={control}
+                render={({ field }) => (
+                  <PhoneInput
+                    label={t('profile.phoneLabel')}
+                    required
+                    error={errors.phone?.message}
+                    value={field.value}
+                    onChange={field.onChange}
+                  />
+                )}
               />
             </Group>
 

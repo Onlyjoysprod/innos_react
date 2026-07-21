@@ -6,6 +6,8 @@ export interface OccupiedDay {
   check_in?: string
   check_out?: string
   status?: string
+  total_price?: number
+  paid_amount?: number
   amount_due?: number
 }
 
@@ -15,6 +17,8 @@ export interface BookingBlock {
   checkIn: string
   checkOut: string
   status: string
+  totalPrice: number | undefined
+  paidAmount: number | undefined
   amountDue: number | undefined
   startIndex: number
   endIndex: number
@@ -64,6 +68,8 @@ export function groupBookingBlocks(
           checkIn: occupied.check_in ?? dayKeys[index],
           checkOut: occupied.check_out ?? dayKeys[index],
           status: occupied.status ?? '',
+          totalPrice: occupied.total_price,
+          paidAmount: occupied.paid_amount,
           amountDue: occupied.amount_due,
           startIndex: index,
           endIndex: index,

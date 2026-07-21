@@ -34,6 +34,7 @@ import { useMediaList } from '../uploads/api'
 import { LogoUploader } from '../uploads/LogoUploader'
 import { MediaManager } from '../uploads/MediaManager'
 import { FieldLabel } from '../../shared/ui/FieldLabel'
+import { PhoneInput } from '../../shared/ui/PhoneInput'
 import { extractErrorMessage } from '../../shared/api/error'
 import { filterTimezoneOptions, getTimezoneOptions } from '../../shared/utils/timezone'
 
@@ -418,7 +419,13 @@ export function UnitFormModal({
                 />
               </Group>
               <Group grow>
-                <TextInput label={t('units.form.phoneLabel')} {...register('phone')} />
+                <Controller
+                  name="phone"
+                  control={control}
+                  render={({ field }) => (
+                    <PhoneInput label={t('units.form.phoneLabel')} value={field.value ?? ''} onChange={field.onChange} />
+                  )}
+                />
                 <TextInput
                   label={t('units.form.emailLabel')}
                   error={errors.email?.message}

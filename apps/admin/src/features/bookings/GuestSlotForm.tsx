@@ -1,10 +1,13 @@
-import { Button, Group, Select, Stack, Text, TextInput } from '@mantine/core'
+import { ActionIcon, Button, Group, Select, Stack, Text, TextInput } from '@mantine/core'
 import { DateInput } from '@mantine/dates'
+import { modals } from '@mantine/modals'
 import { notifications } from '@mantine/notifications'
 import { GenderEnum, DocumentTypeEnum, type Guest } from '@innos/api'
+import { IconTrash } from '@tabler/icons-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { extractErrorMessage } from '../../shared/api/error'
+import { PhoneInput } from '../../shared/ui/PhoneInput'
 import { useV1GuestsCreate, useV1GuestsPartialUpdate } from '@innos/api'
 import { useAddGuest, useRemoveGuest } from './api'
 
@@ -20,6 +23,10 @@ interface GuestSlotFormProps {
   // remove_guest + add_guest, since there's no "attach guest to existing
   // booking_guest row" endpoint.
   existingBookingGuestId?: number
+  // Present (and only then) when this row can be deleted outright — the main
+  // guest can't be removed (backend rejects it), and not-yet-created blank
+  // slots have nothing to delete.
+  onDelete?: () => void
   onSaved: () => void
 }
 
@@ -31,6 +38,7 @@ export function GuestSlotForm({
   childAge,
   existingGuest,
   existingBookingGuestId,
+  onDelete,
   onSaved,
 }: GuestSlotFormProps) {
   const { t } = useTranslation()
@@ -103,12 +111,35 @@ export function GuestSlotForm({
     label: t(`bookings.guestData.documentType.${value}`),
   }))
 
+  const handleDelete = () => {
+    // Nothing filled in yet — an empty form has no real data to lose, so
+    // skip the "are you sure" step entirely.
+    if (!existingGuest) {
+      onDelete?.()
+      return
+    }
+    modals.openConfirmModal({
+      title: t('bookings.guestData.deleteGuestTitle'),
+      children: <Text size="sm">{t('bookings.guestData.deleteGuestBody')}</Text>,
+      labels: { confirm: t('common.delete'), cancel: t('common.cancel') },
+      confirmProps: { color: 'red' },
+      onConfirm: onDelete,
+    })
+  }
+
   return (
     <Stack gap="xs" p="sm" style={{ border: '1px solid var(--mantine-color-default-border)', borderRadius: 6 }}>
-      {isChild && (
-        <Text size="xs" c="dimmed">
-          {t('bookings.guestData.childAgeLabel', { age: childAge })}
-        </Text>
+      {(isChild || onDelete) && (
+        <Group justify="space-between" wrap="nowrap">
+          <Text size="xs" c="dimmed">
+            {isChild ? t('bookings.guestData.childAgeLabel', { age: childAge }) : ''}
+          </Text>
+          {onDelete && (
+            <ActionIcon size="xs" variant="subtle" color="red" onClick={handleDelete} aria-label={t('common.delete')}>
+              <IconTrash size={12} />
+            </ActionIcon>
+          )}
+        </Group>
       )}
       <Group grow>
         <TextInput
@@ -136,12 +167,7 @@ export function GuestSlotForm({
           onChange={(e) => setEmail(e.currentTarget.value)}
           required
         />
-        <TextInput
-          label={t('bookings.guestData.phoneLabel')}
-          value={phone}
-          onChange={(e) => setPhone(e.currentTarget.value)}
-          required
-        />
+        <PhoneInput label={t('bookings.guestData.phoneLabel')} value={phone} onChange={setPhone} required />
       </Group>
       <Group grow>
         <DateInput

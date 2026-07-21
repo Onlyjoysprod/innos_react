@@ -22,6 +22,7 @@ type DragState = { edge: 'start' | 'end'; deltaDays: number } | null
 export function BookingBlock({ block, cellWidth, onResized }: BookingBlockProps) {
   const { t } = useTranslation()
   const [opened, setOpened] = useState(false)
+  const [childModalOpen, setChildModalOpen] = useState(false)
   const [drag, setDrag] = useState<DragState>(null)
   const resizeMutation = useResizeBooking(block.bookingId)
   const canResize = block.status !== 'completed' && block.status !== 'canceled'
@@ -87,6 +88,10 @@ export function BookingBlock({ block, cellWidth, onResized }: BookingBlockProps)
   const left = startIndex * cellWidth + arrivalOffset
   const width = (endIndex - startIndex + 1) * cellWidth + departureOffset - arrivalOffset
 
+  const paidAmount = block.paidAmount ?? 0
+  const fullyPaid = block.totalPrice != null && paidAmount >= block.totalPrice
+  const priceText = block.totalPrice == null ? null : fullyPaid ? `${block.totalPrice}` : `${paidAmount}/${block.totalPrice}`
+
   return (
     <Popover
       opened={opened}
@@ -95,7 +100,11 @@ export function BookingBlock({ block, cellWidth, onResized }: BookingBlockProps)
       position="bottom-start"
       shadow="md"
       trapFocus
-      closeOnClickOutside={false}
+      // Closes on outside click as normal, EXCEPT while a nested Modal
+      // (payment/dates/guest-data) is open — those portal outside this
+      // Popover's own DOM subtree, so a click inside one would otherwise
+      // read as "outside" and close this popover out from under the user.
+      closeOnClickOutside={!childModalOpen}
       // Mantine's own defaults put Popover (300) *above* Modal (200) — fine
       // normally, but this popover hosts action buttons that open Modals
       // (payment/dates/guest-data) which then need to sit on top of it, not
@@ -150,9 +159,14 @@ export function BookingBlock({ block, cellWidth, onResized }: BookingBlockProps)
               />
             </Box>
           )}
-          <Text size="xs" fw={500} truncate style={{ maxWidth: '100%' }}>
+          <Text size="xs" fw={500} truncate style={{ flex: '1 1 auto', minWidth: 0 }}>
             {block.guestName || t('bookings.details.noGuest')}
           </Text>
+          {priceText && (
+            <Text size="xs" fw={600} c={fullyPaid ? 'green' : undefined} style={{ flexShrink: 0, marginLeft: 4 }}>
+              {priceText}
+            </Text>
+          )}
           {canResize && (
             <Box
               onPointerDown={handlePointerDown('end')}
@@ -182,7 +196,7 @@ export function BookingBlock({ block, cellWidth, onResized }: BookingBlockProps)
         </Box>
       </Popover.Target>
       <Popover.Dropdown>
-        <BookingDetailsPopover bookingId={block.bookingId} opened={opened} />
+        <BookingDetailsPopover bookingId={block.bookingId} opened={opened} onModalStateChange={setChildModalOpen} />
       </Popover.Dropdown>
     </Popover>
   )

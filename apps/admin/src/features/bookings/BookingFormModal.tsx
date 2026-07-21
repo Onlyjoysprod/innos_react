@@ -1,4 +1,5 @@
 import {
+  ActionIcon,
   Button,
   Checkbox,
   Combobox,
@@ -19,13 +20,19 @@ import {
   GuaranteePrepaymentTypeEnum,
   useV1GuestsCreate,
   useV1GuestsList,
+  useV1HotelsList,
   useV1RatePlansCalendarRetrieve,
   useV1RatePlansList,
+  useV1UnitCategoriesList,
   useV1UnitsList,
+  useV1UsersMeRetrieve,
 } from '@innos/api'
+import { IconPlus, IconX } from '@tabler/icons-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { extractErrorMessage } from '../../shared/api/error'
+import { PhoneInput } from '../../shared/ui/PhoneInput'
+import { getMaxChildAge } from '../../shared/utils/childAge'
 import { addDays, toIsoDate } from '../../shared/utils/date'
 import { useCreateBooking } from './api'
 
@@ -55,6 +62,7 @@ export function BookingFormModal({
   const [ratePlanId, setRatePlanId] = useState<string | null>(null)
   const [range, setRange] = useState<[string | null, string | null]>([null, null])
   const [guestsCount, setGuestsCount] = useState<number | ''>(1)
+  const [children, setChildren] = useState<number[]>([])
   const [comment, setComment] = useState('')
 
   const [guestMode, setGuestMode] = useState<GuestMode>('search')
@@ -79,6 +87,7 @@ export function BookingFormModal({
     setRatePlanId(initialRatePlanId ? String(initialRatePlanId) : null)
     setRange([null, null])
     setGuestsCount(1)
+    setChildren([])
     setComment('')
     setGuestMode('search')
     setGuestSearch('')
@@ -96,6 +105,9 @@ export function BookingFormModal({
 
   const { data: unitsData } = useV1UnitsList({ page: 1, page_size: 200 }, { query: { enabled: opened } })
   const { data: ratePlansData } = useV1RatePlansList({ page: 1 }, { query: { enabled: opened } })
+  const { data: categoriesData } = useV1UnitCategoriesList({ page: 1, page_size: 200 }, { query: { enabled: opened } })
+  const { data: hotelsData } = useV1HotelsList({ page: 1 }, { query: { enabled: opened } })
+  const { data: me } = useV1UsersMeRetrieve()
   const unitOptions = (unitsData?.results ?? []).map((u) => ({ value: String(u.id), label: u.name }))
   const ratePlanOptions = (ratePlansData?.results ?? [])
     .filter((rp) => unitId != null && rp.unit_ids.includes(Number(unitId)))
@@ -104,6 +116,27 @@ export function BookingFormModal({
   const hasRatePlan = ratePlanId != null
   const requireManual = !hasRatePlan
   const effectiveIsManual = requireManual || isManual
+
+  const selectedUnit = unitsData?.results.find((u) => String(u.id) === unitId)
+  // A child can be added to any booking regardless of the rate plan's
+  // use_child_pricing setting — that flag only controls whether a separate
+  // child price is applied, not whether a child guest can be registered at
+  // all (backend: bookings/models.py BookingGuest.clean(), relaxed 2026-07-22).
+  const maxChildAge = selectedUnit
+    ? getMaxChildAge(selectedUnit, categoriesData?.results ?? [], hotelsData?.results ?? [], me)
+    : 0
+  const childAgeOptions = Array.from({ length: maxChildAge + 1 }, (_, age) => ({
+    value: String(age),
+    label: age === 0 ? t('bookings.form.childAgeUnderOne') : t('bookings.form.childAgeYears', { age }),
+  }))
+
+  // guestsCount is the total headcount sent to the backend — keep it at
+  // least large enough to cover the main guest plus every added child so the
+  // created booking's guest slots line up with what's on screen.
+  useEffect(() => {
+    const minCount = 1 + children.length
+    setGuestsCount((prev) => (prev === '' || prev < minCount ? minCount : prev))
+  }, [children.length])
 
   // Only rate-plan-priced dates are selectable — a manual booking with no
   // rate plan has no per-day prices to check against, so no restriction.
@@ -157,11 +190,22 @@ export function BookingFormModal({
       }
       if (!guestId) return
 
+      // The backend always derives guests_count from guests.length, so extra
+      // adult headcount beyond the main guest needs its own (nameless for
+      // now) slots here to be reflected — those show up afterwards as
+      // "missing guest data" prompts, same as any other unnamed slot.
+      const extraAdults = Math.max((guestsCount === '' ? 1 : guestsCount) - 1 - children.length, 0)
+      const guests = [
+        { guest_id: guestId },
+        ...Array.from({ length: extraAdults }, () => ({})),
+        ...children.map((age) => ({ child_age: age })),
+      ]
+
       const created = await createBookingMutation.mutateAsync({
         data: {
           unit: Number(unitId),
           rate_plan: ratePlanId ? Number(ratePlanId) : undefined,
-          guests: [{ guest_id: guestId }],
+          guests,
           check_in: range[0],
           check_out: range[1],
           guests_count: guestsCount === '' ? undefined : guestsCount,
@@ -223,8 +267,46 @@ export function BookingFormModal({
           label={t('bookings.form.guestsCountLabel')}
           value={guestsCount}
           onChange={(value) => setGuestsCount(value === '' ? '' : Number(value))}
-          min={1}
+          min={1 + children.length}
         />
+
+        <Stack gap={4}>
+            <Group justify="space-between">
+              <Text fw={500} size="sm">
+                {t('bookings.form.childrenSectionLabel')}
+              </Text>
+              <Button
+                size="compact-xs"
+                variant="subtle"
+                leftSection={<IconPlus size={12} />}
+                onClick={() => setChildren((prev) => [...prev, 0])}
+                disabled={!unitId}
+              >
+                {t('bookings.form.addChildButton')}
+              </Button>
+            </Group>
+            {children.map((age, index) => (
+              <Group key={index} gap="xs" wrap="nowrap">
+                <Select
+                  data={childAgeOptions}
+                  value={String(age)}
+                  onChange={(value) =>
+                    setChildren((prev) => prev.map((a, i) => (i === index ? Number(value) : a)))
+                  }
+                  style={{ flex: 1 }}
+                  allowDeselect={false}
+                />
+                <ActionIcon
+                  variant="subtle"
+                  color="red"
+                  onClick={() => setChildren((prev) => prev.filter((_, i) => i !== index))}
+                  aria-label={t('bookings.form.removeChildButton')}
+                >
+                  <IconX size={14} />
+                </ActionIcon>
+              </Group>
+            ))}
+        </Stack>
 
         <Text fw={500} size="sm" mt="xs">
           {t('bookings.form.guestModeLabel')}
@@ -301,12 +383,7 @@ export function BookingFormModal({
                 onChange={(event) => setNewEmail(event.currentTarget.value)}
                 required
               />
-              <TextInput
-                label={t('bookings.form.phoneLabel')}
-                value={newPhone}
-                onChange={(event) => setNewPhone(event.currentTarget.value)}
-                required
-              />
+              <PhoneInput label={t('bookings.form.phoneLabel')} value={newPhone} onChange={setNewPhone} required />
             </Group>
           </Stack>
         )}
