@@ -92,7 +92,10 @@ export function useConfirmBooking(bookingId: number) {
 export function useCancelBooking(bookingId: number) {
   const invalidate = useBookingActionInvalidation(bookingId)
   const mutation = useV1BookingsCancelCreate({ mutation: { onSuccess: invalidate } })
-  return { ...mutation, mutateAsync: () => mutation.mutateAsync({ id: bookingId }) }
+  return {
+    ...mutation,
+    mutateAsync: (comment?: string) => mutation.mutateAsync({ id: bookingId, data: comment ? { comment } : undefined }),
+  }
 }
 
 export function useAddGuest(bookingId: number) {

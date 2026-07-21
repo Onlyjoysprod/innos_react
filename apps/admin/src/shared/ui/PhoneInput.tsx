@@ -77,7 +77,7 @@ export function PhoneInput({ label, value, onChange, required, error }: PhoneInp
     onChange(combined)
   }
 
-  const maxNationalDigits = Math.max(15 - country.dialCode.length, 0)
+  const maxNationalDigits = country.maxLength
 
   const filteredCountries = countrySearch.trim()
     ? PHONE_COUNTRIES.filter(
@@ -95,7 +95,7 @@ export function PhoneInput({ label, value, onChange, required, error }: PhoneInp
           position="bottom-start"
           onOptionSubmit={(iso2) => {
             const next = PHONE_COUNTRIES.find((c) => c.iso2 === iso2) ?? country
-            const trimmed = nationalDigits.slice(0, Math.max(15 - next.dialCode.length, 0))
+            const trimmed = nationalDigits.slice(0, next.maxLength)
             setCountry(next)
             setNationalDigits(trimmed)
             emit(next, trimmed)

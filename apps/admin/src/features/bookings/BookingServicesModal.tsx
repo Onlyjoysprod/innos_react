@@ -1,10 +1,12 @@
-import { Button, Divider, Group, Modal, NumberInput, Select, Stack, Text } from '@mantine/core'
+import { ActionIcon, Button, Group, Modal, NumberInput, Select, Stack, Text } from '@mantine/core'
+import { modals } from '@mantine/modals'
 import { notifications } from '@mantine/notifications'
+import { IconTrash } from '@tabler/icons-react'
 import { useV1ServicesList, type Booking } from '@innos/api'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { extractErrorMessage } from '../../shared/api/error'
-import { useAddService, useUpdateTotalPrice } from './api'
+import { useAddService, useRemoveService } from './api'
 
 interface BookingServicesModalProps {
   opened: boolean
@@ -16,11 +18,7 @@ export function BookingServicesModal({ opened, onClose, booking }: BookingServic
   const { t } = useTranslation()
   const [serviceId, setServiceId] = useState<string | null>(null)
   const [quantity, setQuantity] = useState<number | ''>(1)
-  const [customPrice, setCustomPrice] = useState<number | ''>('')
-
-  useEffect(() => {
-    if (opened) setCustomPrice('')
-  }, [opened])
+  const [priceOverride, setPriceOverride] = useState<number | ''>('')
 
   const { data: servicesData } = useV1ServicesList({ page: 1, page_size: 200 }, { query: { enabled: opened } })
   const serviceOptions = (servicesData?.results ?? [])
@@ -28,29 +26,40 @@ export function BookingServicesModal({ opened, onClose, booking }: BookingServic
     .map((s) => ({ value: String(s.id), label: `${s.name}${s.price ? ` — ${s.price}` : ''}` }))
 
   const addServiceMutation = useAddService(booking.id)
-  const updateTotalPriceMutation = useUpdateTotalPrice(booking.id)
+  const removeServiceMutation = useRemoveService(booking.id)
 
   const handleAdd = async () => {
     if (!serviceId || quantity === '' || quantity < 1) return
     try {
-      await addServiceMutation.mutateAsync({ service_id: Number(serviceId), quantity })
+      await addServiceMutation.mutateAsync({
+        service_id: Number(serviceId),
+        quantity,
+        price_override: priceOverride === '' ? undefined : String(priceOverride),
+      })
       notifications.show({ color: 'green', message: t('bookings.services.addedMessage') })
       setServiceId(null)
       setQuantity(1)
+      setPriceOverride('')
     } catch (error) {
       notifications.show({ color: 'red', message: extractErrorMessage(error) })
     }
   }
 
-  const handleSavePrice = async () => {
-    if (customPrice === '') return
-    try {
-      await updateTotalPriceMutation.mutateAsync(String(customPrice))
-      notifications.show({ color: 'green', message: t('bookings.services.priceUpdatedMessage') })
-      setCustomPrice('')
-    } catch (error) {
-      notifications.show({ color: 'red', message: extractErrorMessage(error) })
-    }
+  const handleRemove = (serviceId: number, serviceName: string) => {
+    modals.openConfirmModal({
+      title: t('bookings.services.deleteTitle'),
+      children: <Text size="sm">{t('bookings.services.deleteBody', { name: serviceName })}</Text>,
+      labels: { confirm: t('common.delete'), cancel: t('common.cancel') },
+      confirmProps: { color: 'red' },
+      onConfirm: async () => {
+        try {
+          await removeServiceMutation.mutateAsync(serviceId)
+          notifications.show({ color: 'green', message: t('bookings.services.removedMessage') })
+        } catch (error) {
+          notifications.show({ color: 'red', message: extractErrorMessage(error) })
+        }
+      },
+    })
   }
 
   return (
@@ -67,13 +76,24 @@ export function BookingServicesModal({ opened, onClose, booking }: BookingServic
                 <Text size="sm" truncate>
                   {service.service_name} {service.quantity && service.quantity > 1 ? `× ${service.quantity}` : ''}
                 </Text>
-                <Text size="sm">{service.price_at_booking}</Text>
+                <Group gap="xs" wrap="nowrap">
+                  <Text size="sm">{service.price_at_booking}</Text>
+                  <ActionIcon
+                    size="xs"
+                    variant="subtle"
+                    color="red"
+                    aria-label={t('common.delete')}
+                    onClick={() => handleRemove(service.service_id, service.service_name)}
+                  >
+                    <IconTrash size={12} />
+                  </ActionIcon>
+                </Group>
               </Group>
             ))}
           </Stack>
         )}
 
-        <Group align="flex-end" gap="xs" wrap="nowrap">
+        <Stack gap="xs">
           <Select
             label={t('bookings.services.addServiceLabel')}
             placeholder={t('bookings.services.addServicePlaceholder')}
@@ -81,42 +101,29 @@ export function BookingServicesModal({ opened, onClose, booking }: BookingServic
             value={serviceId}
             onChange={setServiceId}
             searchable
-            style={{ flex: 1 }}
           />
-          <NumberInput
-            label={t('bookings.services.quantityLabel')}
-            value={quantity}
-            onChange={(value) => setQuantity(value === '' ? '' : Number(value))}
-            min={1}
-            w={90}
-          />
-          <Button onClick={handleAdd} disabled={!serviceId} loading={addServiceMutation.isPending}>
-            {t('common.add')}
-          </Button>
-        </Group>
-
-        <Divider />
-
-        <Group align="flex-end" gap="xs" wrap="nowrap">
-          <NumberInput
-            label={t('bookings.customPriceLabel')}
-            description={t('bookings.customPriceHint', { current: booking.total_price })}
-            placeholder={t('bookings.customPricePlaceholder')}
-            value={customPrice}
-            onChange={(value) => setCustomPrice(value === '' ? '' : Number(value))}
-            min={0}
-            decimalScale={2}
-            style={{ flex: 1 }}
-          />
-          <Button
-            variant="default"
-            onClick={handleSavePrice}
-            disabled={customPrice === ''}
-            loading={updateTotalPriceMutation.isPending}
-          >
-            {t('common.save')}
-          </Button>
-        </Group>
+          <Group align="flex-end" gap="xs" wrap="nowrap">
+            <NumberInput
+              label={t('bookings.services.quantityLabel')}
+              value={quantity}
+              onChange={(value) => setQuantity(value === '' ? '' : Number(value))}
+              min={1}
+              style={{ flex: 1 }}
+            />
+            <NumberInput
+              label={t('bookings.services.priceOverrideLabel')}
+              placeholder={t('bookings.services.priceOverridePlaceholder')}
+              value={priceOverride}
+              onChange={(value) => setPriceOverride(value === '' ? '' : Number(value))}
+              min={0}
+              decimalScale={2}
+              style={{ flex: 1 }}
+            />
+            <Button onClick={handleAdd} disabled={!serviceId} loading={addServiceMutation.isPending}>
+              {t('common.add')}
+            </Button>
+          </Group>
+        </Stack>
 
         <Group justify="flex-end">
           <Button variant="default" onClick={onClose}>

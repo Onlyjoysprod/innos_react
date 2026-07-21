@@ -472,6 +472,7 @@
     },
     "resizeSuccessMessage": "Бронь обновлена",
     "editDatesTitle": "Изменить даты брони",
+    "editTotalPriceTitle": "Изменить итоговую цену",
     "customPriceLabel": "Итоговая цена (по желанию)",
     "customPriceHint": "Сейчас: {{current}}. Оставьте пустым, чтобы цена пересчиталась автоматически, либо укажите свою — тогда автопересчёт не сработает",
     "customPricePlaceholder": "Пересчитается автоматически",
@@ -484,6 +485,8 @@
     "confirmDepositHint": "Если отметить — бронь подтвердится, а сумма депозита сразу зачтётся в «Оплачено». Если нет — бронь просто подтвердится, оплату отметите позже сами.",
     "cancelActionTitle": "Аннулировать эту бронь?",
     "cancelActionBody": "Это действие необратимо.",
+    "cancelCommentLabel": "Комментарий к отмене (по желанию)",
+    "cancelCommentPlaceholder": "Например: создана по ошибке",
     "cancelPreview": {
       "penaltyLabel": "Штраф за отмену по правилам тарифа: {{amount}}",
       "paidLabel": "Оплачено: {{amount}}",
@@ -504,9 +507,10 @@
       "noGuest": "Без гостя",
       "numberLabel": "Номер брони",
       "cancellationReasonLabel": "Причина отмены",
+      "cancellationCommentLabel": "Комментарий к отмене",
       "awaitingPaymentHint": "Ожидает оплату гостем — подтвердить или отменить вручную нельзя, пока платёж не завершится",
       "depositLabel": "Депозит",
-      "depositHint": "Согласно настройкам тарифа, для подтверждения брони гость должен оплатить депозит. Эта сумма уже включена в стоимость бронирования и остаток к оплате",
+      "depositHint": "Требовался на момент создания брони. Сумма уже включена в стоимость и остаток к оплате; настройки тарифа могли измениться с тех пор",
       "ratePlanLabel": "Тариф",
       "datesLabel": "Даты",
       "nightsLabel": "Ночей",
@@ -514,6 +518,7 @@
       "adultsShort": "Взрослых",
       "childrenShort": "Детей",
       "servicesLabel": "Услуги",
+      "amountSectionLabel": "Сумма",
       "totalPriceLabel": "Итого",
       "paidLabel": "Оплачено",
       "dueLabel": "К оплате",
@@ -527,7 +532,7 @@
       "ratePlanLabel": "Тариф",
       "ratePlanPlaceholder": "Без тарифа (ручная цена)",
       "datesLimitedToPricedHint": "Доступны только даты, на которые установлена цена по этому тарифу",
-      "guestModeLabel": "Гость",
+      "guestModeLabel": "Контакты гостя",
       "guestModeSearch": "Найти существующего",
       "guestModeNew": "Создать нового",
       "guestSearchPlaceholder": "Начните вводить имя, телефон или email",
@@ -539,6 +544,7 @@
       "checkInLabel": "Заезд",
       "checkOutLabel": "Выезд",
       "guestsCountLabel": "Кол-во гостей",
+      "capacityHint": "Вместимость юнита: {{total}} (в т.ч. {{child}} детских мест)",
       "childrenSectionLabel": "Дети",
       "addChildButton": "Добавить ребёнка",
       "removeChildButton": "Убрать ребёнка",
@@ -599,8 +605,13 @@
       "addServiceLabel": "Услуга",
       "addServicePlaceholder": "Выберите услугу",
       "quantityLabel": "Кол-во",
+      "priceOverrideLabel": "Цена (опц.)",
+      "priceOverridePlaceholder": "Как в каталоге",
       "addedMessage": "Услуга добавлена к брони",
-      "priceUpdatedMessage": "Итоговая цена обновлена"
+      "priceUpdatedMessage": "Итоговая цена обновлена",
+      "deleteTitle": "Удалить услугу из брони",
+      "deleteBody": "Услуга «{{name}}» будет отвязана от брони, а её стоимость вычтена из итоговой цены. Это действие необратимо.",
+      "removedMessage": "Услуга удалена из брони"
     }
   }
 }

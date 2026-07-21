@@ -1,4 +1,4 @@
-import { Button, Group, Modal, NumberInput, Stack, Text } from '@mantine/core'
+import { Button, Group, Modal, NumberInput, Stack, Text, Textarea } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -16,12 +16,14 @@ export function CancelBookingModal({ opened, onClose, bookingId }: CancelBooking
   const [preview, setPreview] = useState<CancellationPreview | null>(null)
   const [previewLoading, setPreviewLoading] = useState(false)
   const [refundAmount, setRefundAmount] = useState<number | ''>('')
+  const [comment, setComment] = useState('')
   const cancelMutation = useCancelBooking(bookingId)
   const refundMutation = useRecordManualRefund(bookingId)
 
   useEffect(() => {
     if (!opened) {
       setPreview(null)
+      setComment('')
       return
     }
     setPreviewLoading(true)
@@ -40,7 +42,7 @@ export function CancelBookingModal({ opened, onClose, bookingId }: CancelBooking
 
   const handleConfirm = async () => {
     try {
-      await cancelMutation.mutateAsync()
+      await cancelMutation.mutateAsync(comment.trim() ? comment.trim() : undefined)
       // Manual money never passed through the platform, so recording what
       // the owner actually gave back is a separate, optional bookkeeping
       // step — only relevant when there was manual money to begin with.
@@ -111,6 +113,15 @@ export function CancelBookingModal({ opened, onClose, bookingId }: CancelBooking
             )}
           </>
         )}
+
+        <Textarea
+          label={t('bookings.cancelCommentLabel')}
+          placeholder={t('bookings.cancelCommentPlaceholder')}
+          value={comment}
+          onChange={(event) => setComment(event.currentTarget.value)}
+          autosize
+          minRows={2}
+        />
 
         <Group justify="flex-end" mt="xs">
           <Button variant="default" onClick={onClose}>

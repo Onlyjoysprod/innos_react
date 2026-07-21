@@ -1,0 +1,57 @@
+import { Button, Group, Modal, NumberInput, Stack } from '@mantine/core'
+import { notifications } from '@mantine/notifications'
+import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { extractErrorMessage } from '../../shared/api/error'
+import { useUpdateTotalPrice } from './api'
+
+interface EditTotalPriceModalProps {
+  opened: boolean
+  onClose: () => void
+  bookingId: number
+  currentTotalPrice: string
+}
+
+export function EditTotalPriceModal({ opened, onClose, bookingId, currentTotalPrice }: EditTotalPriceModalProps) {
+  const { t } = useTranslation()
+  const [price, setPrice] = useState<number | ''>('')
+  const mutation = useUpdateTotalPrice(bookingId)
+
+  useEffect(() => {
+    if (opened) setPrice(Number(currentTotalPrice))
+  }, [opened, currentTotalPrice])
+
+  const handleSubmit = async () => {
+    if (price === '') return
+    try {
+      await mutation.mutateAsync(String(price))
+      notifications.show({ color: 'green', message: t('bookings.services.priceUpdatedMessage') })
+      onClose()
+    } catch (error) {
+      notifications.show({ color: 'red', message: extractErrorMessage(error) })
+    }
+  }
+
+  return (
+    <Modal opened={opened} onClose={onClose} title={t('bookings.editTotalPriceTitle')}>
+      <Stack gap="sm">
+        <NumberInput
+          label={t('bookings.details.totalPriceLabel')}
+          value={price}
+          onChange={(value) => setPrice(value === '' ? '' : Number(value))}
+          min={0}
+          decimalScale={2}
+          autoFocus
+        />
+        <Group justify="flex-end" mt="xs">
+          <Button variant="default" onClick={onClose}>
+            {t('common.cancel')}
+          </Button>
+          <Button onClick={handleSubmit} disabled={price === ''} loading={mutation.isPending}>
+            {t('common.save')}
+          </Button>
+        </Group>
+      </Stack>
+    </Modal>
+  )
+}

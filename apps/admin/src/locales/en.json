@@ -472,6 +472,7 @@
     },
     "resizeSuccessMessage": "Booking updated",
     "editDatesTitle": "Edit booking dates",
+    "editTotalPriceTitle": "Edit total price",
     "customPriceLabel": "Total price (optional)",
     "customPriceHint": "Currently: {{current}}. Leave blank to recalculate the price automatically, or enter your own — that skips the automatic recalculation",
     "customPricePlaceholder": "Recalculated automatically",
@@ -484,6 +485,8 @@
     "confirmDepositHint": "Check this and confirming will also mark the deposit amount as paid right away. Leave it unchecked and the booking just gets confirmed — you can record the payment yourself later.",
     "cancelActionTitle": "Void this booking?",
     "cancelActionBody": "This cannot be undone.",
+    "cancelCommentLabel": "Cancellation comment (optional)",
+    "cancelCommentPlaceholder": "E.g.: created by mistake",
     "cancelPreview": {
       "penaltyLabel": "Cancellation penalty per the rate plan's rules: {{amount}}",
       "paidLabel": "Paid: {{amount}}",
@@ -504,9 +507,10 @@
       "noGuest": "No guest",
       "numberLabel": "Booking number",
       "cancellationReasonLabel": "Cancellation reason",
+      "cancellationCommentLabel": "Cancellation comment",
       "awaitingPaymentHint": "Awaiting payment from the guest — cannot be confirmed or canceled manually until the payment completes",
       "depositLabel": "Deposit",
-      "depositHint": "Per the rate plan's settings, the guest must pay a deposit to confirm this booking. This amount is already included in the booking total and the amount due",
+      "depositHint": "Required at the time this booking was created. Already included in the total and amount due; the rate plan's settings may have changed since",
       "ratePlanLabel": "Rate plan",
       "datesLabel": "Dates",
       "nightsLabel": "Nights",
@@ -514,6 +518,7 @@
       "adultsShort": "Adults",
       "childrenShort": "Children",
       "servicesLabel": "Services",
+      "amountSectionLabel": "Amount",
       "totalPriceLabel": "Total",
       "paidLabel": "Paid",
       "dueLabel": "Due",
@@ -527,7 +532,7 @@
       "ratePlanLabel": "Rate plan",
       "ratePlanPlaceholder": "No rate plan (manual price)",
       "datesLimitedToPricedHint": "Only dates with a price set under this rate plan are selectable",
-      "guestModeLabel": "Guest",
+      "guestModeLabel": "Guest contact",
       "guestModeSearch": "Find existing",
       "guestModeNew": "Create new",
       "guestSearchPlaceholder": "Start typing a name, phone or email",
@@ -539,6 +544,7 @@
       "checkInLabel": "Check-in",
       "checkOutLabel": "Check-out",
       "guestsCountLabel": "Guests count",
+      "capacityHint": "Unit capacity: {{total}} (incl. {{child}} child-only spots)",
       "childrenSectionLabel": "Children",
       "addChildButton": "Add child",
       "removeChildButton": "Remove child",
@@ -599,8 +605,13 @@
       "addServiceLabel": "Service",
       "addServicePlaceholder": "Select a service",
       "quantityLabel": "Qty",
+      "priceOverrideLabel": "Price (opt.)",
+      "priceOverridePlaceholder": "Catalog price",
       "addedMessage": "Service added to the booking",
-      "priceUpdatedMessage": "Total price updated"
+      "priceUpdatedMessage": "Total price updated",
+      "deleteTitle": "Remove service from booking",
+      "deleteBody": "The service \"{{name}}\" will be unlinked from the booking and its cost subtracted from the total price. This action cannot be undone.",
+      "removedMessage": "Service removed from the booking"
     }
   }
 }

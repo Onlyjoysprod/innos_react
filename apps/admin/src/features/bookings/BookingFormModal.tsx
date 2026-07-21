@@ -130,13 +130,28 @@ export function BookingFormModal({
     label: age === 0 ? t('bookings.form.childAgeUnderOne') : t('bookings.form.childAgeYears', { age }),
   }))
 
+  // Unit capacity is split the same way the backend enforces it
+  // (bookings/utils.py validate_occupancy): adult_capacity is universal
+  // (adult or child), child_capacity is child-only. Adults alone are capped
+  // by adult_capacity; total heads by adult_capacity + child_capacity.
+  const unitAdultCapacity = selectedUnit?.adult_capacity ?? 1
+  const unitChildCapacity = selectedUnit?.child_capacity ?? 0
+  const unitTotalCapacity = unitAdultCapacity + unitChildCapacity
+  const maxGuestsCount = unitId != null ? Math.min(unitTotalCapacity, unitAdultCapacity + children.length) : undefined
+  const childrenAtCapacity = unitId == null || children.length >= Math.max(unitTotalCapacity - 1, 0)
+
   // guestsCount is the total headcount sent to the backend — keep it at
-  // least large enough to cover the main guest plus every added child so the
-  // created booking's guest slots line up with what's on screen.
+  // least large enough to cover the main guest plus every added child, and
+  // never above what the unit can actually hold, so the created booking's
+  // guest slots line up with what's on screen and with validate_occupancy.
   useEffect(() => {
     const minCount = 1 + children.length
-    setGuestsCount((prev) => (prev === '' || prev < minCount ? minCount : prev))
-  }, [children.length])
+    setGuestsCount((prev) => {
+      if (prev === '' || prev < minCount) return minCount
+      if (maxGuestsCount != null && prev > maxGuestsCount) return maxGuestsCount
+      return prev
+    })
+  }, [children.length, maxGuestsCount])
 
   // Only rate-plan-priced dates are selectable — a manual booking with no
   // rate plan has no per-day prices to check against, so no restriction.
@@ -239,6 +254,9 @@ export function BookingFormModal({
           onChange={(value) => {
             setUnitId(value)
             setRatePlanId(null)
+            const newUnit = unitsData?.results.find((u) => String(u.id) === value)
+            const newTotalCapacity = (newUnit?.adult_capacity ?? 1) + (newUnit?.child_capacity ?? 0)
+            setChildren((prev) => prev.slice(0, Math.max(newTotalCapacity - 1, 0)))
           }}
           searchable
           required
@@ -265,9 +283,12 @@ export function BookingFormModal({
         />
         <NumberInput
           label={t('bookings.form.guestsCountLabel')}
+          description={selectedUnit ? t('bookings.form.capacityHint', { total: unitTotalCapacity, child: unitChildCapacity }) : undefined}
           value={guestsCount}
           onChange={(value) => setGuestsCount(value === '' ? '' : Number(value))}
           min={1 + children.length}
+          max={maxGuestsCount}
+          disabled={!unitId}
         />
 
         <Stack gap={4}>
@@ -280,7 +301,7 @@ export function BookingFormModal({
                 variant="subtle"
                 leftSection={<IconPlus size={12} />}
                 onClick={() => setChildren((prev) => [...prev, 0])}
-                disabled={!unitId}
+                disabled={childrenAtCapacity}
               >
                 {t('bookings.form.addChildButton')}
               </Button>

@@ -9,6 +9,7 @@ import { BookingServicesModal } from './BookingServicesModal'
 import { CancelBookingModal } from './CancelBookingModal'
 import { ConfirmBookingModal } from './ConfirmBookingModal'
 import { EditDatesModal } from './EditDatesModal'
+import { EditTotalPriceModal } from './EditTotalPriceModal'
 import { GuestsModal } from './GuestsModal'
 import { RecordPaymentModal } from './RecordPaymentModal'
 import { getBookingStatusColorName } from '../../shared/utils/bookingStatus'
@@ -43,6 +44,7 @@ export function BookingDetailsPopover({ bookingId, opened, onModalStateChange }:
   const [servicesModalOpened, setServicesModalOpened] = useState(false)
   const [cancelModalOpened, setCancelModalOpened] = useState(false)
   const [confirmModalOpened, setConfirmModalOpened] = useState(false)
+  const [totalPriceModalOpened, setTotalPriceModalOpened] = useState(false)
   const refetchBooking = () => queryClient.invalidateQueries({ queryKey: bookingQueryKey(bookingId) })
 
   useEffect(() => {
@@ -52,7 +54,8 @@ export function BookingDetailsPopover({ bookingId, opened, onModalStateChange }:
         guestsModalOpened ||
         servicesModalOpened ||
         cancelModalOpened ||
-        confirmModalOpened,
+        confirmModalOpened ||
+        totalPriceModalOpened,
     )
   }, [
     paymentModalOpened,
@@ -61,6 +64,7 @@ export function BookingDetailsPopover({ bookingId, opened, onModalStateChange }:
     servicesModalOpened,
     cancelModalOpened,
     confirmModalOpened,
+    totalPriceModalOpened,
     onModalStateChange,
   ])
 
@@ -126,6 +130,11 @@ export function BookingDetailsPopover({ bookingId, opened, onModalStateChange }:
       {booking.status === 'canceled' && booking.cancellation_reason && (
         <Text size="xs" c="dimmed">
           {t('bookings.details.cancellationReasonLabel')}: {t(`bookings.cancellationReason.${booking.cancellation_reason}`)}
+        </Text>
+      )}
+      {booking.status === 'canceled' && booking.cancellation_comment && (
+        <Text size="xs" c="dimmed">
+          {t('bookings.details.cancellationCommentLabel')}: {booking.cancellation_comment}
         </Text>
       )}
 
@@ -213,9 +222,26 @@ export function BookingDetailsPopover({ bookingId, opened, onModalStateChange }:
       </Group>
 
       <Divider />
+      <Group justify="space-between" wrap="nowrap" gap={4}>
+        <Text size="xs" fw={500}>
+          {t('bookings.details.amountSectionLabel')}
+        </Text>
+        {booking.status !== 'completed' && booking.status !== 'canceled' && (
+          <ActionIcon
+            size="xs"
+            variant="subtle"
+            onClick={() => setTotalPriceModalOpened(true)}
+            aria-label={t('bookings.editTotalPriceTitle')}
+          >
+            <IconPencil size={12} />
+          </ActionIcon>
+        )}
+      </Group>
 
       <Group justify="space-between">
-        <Text size="sm">{t('bookings.details.totalPriceLabel')}</Text>
+        <Text size="sm" fw={600}>
+          {t('bookings.details.totalPriceLabel')}
+        </Text>
         <Text size="sm" fw={600}>
           {booking.total_price}
         </Text>
@@ -236,19 +262,28 @@ export function BookingDetailsPopover({ bookingId, opened, onModalStateChange }:
       )}
       {booking.guarantee_notice?.required && (
         <>
+          <Divider />
           <Group justify="space-between">
-            <Text size="sm">{t('bookings.details.depositLabel')}</Text>
-            <Text size="sm">{booking.guarantee_notice.amount}</Text>
+            <Text size="sm" c="dimmed">
+              {t('bookings.details.depositLabel')}
+            </Text>
+            <Text size="sm" c="dimmed">
+              {booking.guarantee_notice.amount}
+            </Text>
           </Group>
           <Text size="xs" c="dimmed">
             {t('bookings.details.depositHint')}
           </Text>
+          <Divider />
         </>
       )}
 
       {booking.comment && (
         <>
-          <Divider />
+          {!booking.guarantee_notice?.required && <Divider />}
+          <Text size="xs" fw={500}>
+            {t('bookings.form.commentLabel')}
+          </Text>
           <Text size="xs" c="dimmed">
             {booking.comment}
           </Text>
@@ -296,6 +331,12 @@ export function BookingDetailsPopover({ bookingId, opened, onModalStateChange }:
         bookingId={bookingId}
         checkIn={booking.check_in}
         checkOut={booking.check_out}
+        currentTotalPrice={booking.total_price}
+      />
+      <EditTotalPriceModal
+        opened={totalPriceModalOpened}
+        onClose={() => setTotalPriceModalOpened(false)}
+        bookingId={bookingId}
         currentTotalPrice={booking.total_price}
       />
       <GuestsModal
