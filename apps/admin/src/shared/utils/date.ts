@@ -83,14 +83,43 @@ export function isWeekend(date: Date): boolean {
   return day === 0 || day === 6
 }
 
+// Wall-clock date/time as perceived in an arbitrary IANA zone — native Date
+// has no notion of "now in timezone X" itself (it's always either local-system
+// or UTC), so this reads it back out of Intl's own tzdata via formatToParts
+// instead of pulling in a date library just for this one conversion.
+export function getNowInTimezone(timeZone: string): {
+  year: number
+  month: number
+  day: number
+  hours: number
+  minutes: number
+} {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(new Date())
+  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value)
+  return { year: get('year'), month: get('month') - 1, day: get('day'), hours: get('hour'), minutes: get('minute') }
+}
+
 // Horizontal pixel offset of the "now" line within a chessboard grid's
-// scrollable content — undefined if today isn't one of the visible columns.
-// Position within today's column is proportional to time of day (00:00 →
-// left edge, 24:00 → right edge).
-export function getNowLineOffsetPx(dayKeys: string[], cellWidth: number, labelWidth: number): number | undefined {
-  const now = new Date()
-  const index = dayKeys.indexOf(toIsoDate(now))
+// scrollable content — undefined if today (in `timeZone`) isn't one of the
+// visible columns. Position within today's column is proportional to time of
+// day (00:00 → left edge, 24:00 → right edge).
+export function getNowLineOffsetPx(
+  dayKeys: string[],
+  cellWidth: number,
+  labelWidth: number,
+  timeZone: string,
+): number | undefined {
+  const { year, month, day, hours, minutes } = getNowInTimezone(timeZone)
+  const index = dayKeys.indexOf(toIsoDate(new Date(year, month, day)))
   if (index === -1) return undefined
-  const fractionOfDay = (now.getHours() * 60 + now.getMinutes()) / (24 * 60)
+  const fractionOfDay = (hours * 60 + minutes) / (24 * 60)
   return labelWidth + index * cellWidth + fractionOfDay * cellWidth
 }

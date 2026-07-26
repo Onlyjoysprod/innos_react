@@ -16,6 +16,7 @@ import { useActAsStore } from '../features/superuser/store'
 import { extractErrorMessage } from '../shared/api/error'
 import { ChessboardGrid, type ChessboardColumn } from '../shared/ui/ChessboardGrid'
 import { QueryErrorState } from '../shared/ui/QueryErrorState'
+import { TimezoneSelect } from '../shared/ui/TimezoneSelect'
 import { groupBookingBlocks } from '../shared/utils/bookingBlocks'
 import { buildUnitGroupRows } from '../shared/utils/unitGroups'
 import {
@@ -53,6 +54,9 @@ export function DashboardPage() {
     { query: { enabled: !blockedForSuperuser } },
   )
   const { data: hotelsData } = useV1HotelsList({ page: 1 }, { query: { enabled: !blockedForSuperuser } })
+
+  const [selectedTimezone, setSelectedTimezone] = useState<string | undefined>(undefined)
+  const timeZone = selectedTimezone ?? me?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone
 
   const allUnits = unitsData?.results ?? []
   const rows = buildUnitGroupRows(allUnits, categoriesData?.results ?? [], hotelsData?.results ?? [], {
@@ -107,6 +111,13 @@ export function DashboardPage() {
           <ActionIcon variant="default" onClick={handleGoNextMonth} aria-label={t('ratePlans.calendar.nextMonth')}>
             <IconChevronRight size={16} />
           </ActionIcon>
+          <TimezoneSelect
+            value={timeZone}
+            onChange={setSelectedTimezone}
+            profileTimezone={me?.timezone}
+            hotels={hotelsData?.results ?? []}
+            units={allUnits}
+          />
         </Group>
         <Button leftSection={<IconPlus size={16} />} onClick={() => setBookingModalOpened(true)}>
           {t('bookings.addBookingButton')}
@@ -121,6 +132,7 @@ export function DashboardPage() {
           <ChessboardGrid
             columns={columns}
             rows={rows}
+            timeZone={timeZone}
             renderCell={() => <Box style={{ height: '100%', minHeight: 40 }} />}
             renderRowOverlay={(rowKey, cellWidth) => {
               const blocks = groupBookingBlocks(occupancy?.[rowKey] ?? {}, dayKeys)

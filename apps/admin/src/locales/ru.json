@@ -9,6 +9,8 @@
     "add": "Добавить",
     "search": "Поиск",
     "noResults": "Ничего не найдено",
+    "timezoneLabel": "Часовой пояс",
+    "timezoneProfileOption": "Профиль",
     "active": "Активен",
     "inactive": "Неактивен",
     "yes": "Да",
@@ -510,6 +512,16 @@
     "recordPaymentActionBody": "К оплате осталось {{amount}}. Укажите сумму, которую фактически получили от гостя напрямую — можно частями, за несколько раз.",
     "recordPaymentAmountLabel": "Сумма оплаты",
     "recordPaymentFullButton": "Весь остаток",
+    "checkInButton": "Заселить",
+    "checkOutButton": "Выселить",
+    "checkInSuccessMessage": "Гость заселён",
+    "undoCheckInSuccessMessage": "Заселение отменено",
+    "checkOutSuccessMessage": "Гость выселен",
+    "checkinStatus": {
+      "notCheckedIn": "Не заселён",
+      "checkedIn": "Заселён",
+      "checkedOut": "Выехал"
+    },
     "details": {
       "noGuest": "Без гостя",
       "numberLabel": "Номер брони",
@@ -517,6 +529,7 @@
       "cancellationCommentLabel": "Комментарий к отмене",
       "cancellationRequestedLabel": "Запрошена отмена {{date}} — ожидает обработки поддержкой",
       "sourceLabel": "Канал продаж",
+      "checkinStatusLabel": "Заселение",
       "awaitingPaymentHint": "Ожидает оплату гостем — подтвердить или отменить вручную нельзя, пока платёж не завершится",
       "depositLabel": "Депозит",
       "depositHint": "Требовался на момент создания брони. Сумма уже включена в стоимость и остаток к оплате; настройки тарифа могли измениться с тех пор",

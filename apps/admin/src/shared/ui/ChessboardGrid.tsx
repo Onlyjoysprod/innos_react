@@ -28,6 +28,9 @@ interface ChessboardGridProps {
   cellWidth?: number
   labelWidth?: number
   maxHeight?: number | string
+  // Which IANA zone "today"/the now-line is computed in — defaults to the
+  // viewer's own system zone so existing call sites don't need to pass it.
+  timeZone?: string
 }
 
 export function ChessboardGrid({
@@ -38,6 +41,7 @@ export function ChessboardGrid({
   cellWidth: cellWidthProp,
   labelWidth: labelWidthProp,
   maxHeight = '70vh',
+  timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone,
 }: ChessboardGridProps) {
   const isMobile = useMediaQuery('(max-width: 48em)')
   const cellWidth = cellWidthProp ?? (isMobile ? 34 : 52)
@@ -56,6 +60,7 @@ export function ChessboardGrid({
     columns.map((col) => col.key),
     cellWidth,
     labelWidth,
+    timeZone,
   )
 
   return (

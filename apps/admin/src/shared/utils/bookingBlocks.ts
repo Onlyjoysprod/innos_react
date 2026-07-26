@@ -9,6 +9,7 @@ export interface OccupiedDay {
   total_price?: number
   paid_amount?: number
   amount_due?: number
+  guests_need_reconciliation?: boolean
 }
 
 export interface BookingBlock {
@@ -20,6 +21,7 @@ export interface BookingBlock {
   totalPrice: number | undefined
   paidAmount: number | undefined
   amountDue: number | undefined
+  guestsNeedReconciliation: boolean
   startIndex: number
   endIndex: number
   // Occupied days only ever cover the *nights* of a stay (check_in..check_out
@@ -71,6 +73,7 @@ export function groupBookingBlocks(
           totalPrice: occupied.total_price,
           paidAmount: occupied.paid_amount,
           amountDue: occupied.amount_due,
+          guestsNeedReconciliation: Boolean(occupied.guests_need_reconciliation),
           startIndex: index,
           endIndex: index,
           arrivalCutoff: false,

@@ -1,10 +1,12 @@
-import { ActionIcon, Badge, Button, Divider, Group, Loader, Stack, Text } from '@mantine/core'
+import { ActionIcon, Badge, Button, Divider, Group, Loader, Menu, Stack, Text } from '@mantine/core'
+import { notifications } from '@mantine/notifications'
 import { useV1RatePlansRetrieve } from '@innos/api'
 import { IconPencil } from '@tabler/icons-react'
 import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { bookingQueryKey, useBooking } from './api'
+import { extractErrorMessage } from '../../shared/api/error'
+import { bookingQueryKey, useBooking, useCheckIn, useCheckOut, useUndoCheckIn } from './api'
 import { BookingServicesModal } from './BookingServicesModal'
 import { CancelBookingModal } from './CancelBookingModal'
 import { ConfirmBookingModal } from './ConfirmBookingModal'
@@ -46,6 +48,9 @@ export function BookingDetailsPopover({ bookingId, opened, onModalStateChange }:
   const [confirmModalOpened, setConfirmModalOpened] = useState(false)
   const [totalPriceModalOpened, setTotalPriceModalOpened] = useState(false)
   const refetchBooking = () => queryClient.invalidateQueries({ queryKey: bookingQueryKey(bookingId) })
+  const checkInMutation = useCheckIn(bookingId)
+  const checkOutMutation = useCheckOut(bookingId)
+  const undoCheckInMutation = useUndoCheckIn(bookingId)
 
   useEffect(() => {
     onModalStateChange?.(
@@ -110,15 +115,50 @@ export function BookingDetailsPopover({ bookingId, opened, onModalStateChange }:
   // the guest off-platform, so the owner enters that amount themselves.
   const canRecordPayment = booking.status === 'confirmed' && Number(booking.amount_due) > 0
 
-  // Registered guest count vs the declared guests_count — a mismatch (either
-  // direction) means the composition needs a look, independent of the
-  // backend's own guest_registration_status (which only ever flags
-  // under-filled/undocumented guests, not a headcount the owner has since
-  // declared lower than what's actually registered).
-  const registeredGuestsCount = booking.booking_guests.length
-  const guestsNeedReconciliation =
-    registeredGuestsCount !== (booking.guests_count ?? registeredGuestsCount) ||
-    Boolean(booking.guest_registration_status && !booking.guest_registration_status.ready_for_registration)
+  // Manual check-in/check-out — cron/Celery will eventually auto-check-out confirmed
+  // bookings on its own, this is the manual front-desk override. check_in/check_out/
+  // undo_check_in all validate dates server-side now (not before check-in/check-out
+  // day, per the hotel/unit's own timezone) — no client-side date gate here anymore,
+  // the server's rejection message covers it. Only Заселён ↔ Не заселён is freely
+  // toggleable (check_in/undo_check_in, via the checkinStatus menu below) — Выехал
+  // is one-way (check_out also completes the booking), so it stays a plain button,
+  // not a third menu option.
+  const isCheckedIn = Boolean(booking.actual_check_in_at)
+  const isCheckedOut = Boolean(booking.actual_check_out_at)
+  const canCheckOut = isCheckedIn && !isCheckedOut
+  const checkinStatusMutationPending = checkInMutation.isPending || undoCheckInMutation.isPending
+  const checkinStatus = isCheckedOut
+    ? { label: t('bookings.checkinStatus.checkedOut'), color: 'teal' }
+    : isCheckedIn
+      ? { label: t('bookings.checkinStatus.checkedIn'), color: 'blue' }
+      : { label: t('bookings.checkinStatus.notCheckedIn'), color: 'gray' }
+
+  const handleCheckIn = async () => {
+    try {
+      await checkInMutation.mutateAsync()
+      notifications.show({ color: 'green', message: t('bookings.checkInSuccessMessage') })
+    } catch (error) {
+      notifications.show({ color: 'red', message: extractErrorMessage(error) })
+    }
+  }
+
+  const handleUndoCheckIn = async () => {
+    try {
+      await undoCheckInMutation.mutateAsync()
+      notifications.show({ color: 'blue', message: t('bookings.undoCheckInSuccessMessage') })
+    } catch (error) {
+      notifications.show({ color: 'red', message: extractErrorMessage(error) })
+    }
+  }
+
+  const handleCheckOut = async () => {
+    try {
+      await checkOutMutation.mutateAsync()
+      notifications.show({ color: 'green', message: t('bookings.checkOutSuccessMessage') })
+    } catch (error) {
+      notifications.show({ color: 'red', message: extractErrorMessage(error) })
+    }
+  }
 
   return (
     <Stack gap={6} miw={280} maw={340}>
@@ -203,6 +243,33 @@ export function BookingDetailsPopover({ bookingId, opened, onModalStateChange }:
         <Text size="sm">{t('bookings.details.nightsLabel')}</Text>
         <Text size="sm">{nights}</Text>
       </Group>
+      {(booking.status === 'confirmed' || booking.status === 'completed') && (
+        <Group justify="space-between" wrap="nowrap" gap={4}>
+          <Text size="sm">{t('bookings.details.checkinStatusLabel')}</Text>
+          <Group gap={4} wrap="nowrap">
+            <Badge color={checkinStatus.color} variant="light" size="sm" style={{ textTransform: 'none' }}>
+              {checkinStatus.label}
+            </Badge>
+            {!isCheckedOut && (
+              <Menu shadow="md" width={170} position="bottom-end">
+                <Menu.Target>
+                  <ActionIcon size="xs" variant="subtle" aria-label={t('bookings.details.checkinStatusLabel')}>
+                    <IconPencil size={12} />
+                  </ActionIcon>
+                </Menu.Target>
+                <Menu.Dropdown>
+                  <Menu.Item disabled={!isCheckedIn || checkinStatusMutationPending} onClick={handleUndoCheckIn}>
+                    {t('bookings.checkinStatus.notCheckedIn')}
+                  </Menu.Item>
+                  <Menu.Item disabled={isCheckedIn || checkinStatusMutationPending} onClick={handleCheckIn}>
+                    {t('bookings.checkinStatus.checkedIn')}
+                  </Menu.Item>
+                </Menu.Dropdown>
+              </Menu>
+            )}
+          </Group>
+        </Group>
+      )}
       <Group justify="space-between" wrap="nowrap" gap={4}>
         <Text size="sm">{t('bookings.details.guestsCountLabel')}</Text>
         <Group gap={4} wrap="nowrap">
@@ -223,7 +290,7 @@ export function BookingDetailsPopover({ bookingId, opened, onModalStateChange }:
         </Group>
       </Group>
 
-      {guestsNeedReconciliation && (
+      {booking.guests_need_reconciliation && (
         <Badge color="yellow" variant="light" size="sm" style={{ textTransform: 'none', alignSelf: 'flex-start' }}>
           {t('bookings.guestData.notFilledBadge')}
         </Badge>
@@ -325,7 +392,7 @@ export function BookingDetailsPopover({ bookingId, opened, onModalStateChange }:
         </Text>
       )}
 
-      {(canConfirm || canCancel || canRecordPayment) && (
+      {(canConfirm || canCancel || canRecordPayment || canCheckOut) && (
         <>
           <Divider />
           <Group justify="flex-end" gap="xs">
@@ -337,6 +404,11 @@ export function BookingDetailsPopover({ bookingId, opened, onModalStateChange }:
             {canRecordPayment && (
               <Button size="xs" variant="light" color="green" onClick={() => setPaymentModalOpened(true)}>
                 {t('bookings.recordPaymentButton')}
+              </Button>
+            )}
+            {canCheckOut && (
+              <Button size="xs" variant="light" color="teal" onClick={handleCheckOut} loading={checkOutMutation.isPending}>
+                {t('bookings.checkOutButton')}
               </Button>
             )}
             {canConfirm && (

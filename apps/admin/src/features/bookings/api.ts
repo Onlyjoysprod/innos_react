@@ -3,12 +3,15 @@ import {
   useV1BookingsAddGuestCreate,
   useV1BookingsAddServiceCreate,
   useV1BookingsCancelCreate,
+  useV1BookingsCheckInCreate,
+  useV1BookingsCheckOutCreate,
   useV1BookingsConfirmCreate,
   useV1BookingsCreate,
   useV1BookingsPartialUpdate,
   useV1BookingsRecordManualRefundCreate,
   useV1BookingsRemoveGuestCreate,
   useV1BookingsRemoveServiceCreate,
+  useV1BookingsUndoCheckInCreate,
   type Booking,
   type BookingAddGuestRequestRequest,
   type BookingAddServiceRequestRequest,
@@ -108,6 +111,32 @@ export function useCancelBooking(bookingId: number) {
     mutateAsync: (comment?: string) =>
       mutation.mutateAsync({ id: bookingId, data: comment ? { comment } : undefined }) as Promise<CancelBookingResult>,
   }
+}
+
+// check_in/check_out lack @extend_schema (same undocumented-action gap as confirm/
+// cancellation_preview/record_manual_payment) — the generated hooks wrongly require a
+// `data: BookingRequest` body neither endpoint reads. Same call shape as useConfirmBooking
+// above: invoke the generated hook, omit data entirely.
+export function useCheckIn(bookingId: number) {
+  const invalidate = useBookingActionInvalidation(bookingId)
+  const mutation = useV1BookingsCheckInCreate({ mutation: { onSuccess: invalidate } })
+  return { ...mutation, mutateAsync: () => mutation.mutateAsync({ id: bookingId }) }
+}
+
+export function useCheckOut(bookingId: number) {
+  const invalidate = useBookingActionInvalidation(bookingId)
+  const mutation = useV1BookingsCheckOutCreate({ mutation: { onSuccess: invalidate } })
+  return { ...mutation, mutateAsync: () => mutation.mutateAsync({ id: bookingId }) }
+}
+
+// Rolls "Заселён" back to "Не заселён" (front-desk mistake correction) —
+// only while the booking hasn't been checked out yet (see BookingViewSet.
+// undo_check_in); doesn't touch booking.status. No analogous undo for
+// check_out — that transition also completes the booking, one-way.
+export function useUndoCheckIn(bookingId: number) {
+  const invalidate = useBookingActionInvalidation(bookingId)
+  const mutation = useV1BookingsUndoCheckInCreate({ mutation: { onSuccess: invalidate } })
+  return { ...mutation, mutateAsync: () => mutation.mutateAsync({ id: bookingId }) }
 }
 
 export function useAddGuest(bookingId: number) {

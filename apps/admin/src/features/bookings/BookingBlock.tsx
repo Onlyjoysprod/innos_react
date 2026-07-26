@@ -167,6 +167,26 @@ export function BookingBlock({ block, cellWidth, onResized }: BookingBlockProps)
               {priceText}
             </Text>
           )}
+          {block.guestsNeedReconciliation && (
+            <Box
+              // Mirrors the orange "Гости не сверены" text in
+              // BookingDetailsPopover — a small mark centered at the bottom
+              // edge so unreconciled bookings are spottable straight from
+              // the chessboard, without opening the popover.
+              style={{
+                position: 'absolute',
+                bottom: 1,
+                left: '50%',
+                transform: 'translateX(-50%)',
+                width: 8,
+                height: 8,
+                borderRadius: '50%',
+                backgroundColor: 'var(--mantine-color-orange-6)',
+                boxShadow: '0 0 0 1px rgba(0, 0, 0, 0.25)',
+                pointerEvents: 'none',
+              }}
+            />
+          )}
           {canResize && (
             <Box
               onPointerDown={handlePointerDown('end')}

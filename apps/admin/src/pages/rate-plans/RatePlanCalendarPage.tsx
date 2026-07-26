@@ -20,6 +20,7 @@ import { useActAsStore } from '../../features/superuser/store'
 import { extractErrorMessage } from '../../shared/api/error'
 import { ChessboardGrid, type ChessboardColumn } from '../../shared/ui/ChessboardGrid'
 import { QueryErrorState } from '../../shared/ui/QueryErrorState'
+import { TimezoneSelect } from '../../shared/ui/TimezoneSelect'
 import { buildUnitGroupRows } from '../../shared/utils/unitGroups'
 import {
   addMonths,
@@ -62,6 +63,9 @@ export function RatePlanCalendarPage() {
     { query: { enabled: !blockedForSuperuser } },
   )
   const { data: hotelsData } = useV1HotelsList({ page: 1 }, { query: { enabled: !blockedForSuperuser } })
+
+  const [selectedTimezone, setSelectedTimezone] = useState<string | undefined>(undefined)
+  const timeZone = selectedTimezone ?? me?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone
 
   const allUnits = unitsData?.results ?? []
   const attachedUnitIds = new Set((ratePlan?.unit_ids as number[] | undefined) ?? [])
@@ -205,6 +209,13 @@ export function RatePlanCalendarPage() {
           <ActionIcon variant="default" onClick={handleGoNextMonth} aria-label={t('ratePlans.calendar.nextMonth')}>
             <IconChevronRight size={16} />
           </ActionIcon>
+          <TimezoneSelect
+            value={timeZone}
+            onChange={setSelectedTimezone}
+            profileTimezone={me?.timezone}
+            hotels={hotelsData?.results ?? []}
+            units={attachedUnits}
+          />
         </Group>
         <Group gap="xs">
           <Button variant="default" onClick={() => openPriceModal()}>
@@ -224,6 +235,7 @@ export function RatePlanCalendarPage() {
           <ChessboardGrid
             columns={columns}
             rows={rows}
+            timeZone={timeZone}
             renderCell={(rowKey, columnKey) => {
               const unitId = Number(rowKey)
               const day = calendar?.[String(unitId)]?.[columnKey] as CalendarDay | undefined

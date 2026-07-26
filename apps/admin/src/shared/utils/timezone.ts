@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-function getGmtOffsetLabel(zone: string): string {
+export function getGmtOffsetLabel(zone: string): string {
   try {
     const parts = new Intl.DateTimeFormat('en-US', { timeZone: zone, timeZoneName: 'shortOffset' }).formatToParts(
       new Date(),

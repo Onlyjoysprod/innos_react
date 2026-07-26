@@ -9,6 +9,8 @@
     "add": "Add",
     "search": "Search",
     "noResults": "No results found",
+    "timezoneLabel": "Timezone",
+    "timezoneProfileOption": "Profile",
     "active": "Active",
     "inactive": "Inactive",
     "yes": "Yes",
@@ -510,6 +512,16 @@
     "recordPaymentActionBody": "{{amount}} is still due. Enter the amount you actually received from the guest directly — this can be done in several parts.",
     "recordPaymentAmountLabel": "Payment amount",
     "recordPaymentFullButton": "Full balance",
+    "checkInButton": "Check in",
+    "checkOutButton": "Check out",
+    "checkInSuccessMessage": "Guest checked in",
+    "undoCheckInSuccessMessage": "Check-in undone",
+    "checkOutSuccessMessage": "Guest checked out",
+    "checkinStatus": {
+      "notCheckedIn": "Not checked in",
+      "checkedIn": "Checked in",
+      "checkedOut": "Checked out"
+    },
     "details": {
       "noGuest": "No guest",
       "numberLabel": "Booking number",
@@ -517,6 +529,7 @@
       "cancellationCommentLabel": "Cancellation comment",
       "cancellationRequestedLabel": "Cancellation requested {{date}} — awaiting support",
       "sourceLabel": "Sales channel",
+      "checkinStatusLabel": "Check-in status",
       "awaitingPaymentHint": "Awaiting payment from the guest — cannot be confirmed or canceled manually until the payment completes",
       "depositLabel": "Deposit",
       "depositHint": "Required at the time this booking was created. Already included in the total and amount due; the rate plan's settings may have changed since",
