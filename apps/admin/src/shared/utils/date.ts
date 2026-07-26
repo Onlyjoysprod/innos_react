@@ -69,6 +69,15 @@ export function formatDateRu(iso: string): string {
   return `${day}.${month}.${year}`
 }
 
+// For full ISO datetimes (e.g. cancellation_requested_at) — local time, not
+// formatDateRu's date-only split, since there's an actual time-of-day to show.
+export function formatDateTimeRu(isoDatetime: string): string {
+  const date = new Date(isoDatetime)
+  const datePart = formatDateRu(toIsoDate(date))
+  const timePart = `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
+  return `${datePart} ${timePart}`
+}
+
 export function isWeekend(date: Date): boolean {
   const day = date.getDay()
   return day === 0 || day === 6

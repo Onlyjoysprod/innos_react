@@ -13,7 +13,7 @@ import { EditTotalPriceModal } from './EditTotalPriceModal'
 import { GuestsModal } from './GuestsModal'
 import { RecordPaymentModal } from './RecordPaymentModal'
 import { getBookingStatusColorName } from '../../shared/utils/bookingStatus'
-import { formatDateRu, daysBetween } from '../../shared/utils/date'
+import { formatDateRu, formatDateTimeRu, daysBetween } from '../../shared/utils/date'
 
 interface BookingDetailsPopoverProps {
   bookingId: number
@@ -93,7 +93,15 @@ export function BookingDetailsPopover({ bookingId, opened, onModalStateChange }:
       ? t(Number(booking.amount_due) > 0 ? 'bookings.status.confirmedBalanceDue' : 'bookings.status.confirmedPaid')
       : t(`bookings.status.${booking.status}`)
 
-  const canConfirm = CONFIRMABLE_STATUSES.has(booking.status ?? '')
+  // Mirrors bookings/services.py assert_booking_editable — channel-sourced
+  // bookings are owned by the sales channel (status/content only changes via
+  // its webhooks), and awaiting_payment ones are mid-flight on an already-
+  // launched payment; both reject add_guest/remove_guest/add_service/
+  // remove_service/perform_update server-side, so their edit affordances
+  // are hidden here rather than shown and left to 400. Cancel is exempt —
+  // it has its own channel-specific behavior, see CancelBookingModal.
+  const canEdit = booking.source !== 'channel' && booking.status !== 'awaiting_payment'
+  const canConfirm = CONFIRMABLE_STATUSES.has(booking.status ?? '') && booking.source !== 'channel'
   const canCancel = CANCELABLE_STATUSES.has(booking.status ?? '')
   // Available for ANY confirmed booking with a balance left, not just manual
   // ones — depending on the rate plan's guarantee settings, a widget booking
@@ -127,6 +135,14 @@ export function BookingDetailsPopover({ bookingId, opened, onModalStateChange }:
         {t('bookings.details.numberLabel')}: {booking.booking_number}
       </Text>
 
+      {booking.status !== 'canceled' && booking.cancellation_requested_at && (
+        <Text size="xs" c="orange">
+          {t('bookings.details.cancellationRequestedLabel', {
+            date: formatDateTimeRu(booking.cancellation_requested_at),
+          })}
+        </Text>
+      )}
+
       {booking.status === 'canceled' && booking.cancellation_reason && (
         <Text size="xs" c="dimmed">
           {t('bookings.details.cancellationReasonLabel')}: {t(`bookings.cancellationReason.${booking.cancellation_reason}`)}
@@ -146,6 +162,15 @@ export function BookingDetailsPopover({ bookingId, opened, onModalStateChange }:
 
       <Divider />
 
+      {booking.source === 'channel' && (
+        <Group justify="space-between" wrap="nowrap" gap={4}>
+          <Text size="sm">{t('bookings.details.sourceLabel')}</Text>
+          <Badge color="grape" variant="light" size="sm" style={{ textTransform: 'none' }}>
+            {booking.channel_name ?? t('bookings.sourceChannelBadge')}
+          </Badge>
+        </Group>
+      )}
+
       {ratePlan && (
         <Group justify="space-between" wrap="nowrap" gap={4}>
           <Text size="sm">{t('bookings.details.ratePlanLabel')}</Text>
@@ -162,7 +187,7 @@ export function BookingDetailsPopover({ bookingId, opened, onModalStateChange }:
             {checkInTime ? ` (${checkInTime})` : ''} – {formatDateRu(booking.check_out)}
             {checkOutTime ? ` (${checkOutTime})` : ''}
           </Text>
-          {booking.status !== 'completed' && booking.status !== 'canceled' && (
+          {booking.status !== 'completed' && booking.status !== 'canceled' && canEdit && (
             <ActionIcon
               size="xs"
               variant="subtle"
@@ -185,14 +210,16 @@ export function BookingDetailsPopover({ bookingId, opened, onModalStateChange }:
             {t('bookings.details.adultsShort')}: {adultsCount}
             {childrenCount > 0 ? `, ${t('bookings.details.childrenShort')}: ${childrenCount}` : ''}
           </Text>
-          <ActionIcon
-            size="xs"
-            variant="subtle"
-            onClick={() => setGuestsModalOpened(true)}
-            aria-label={t('bookings.guestData.manageButton')}
-          >
-            <IconPencil size={12} />
-          </ActionIcon>
+          {canEdit && (
+            <ActionIcon
+              size="xs"
+              variant="subtle"
+              onClick={() => setGuestsModalOpened(true)}
+              aria-label={t('bookings.guestData.manageButton')}
+            >
+              <IconPencil size={12} />
+            </ActionIcon>
+          )}
         </Group>
       </Group>
 
@@ -215,18 +242,20 @@ export function BookingDetailsPopover({ bookingId, opened, onModalStateChange }:
           ))}
         </Stack>
       )}
-      <Group justify="flex-end">
-        <Button size="compact-xs" variant="subtle" onClick={() => setServicesModalOpened(true)}>
-          {t('bookings.services.manageButton')}
-        </Button>
-      </Group>
+      {canEdit && (
+        <Group justify="flex-end">
+          <Button size="compact-xs" variant="subtle" onClick={() => setServicesModalOpened(true)}>
+            {t('bookings.services.manageButton')}
+          </Button>
+        </Group>
+      )}
 
       <Divider />
       <Group justify="space-between" wrap="nowrap" gap={4}>
         <Text size="xs" fw={500}>
           {t('bookings.details.amountSectionLabel')}
         </Text>
-        {booking.status !== 'completed' && booking.status !== 'canceled' && (
+        {booking.status !== 'completed' && booking.status !== 'canceled' && canEdit && (
           <ActionIcon
             size="xs"
             variant="subtle"
@@ -357,6 +386,8 @@ export function BookingDetailsPopover({ bookingId, opened, onModalStateChange }:
         opened={cancelModalOpened}
         onClose={() => setCancelModalOpened(false)}
         bookingId={bookingId}
+        source={booking.source}
+        cancellationRequestedAt={booking.cancellation_requested_at}
       />
       <ConfirmBookingModal
         opened={confirmModalOpened}

@@ -12,6 +12,7 @@ import {
   type Booking,
   type BookingAddGuestRequestRequest,
   type BookingAddServiceRequestRequest,
+  type BookingCancelResponse,
 } from '@innos/api'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
@@ -89,12 +90,23 @@ export function useConfirmBooking(bookingId: number) {
   return { ...mutation, mutateAsync: () => mutation.mutateAsync({ id: bookingId }) }
 }
 
+// cancel's @extend_schema still only documents the "canceled" branch
+// (BookingCancelResponse, all fields required) — the source=channel branch
+// (owner, non-superuser) returns a differently-shaped body instead, see
+// bookings/views.py BookingViewSet.cancel. The generated type is wrong for
+// that branch; this local union is the real contract, cast at the call site
+// like CancellationPreview below does for cancellation_preview.
+export type CancelBookingResult =
+  | (BookingCancelResponse & { status: 'canceled' })
+  | { status: 'cancellation_requested'; cancellation_requested_at: string; already_requested: boolean }
+
 export function useCancelBooking(bookingId: number) {
   const invalidate = useBookingActionInvalidation(bookingId)
   const mutation = useV1BookingsCancelCreate({ mutation: { onSuccess: invalidate } })
   return {
     ...mutation,
-    mutateAsync: (comment?: string) => mutation.mutateAsync({ id: bookingId, data: comment ? { comment } : undefined }),
+    mutateAsync: (comment?: string) =>
+      mutation.mutateAsync({ id: bookingId, data: comment ? { comment } : undefined }) as Promise<CancelBookingResult>,
   }
 }
 

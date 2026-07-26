@@ -16,7 +16,8 @@
       "Bash(chromium-cli --version)",
       "Bash(cp \"C:\\\\Users\\\\kujak\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\--wsl-localhost-Ubuntu-home-kujaku-projects-innos-react\\\\b974e784-e5af-41ed-b21c-32196f81575c\\\\scratchpad\\\\verify.mjs\" /tmp/pw-verify/verify.mjs)",
       "Read(///wsl.localhost/Ubuntu/tmp/**)",
-      "Bash(MSYS_NO_PATHCONV=1 wsl.exe *)"
+      "Bash(MSYS_NO_PATHCONV=1 wsl.exe *)",
+      "PowerShell(try { $r = Invoke-WebRequest -Uri http://localhost:3000 -TimeoutSec 5 -UseBasicParsing; \"status:$\\($r.StatusCode\\)\" } catch { \"error: $\\($_.Exception.Message\\)\" })"
     ]
   }
 }
