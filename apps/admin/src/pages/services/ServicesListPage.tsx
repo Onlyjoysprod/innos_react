@@ -25,15 +25,10 @@ import { useActAsStore } from '../../features/superuser/store'
 import { extractErrorMessage } from '../../shared/api/error'
 import { listGridBodyRowStyle, stickyListHeaderStyle } from '../../shared/ui/listGrid'
 import { QueryErrorState } from '../../shared/ui/QueryErrorState'
+import { formatMoney } from '../../shared/utils/currency'
 
 const servicesQueryKey = ['/api/v1/services/']
 const gridColumns = '2fr 1fr 110px 76px'
-
-function formatPrice(price?: string): string {
-  if (price == null) return '—'
-  const value = Number(price)
-  return Number.isFinite(value) ? value.toLocaleString('ru-RU') : price
-}
 
 export function ServicesListPage() {
   const { t } = useTranslation()
@@ -143,7 +138,7 @@ export function ServicesListPage() {
               style={{ ...listGridBodyRowStyle, gridTemplateColumns: gridColumns }}
             >
               <Text size="sm">{service.name}</Text>
-              <Text size="sm">{formatPrice(service.price)}</Text>
+              <Text size="sm">{formatMoney(service.price, service.currency)}</Text>
               <Badge color={service.is_active ? 'green' : 'gray'} variant="light" style={{ justifySelf: 'start' }}>
                 {service.is_active ? t('common.active') : t('common.inactive')}
               </Badge>
@@ -166,7 +161,7 @@ export function ServicesListPage() {
               <Group justify="space-between" wrap="nowrap" align="flex-start">
                 <div>
                   <Text fw={500} size="sm">{service.name}</Text>
-                  <Text size="xs" c="dimmed">{formatPrice(service.price)}</Text>
+                  <Text size="xs" c="dimmed">{formatMoney(service.price, service.currency)}</Text>
                 </div>
                 <Badge color={service.is_active ? 'green' : 'gray'} variant="light">
                   {service.is_active ? t('common.active') : t('common.inactive')}

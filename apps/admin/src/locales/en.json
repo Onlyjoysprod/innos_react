@@ -2,6 +2,8 @@
   "common": {
     "save": "Save",
     "cancel": "Cancel",
+    "confirm": "Confirm",
+    "back": "Back",
     "create": "Create",
     "apply": "Apply",
     "edit": "Edit",
@@ -33,6 +35,8 @@
     "units": "Units",
     "services": "Services",
     "ratePlans": "Rate plans",
+    "bookings": "Bookings",
+    "payments": "Payments",
     "profile": "Profile",
     "logout": "Log out",
     "language": "Language"
@@ -500,10 +504,13 @@
       "penaltyLabel": "Cancellation penalty per the rate plan's rules: {{amount}}",
       "paidLabel": "Paid: {{amount}}",
       "serviceFeeAutoRefund": "The {{amount}} service fee will be refunded to the guest automatically",
-      "serviceFeeManualRefund": "Automatic service fee refund isn't available this close to check-in — support has already been notified and will process the refund manually",
+      "serviceFeeManualRefund": "Automatic service fee ({{amount}}) refund isn't available for this booking. If you believe it should be refunded, file a request in the Payments section (Booking #{{number}}).",
       "refundAmountLabel": "Refund amount to the guest",
       "refundAmountHint": "Per the rate plan's cancellation rules, {{amount}} is due back to the guest — change this amount if you want",
       "refundPenaltyButton": "Withhold penalty",
+      "confirmSummaryTitle": "Review before submitting",
+      "confirmSummaryWarning": "The booking will be canceled — this action cannot be undone.",
+      "confirmSummaryRefund": "The guest will be recorded as refunded {{amount}} — this amount can't be corrected afterwards.",
       "refundFullButton": "Full amount"
     },
     "recordPaymentButton": "Confirm payment",
@@ -543,7 +550,9 @@
       "amountSectionLabel": "Amount",
       "totalPriceLabel": "Total",
       "paidLabel": "Paid",
+      "serviceFeePaidLabel": "Service fee paid",
       "dueLabel": "Due",
+      "ownerSettlementLabel": "Owed to guest (per rate plan rules)",
       "manualRefundedLabel": "Refunded to guest"
     },
     "addBookingButton": "Add booking",
@@ -634,6 +643,74 @@
       "deleteTitle": "Remove service from booking",
       "deleteBody": "The service \"{{name}}\" will be unlinked from the booking and its cost subtracted from the total price. This action cannot be undone.",
       "removedMessage": "Service removed from the booking"
+    },
+    "list": {
+      "searchPlaceholder": "Search by guest, unit, hotel...",
+      "statusFilterPlaceholder": "Status",
+      "hotelFilterPlaceholder": "Hotel",
+      "checkInRangePlaceholder": "Check-in date range",
+      "filtersButton": "Filters",
+      "columnGuest": "Guest",
+      "columnUnit": "Unit / Hotel",
+      "columnDates": "Dates",
+      "columnStatus": "Status",
+      "columnPayment": "Paid / Total",
+      "refundedLabel": "Refunded to guest: {{amount}}",
+      "serviceFeePaidLabel": "Service fee: {{amount}}",
+      "ownerSettlementLabel": "Owed to guest: {{amount}}",
+      "empty": "No bookings found"
+    }
+  },
+  "payments": {
+    "type": {
+      "balance": "Balance top-up",
+      "service_fee": "Service fee",
+      "subscription": "Subscription payment",
+      "manual": "Stay payment"
+    },
+    "status": {
+      "created": "Created",
+      "pending": "Processing",
+      "paid": "Paid",
+      "failed": "Failed",
+      "canceled": "Canceled",
+      "refund_pending": "Refund pending",
+      "refunded": "Refunded"
+    },
+    "list": {
+      "typeFilterPlaceholder": "Payment type",
+      "statusFilterPlaceholder": "Status",
+      "bookingNumberPlaceholder": "Booking number",
+      "dateRangePlaceholder": "Created date range",
+      "filtersButton": "Filters",
+      "exportButton": "Export CSV",
+      "columnType": "Type",
+      "columnPayer": "Payer",
+      "columnAmount": "Amount",
+      "columnStatus": "Status",
+      "columnDates": "Dates",
+      "bookingLabel": "Booking #{{number}}",
+      "commissionLabel": "Commission: {{amount}}",
+      "refundedFullLabel": "Refunded in full: {{amount}}",
+      "refundedPartialLabel": "Partially refunded: {{amount}} of {{total}}",
+      "createdLabel": "Created: {{date}}",
+      "paidLabel": "Paid: {{date}}",
+      "empty": "No payments found",
+      "retryButton": "Retry payment",
+      "cancelButton": "Cancel payment",
+      "refundButton": "Refund payment",
+      "retrySuccessMessage": "Payment retried",
+      "cancelSuccessMessage": "Payment canceled",
+      "refundSuccessMessage": "Payment marked as refunded",
+      "cancelConfirmTitle": "Cancel this payment?",
+      "cancelConfirmBody": "The unfinished payment will be canceled. This action cannot be undone.",
+      "refundConfirmTitle": "Mark this payment as refunded?",
+      "refundConfirmBody": "The payment of {{amount}} will be marked as refunded to the guest. No money actually moves — this is a bookkeeping note. This action cannot be undone.",
+      "requestRefundButton": "Request a service fee refund",
+      "requestRefundConfirmTitle": "Send a refund request to support?",
+      "requestRefundConfirmBody": "The platform handles service fee refunds, not you — we'll send a request to support for manual processing. Sending it again won't change anything.",
+      "requestRefundSuccessMessage": "Refund request sent",
+      "requestRefundAlreadySent": "Already requested on {{date}}"
     }
   }
 }

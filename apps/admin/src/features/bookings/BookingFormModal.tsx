@@ -33,6 +33,7 @@ import { useTranslation } from 'react-i18next'
 import { extractErrorMessage } from '../../shared/api/error'
 import { PhoneInput } from '../../shared/ui/PhoneInput'
 import { getMaxChildAge } from '../../shared/utils/childAge'
+import { currencySymbol } from '../../shared/utils/currency'
 import { addDays, toIsoDate } from '../../shared/utils/date'
 import { useCreateBooking } from './api'
 
@@ -441,6 +442,13 @@ export function BookingFormModal({
               value={adjustmentValue}
               onChange={(value) => setAdjustmentValue(value === '' ? '' : Number(value))}
               decimalScale={2}
+              suffix={
+                adjustmentType === GuaranteePrepaymentTypeEnum.fixed
+                  ? selectedUnit
+                    ? ` ${currencySymbol(selectedUnit.currency)}`
+                    : undefined
+                  : ' %'
+              }
             />
           </Group>
         )}
@@ -453,6 +461,7 @@ export function BookingFormModal({
             onChange={(value) => setTotalPrice(value === '' ? '' : Number(value))}
             min={0}
             decimalScale={2}
+            suffix={selectedUnit ? ` ${currencySymbol(selectedUnit.currency)}` : undefined}
             required={!hasRatePlan}
           />
         )}

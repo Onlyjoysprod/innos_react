@@ -283,6 +283,7 @@ export function RatePlanCalendarPage() {
         useChildPricing={Boolean(ratePlan.use_child_pricing)}
         unitOptions={attachedUnitOptions}
         initialValues={priceModalInitial}
+        currency={attachedUnits[0]?.currency}
       />
       <SetRestrictionsModal
         opened={restrictionsModalOpened}

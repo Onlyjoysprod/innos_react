@@ -5,6 +5,7 @@ import { notifications } from '@mantine/notifications'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { extractErrorMessage } from '../../shared/api/error'
+import { currencySymbol } from '../../shared/utils/currency'
 import { useSetPrices } from './api'
 
 export interface SetPriceInitialValues {
@@ -21,6 +22,7 @@ interface SetPriceModalProps {
   useChildPricing: boolean
   unitOptions: { value: string; label: string }[]
   initialValues?: SetPriceInitialValues
+  currency?: string
 }
 
 export function SetPriceModal({
@@ -30,6 +32,7 @@ export function SetPriceModal({
   useChildPricing,
   unitOptions,
   initialValues,
+  currency,
 }: SetPriceModalProps) {
   const { t } = useTranslation()
   const [range, setRange] = useState<[string | null, string | null]>([null, null])
@@ -104,6 +107,7 @@ export function SetPriceModal({
           onChange={(value) => setPrice(value === '' ? '' : Number(value))}
           min={0}
           decimalScale={2}
+          suffix={currency ? ` ${currencySymbol(currency)}` : undefined}
           required
         />
         {useChildPricing && (
@@ -113,6 +117,7 @@ export function SetPriceModal({
             onChange={(value) => setChildPrice(value === '' ? '' : Number(value))}
             min={0}
             decimalScale={2}
+            suffix={currency ? ` ${currencySymbol(currency)}` : undefined}
           />
         )}
         <MultiSelect

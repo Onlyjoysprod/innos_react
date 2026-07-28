@@ -7,6 +7,7 @@ import { Controller, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { extractErrorMessage } from '../../shared/api/error'
+import { currencySymbol } from '../../shared/utils/currency'
 
 function createServiceFormSchema(t: TFunction) {
   return z.object({
@@ -108,6 +109,7 @@ export function ServiceFormModal({ opened, onClose, service, onSuccess }: Servic
                 onChange={(value) => field.onChange(value === '' ? null : Number(value))}
                 min={0}
                 decimalScale={2}
+                suffix={service?.currency ? ` ${currencySymbol(service.currency)}` : undefined}
               />
             )}
           />

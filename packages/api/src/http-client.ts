@@ -48,7 +48,7 @@ async function performRequest(url: string, options: RequestInit): Promise<Respon
   return fetch(`${config.baseUrl}${url}`, { ...options, headers })
 }
 
-export async function httpClient<T>(url: string, options: RequestInit = {}): Promise<T> {
+async function requestWithRefresh(url: string, options: RequestInit): Promise<Response> {
   let response = await performRequest(url, options)
 
   if (response.status === 401) {
@@ -61,6 +61,12 @@ export async function httpClient<T>(url: string, options: RequestInit = {}): Pro
     }
   }
 
+  return response
+}
+
+export async function httpClient<T>(url: string, options: RequestInit = {}): Promise<T> {
+  const response = await requestWithRefresh(url, options)
+
   if (!response.ok) {
     const body = await response.json().catch(() => undefined)
     throw new ApiError(response.status, body)
@@ -70,4 +76,19 @@ export async function httpClient<T>(url: string, options: RequestInit = {}): Pro
     return undefined as T
   }
   return response.json() as Promise<T>
+}
+
+// For endpoints that return a file (e.g. CSV export) instead of JSON — same
+// auth/act-as/refresh handling as httpClient, but hands back a Blob so the
+// caller can trigger a browser download instead of parsing a response body
+// that was never JSON to begin with.
+export async function httpClientBlob(url: string, options: RequestInit = {}): Promise<Blob> {
+  const response = await requestWithRefresh(url, options)
+
+  if (!response.ok) {
+    const body = await response.json().catch(() => undefined)
+    throw new ApiError(response.status, body)
+  }
+
+  return response.blob()
 }

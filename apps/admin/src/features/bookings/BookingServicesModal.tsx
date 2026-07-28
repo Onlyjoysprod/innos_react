@@ -6,6 +6,7 @@ import { useV1ServicesList, type Booking } from '@innos/api'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { extractErrorMessage } from '../../shared/api/error'
+import { currencySymbol, formatMoney } from '../../shared/utils/currency'
 import { useAddService, useRemoveService } from './api'
 
 interface BookingServicesModalProps {
@@ -23,7 +24,7 @@ export function BookingServicesModal({ opened, onClose, booking }: BookingServic
   const { data: servicesData } = useV1ServicesList({ page: 1, page_size: 200 }, { query: { enabled: opened } })
   const serviceOptions = (servicesData?.results ?? [])
     .filter((s) => s.is_active)
-    .map((s) => ({ value: String(s.id), label: `${s.name}${s.price ? ` — ${s.price}` : ''}` }))
+    .map((s) => ({ value: String(s.id), label: `${s.name}${s.price ? ` — ${formatMoney(s.price, s.currency)}` : ''}` }))
 
   const addServiceMutation = useAddService(booking.id)
   const removeServiceMutation = useRemoveService(booking.id)
@@ -77,7 +78,7 @@ export function BookingServicesModal({ opened, onClose, booking }: BookingServic
                   {service.service_name} {service.quantity && service.quantity > 1 ? `× ${service.quantity}` : ''}
                 </Text>
                 <Group gap="xs" wrap="nowrap">
-                  <Text size="sm">{service.price_at_booking}</Text>
+                  <Text size="sm">{formatMoney(service.price_at_booking, booking.currency)}</Text>
                   <ActionIcon
                     size="xs"
                     variant="subtle"
@@ -117,6 +118,7 @@ export function BookingServicesModal({ opened, onClose, booking }: BookingServic
               onChange={(value) => setPriceOverride(value === '' ? '' : Number(value))}
               min={0}
               decimalScale={2}
+              suffix={` ${currencySymbol(booking.currency)}`}
               style={{ flex: 1 }}
             />
             <Button onClick={handleAdd} disabled={!serviceId} loading={addServiceMutation.isPending}>

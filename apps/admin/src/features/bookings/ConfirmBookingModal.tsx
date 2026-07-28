@@ -3,6 +3,7 @@ import { notifications } from '@mantine/notifications'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { extractErrorMessage } from '../../shared/api/error'
+import { formatMoney } from '../../shared/utils/currency'
 import { useConfirmBooking, useRecordManualPayment } from './api'
 
 interface ConfirmBookingModalProps {
@@ -10,9 +11,16 @@ interface ConfirmBookingModalProps {
   onClose: () => void
   bookingId: number
   depositAmount?: string
+  currency: string
 }
 
-export function ConfirmBookingModal({ opened, onClose, bookingId, depositAmount }: ConfirmBookingModalProps) {
+export function ConfirmBookingModal({
+  opened,
+  onClose,
+  bookingId,
+  depositAmount,
+  currency,
+}: ConfirmBookingModalProps) {
   const { t } = useTranslation()
   const [depositPaid, setDepositPaid] = useState(false)
   const confirmMutation = useConfirmBooking(bookingId)
@@ -43,7 +51,7 @@ export function ConfirmBookingModal({ opened, onClose, bookingId, depositAmount 
       <Stack gap="sm">
         {depositAmount && (
           <Checkbox
-            label={t('bookings.confirmDepositCheckboxLabel', { amount: depositAmount })}
+            label={t('bookings.confirmDepositCheckboxLabel', { amount: formatMoney(depositAmount, currency) })}
             checked={depositPaid}
             onChange={(event) => setDepositPaid(event.currentTarget.checked)}
           />

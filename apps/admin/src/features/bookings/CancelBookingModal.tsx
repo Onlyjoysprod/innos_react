@@ -4,6 +4,7 @@ import { useV1UsersMeRetrieve, type SourceEnum } from '@innos/api'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { extractErrorMessage } from '../../shared/api/error'
+import { currencySymbol, formatMoney } from '../../shared/utils/currency'
 import { formatDateTimeRu } from '../../shared/utils/date'
 import { getCancellationPreview, useCancelBooking, useRecordManualRefund, type CancellationPreview } from './api'
 
@@ -11,6 +12,8 @@ interface CancelBookingModalProps {
   opened: boolean
   onClose: () => void
   bookingId: number
+  bookingNumber: string
+  currency: string
   source: SourceEnum
   cancellationRequestedAt: string | null
 }
@@ -19,6 +22,8 @@ export function CancelBookingModal({
   opened,
   onClose,
   bookingId,
+  bookingNumber,
+  currency,
   source,
   cancellationRequestedAt,
 }: CancelBookingModalProps) {
@@ -34,6 +39,12 @@ export function CancelBookingModal({
   const [previewLoading, setPreviewLoading] = useState(false)
   const [refundAmount, setRefundAmount] = useState<number | ''>('')
   const [comment, setComment] = useState('')
+  // Only booking+refund-amount decisions need a second look — neither can be
+  // undone afterwards (no un-cancel endpoint, and record_manual_refund is
+  // just an accounting note nobody double-checks later). Skipped entirely
+  // when there's no manual refund amount to get wrong (manualPaid === 0) —
+  // a plain service_fee cancellation has nothing here worth re-confirming.
+  const [confirmingSummary, setConfirmingSummary] = useState(false)
   const cancelMutation = useCancelBooking(bookingId)
   const refundMutation = useRecordManualRefund(bookingId)
 
@@ -41,6 +52,7 @@ export function CancelBookingModal({
     if (!opened) {
       setPreview(null)
       setComment('')
+      setConfirmingSummary(false)
       return
     }
     if (isChannelRequestFlow) return
@@ -57,6 +69,14 @@ export function CancelBookingModal({
   const penalty = Number(preview?.penalty_amount ?? 0)
   const serviceFeeRefund = Number(preview?.refund_via_platform ?? 0)
   const manualPaid = Number(preview?.manual_paid ?? 0)
+
+  const handlePrimaryClick = () => {
+    if (manualPaid > 0 && !confirmingSummary) {
+      setConfirmingSummary(true)
+      return
+    }
+    void handleConfirm()
+  }
 
   const handleConfirm = async () => {
     try {
@@ -118,6 +138,41 @@ export function CancelBookingModal({
     )
   }
 
+  if (confirmingSummary) {
+    return (
+      <Modal opened={opened} onClose={onClose} title={t('bookings.cancelPreview.confirmSummaryTitle')}>
+        <Stack gap="sm">
+          <Text size="sm" fw={600} c="red">
+            {t('bookings.cancelPreview.confirmSummaryWarning')}
+          </Text>
+          <Text size="sm">
+            {t('bookings.cancelPreview.confirmSummaryRefund', {
+              amount: formatMoney(refundAmount === '' ? 0 : refundAmount, currency),
+            })}
+          </Text>
+          {comment.trim() && (
+            <Text size="sm" c="dimmed">
+              {t('bookings.cancelCommentLabel')}: {comment.trim()}
+            </Text>
+          )}
+
+          <Group justify="flex-end" mt="xs">
+            <Button variant="default" onClick={() => setConfirmingSummary(false)}>
+              {t('common.back')}
+            </Button>
+            <Button
+              color="red"
+              onClick={handlePrimaryClick}
+              loading={cancelMutation.isPending || refundMutation.isPending}
+            >
+              {t('bookings.cancelButton')}
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
+    )
+  }
+
   return (
     <Modal opened={opened} onClose={onClose} title={t('bookings.cancelActionTitle')}>
       <Stack gap="sm">
@@ -126,19 +181,28 @@ export function CancelBookingModal({
         {!previewLoading && preview && (
           <>
             {penalty > 0 && (
-              <Text size="sm">{t('bookings.cancelPreview.penaltyLabel', { amount: preview.penalty_amount })}</Text>
+              <Text size="sm">
+                {t('bookings.cancelPreview.penaltyLabel', { amount: formatMoney(preview.penalty_amount, currency) })}
+              </Text>
             )}
             {manualPaid > 0 && (
-              <Text size="sm">{t('bookings.cancelPreview.paidLabel', { amount: preview.manual_paid })}</Text>
+              <Text size="sm">
+                {t('bookings.cancelPreview.paidLabel', { amount: formatMoney(preview.manual_paid, currency) })}
+              </Text>
             )}
             {serviceFeeRefund > 0 &&
               (preview.service_fee_refund_auto ? (
                 <Text size="sm" c="teal">
-                  {t('bookings.cancelPreview.serviceFeeAutoRefund', { amount: preview.refund_via_platform })}
+                  {t('bookings.cancelPreview.serviceFeeAutoRefund', {
+                    amount: formatMoney(preview.refund_via_platform, currency),
+                  })}
                 </Text>
               ) : (
                 <Text size="sm" c="orange">
-                  {t('bookings.cancelPreview.serviceFeeManualRefund')}
+                  {t('bookings.cancelPreview.serviceFeeManualRefund', {
+                    amount: formatMoney(preview.refund_via_platform, currency),
+                    number: bookingNumber,
+                  })}
                 </Text>
               ))}
 
@@ -167,8 +231,9 @@ export function CancelBookingModal({
                   min={0}
                   max={manualPaid}
                   decimalScale={2}
+                  suffix={` ${currencySymbol(currency)}`}
                   description={t('bookings.cancelPreview.refundAmountHint', {
-                    amount: preview.owner_settlement_amount,
+                    amount: formatMoney(preview.owner_settlement_amount, currency),
                   })}
                 />
               </Stack>
@@ -191,7 +256,7 @@ export function CancelBookingModal({
           </Button>
           <Button
             color="red"
-            onClick={handleConfirm}
+            onClick={handlePrimaryClick}
             loading={cancelMutation.isPending || refundMutation.isPending}
             disabled={previewLoading}
           >

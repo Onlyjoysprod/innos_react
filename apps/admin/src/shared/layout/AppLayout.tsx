@@ -13,7 +13,9 @@ import {
 import { useDisclosure } from '@mantine/hooks'
 import {
   IconBuildingSkyscraper,
+  IconCalendarEvent,
   IconChevronDown,
+  IconCreditCard,
   IconDoor,
   IconLayoutDashboard,
   IconLogout,
@@ -165,6 +167,20 @@ export function AppLayout() {
           to="/rate-plans"
           label={t('nav.ratePlans')}
           leftSection={<IconReportMoney size={18} />}
+          onClick={close}
+        />
+        <NavLink
+          component={RouterNavLink}
+          to="/bookings"
+          label={t('nav.bookings')}
+          leftSection={<IconCalendarEvent size={18} />}
+          onClick={close}
+        />
+        <NavLink
+          component={RouterNavLink}
+          to="/payments"
+          label={t('nav.payments')}
+          leftSection={<IconCreditCard size={18} />}
           onClick={close}
         />
       </AppShell.Navbar>

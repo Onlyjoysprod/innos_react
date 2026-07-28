@@ -3,6 +3,7 @@ import { notifications } from '@mantine/notifications'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { extractErrorMessage } from '../../shared/api/error'
+import { currencySymbol } from '../../shared/utils/currency'
 import { useUpdateTotalPrice } from './api'
 
 interface EditTotalPriceModalProps {
@@ -10,9 +11,16 @@ interface EditTotalPriceModalProps {
   onClose: () => void
   bookingId: number
   currentTotalPrice: string
+  currency: string
 }
 
-export function EditTotalPriceModal({ opened, onClose, bookingId, currentTotalPrice }: EditTotalPriceModalProps) {
+export function EditTotalPriceModal({
+  opened,
+  onClose,
+  bookingId,
+  currentTotalPrice,
+  currency,
+}: EditTotalPriceModalProps) {
   const { t } = useTranslation()
   const [price, setPrice] = useState<number | ''>('')
   const mutation = useUpdateTotalPrice(bookingId)
@@ -41,6 +49,7 @@ export function EditTotalPriceModal({ opened, onClose, bookingId, currentTotalPr
           onChange={(value) => setPrice(value === '' ? '' : Number(value))}
           min={0}
           decimalScale={2}
+          suffix={` ${currencySymbol(currency)}`}
           autoFocus
         />
         <Group justify="flex-end" mt="xs">

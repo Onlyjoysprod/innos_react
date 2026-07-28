@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { extractErrorMessage } from '../../shared/api/error'
 import { getBookingStatusBackground, getBookingStatusColorName } from '../../shared/utils/bookingStatus'
+import { currencySymbol, formatNumber } from '../../shared/utils/currency'
 import { addDays, daysBetween } from '../../shared/utils/date'
 import type { BookingBlock as BookingBlockData } from '../../shared/utils/bookingBlocks'
 import { useResizeBooking } from './api'
@@ -88,9 +89,19 @@ export function BookingBlock({ block, cellWidth, onResized }: BookingBlockProps)
   const left = startIndex * cellWidth + arrivalOffset
   const width = (endIndex - startIndex + 1) * cellWidth + departureOffset - arrivalOffset
 
-  const paidAmount = block.paidAmount ?? 0
+  // paid_amount (manual) and service_fee_paid_amount are separate backend
+  // fields now (different money — owner's own vs the platform's service fee),
+  // but this compact cell only has room for one paid/total ratio, so they're
+  // summed here purely for that quick-glance display.
+  const paidAmount = (block.paidAmount ?? 0) + (block.serviceFeePaidAmount ?? 0)
   const fullyPaid = block.totalPrice != null && paidAmount >= block.totalPrice
-  const priceText = block.totalPrice == null ? null : fullyPaid ? `${block.totalPrice}` : `${paidAmount}/${block.totalPrice}`
+  const symbol = currencySymbol(block.currency)
+  const priceText =
+    block.totalPrice == null
+      ? null
+      : fullyPaid
+        ? `${formatNumber(block.totalPrice)}${symbol ? ` ${symbol}` : ''}`
+        : `${formatNumber(paidAmount)}/${formatNumber(block.totalPrice)}${symbol ? ` ${symbol}` : ''}`
 
   return (
     <Popover

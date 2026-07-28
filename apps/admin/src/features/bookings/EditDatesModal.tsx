@@ -4,6 +4,7 @@ import { notifications } from '@mantine/notifications'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { extractErrorMessage } from '../../shared/api/error'
+import { currencySymbol, formatMoney } from '../../shared/utils/currency'
 import { useResizeBooking } from './api'
 
 interface EditDatesModalProps {
@@ -13,9 +14,18 @@ interface EditDatesModalProps {
   checkIn: string
   checkOut: string
   currentTotalPrice: string
+  currency: string
 }
 
-export function EditDatesModal({ opened, onClose, bookingId, checkIn, checkOut, currentTotalPrice }: EditDatesModalProps) {
+export function EditDatesModal({
+  opened,
+  onClose,
+  bookingId,
+  checkIn,
+  checkOut,
+  currentTotalPrice,
+  currency,
+}: EditDatesModalProps) {
   const { t } = useTranslation()
   const [range, setRange] = useState<[string | null, string | null]>([checkIn, checkOut])
   const [customPrice, setCustomPrice] = useState<number | ''>('')
@@ -55,12 +65,13 @@ export function EditDatesModal({ opened, onClose, bookingId, checkIn, checkOut, 
         />
         <NumberInput
           label={t('bookings.customPriceLabel')}
-          description={t('bookings.customPriceHint', { current: currentTotalPrice })}
+          description={t('bookings.customPriceHint', { current: formatMoney(currentTotalPrice, currency) })}
           placeholder={t('bookings.customPricePlaceholder')}
           value={customPrice}
           onChange={(value) => setCustomPrice(value === '' ? '' : Number(value))}
           min={0}
           decimalScale={2}
+          suffix={` ${currencySymbol(currency)}`}
         />
         <Group justify="flex-end" mt="xs">
           <Button variant="default" onClick={onClose}>

@@ -17,7 +17,14 @@
       "Bash(cp \"C:\\\\Users\\\\kujak\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\--wsl-localhost-Ubuntu-home-kujaku-projects-innos-react\\\\b974e784-e5af-41ed-b21c-32196f81575c\\\\scratchpad\\\\verify.mjs\" /tmp/pw-verify/verify.mjs)",
       "Read(///wsl.localhost/Ubuntu/tmp/**)",
       "Bash(MSYS_NO_PATHCONV=1 wsl.exe *)",
-      "PowerShell(try { $r = Invoke-WebRequest -Uri http://localhost:3000 -TimeoutSec 5 -UseBasicParsing; \"status:$\\($r.StatusCode\\)\" } catch { \"error: $\\($_.Exception.Message\\)\" })"
+      "PowerShell(try { $r = Invoke-WebRequest -Uri http://localhost:3000 -TimeoutSec 5 -UseBasicParsing; \"status:$\\($r.StatusCode\\)\" } catch { \"error: $\\($_.Exception.Message\\)\" })",
+      "Bash(curl -s -o /dev/null -w 'vite:%{http_code}\\\\n' http://localhost:3000 --max-time 5)",
+      "Bash(curl -s -o /dev/null -w 'django:%{http_code}\\\\n' http://localhost:8000/api/schema/ --max-time 5)",
+      "Read(//tmp/**)",
+      "Bash(curl -s http://localhost:8000/api/v1/bookings/?page=1 -H \"Authorization: Bearer $\\(cat /tmp/nope \\)\")",
+      "Bash(curl -s http://localhost:8000/api/schema/)",
+      "Bash(grep -E '^\\\\-\\\\-$|refund|retry|cancel|export')",
+      "Bash(python3 -c ' *)"
     ]
   }
 }

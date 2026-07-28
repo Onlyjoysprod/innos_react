@@ -3,6 +3,7 @@ import { notifications } from '@mantine/notifications'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { extractErrorMessage } from '../../shared/api/error'
+import { currencySymbol, formatMoney } from '../../shared/utils/currency'
 import { useRecordManualPayment } from './api'
 
 interface RecordPaymentModalProps {
@@ -10,9 +11,10 @@ interface RecordPaymentModalProps {
   onClose: () => void
   bookingId: number
   amountDue: string
+  currency: string
 }
 
-export function RecordPaymentModal({ opened, onClose, bookingId, amountDue }: RecordPaymentModalProps) {
+export function RecordPaymentModal({ opened, onClose, bookingId, amountDue, currency }: RecordPaymentModalProps) {
   const { t } = useTranslation()
   const [amount, setAmount] = useState<number | ''>('')
   const mutation = useRecordManualPayment(bookingId)
@@ -37,7 +39,7 @@ export function RecordPaymentModal({ opened, onClose, bookingId, amountDue }: Re
     <Modal opened={opened} onClose={onClose} title={t('bookings.recordPaymentActionTitle')}>
       <Stack gap="sm">
         <Text size="sm" c="dimmed">
-          {t('bookings.recordPaymentActionBody', { amount: amountDue })}
+          {t('bookings.recordPaymentActionBody', { amount: formatMoney(amountDue, currency) })}
         </Text>
 
         <Group justify="space-between" gap="xs" wrap="nowrap">
@@ -54,6 +56,7 @@ export function RecordPaymentModal({ opened, onClose, bookingId, amountDue }: Re
           min={0.01}
           max={maxAmount}
           decimalScale={2}
+          suffix={` ${currencySymbol(currency)}`}
           required
         />
 

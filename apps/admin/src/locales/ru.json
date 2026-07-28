@@ -2,6 +2,8 @@
   "common": {
     "save": "Сохранить",
     "cancel": "Отмена",
+    "confirm": "Подтвердить",
+    "back": "Назад",
     "create": "Создать",
     "apply": "Применить",
     "edit": "Изменить",
@@ -33,6 +35,8 @@
     "units": "Юниты",
     "services": "Услуги",
     "ratePlans": "Тарифы",
+    "bookings": "Брони",
+    "payments": "Платежи",
     "profile": "Профиль",
     "logout": "Выйти",
     "language": "Язык"
@@ -500,10 +504,13 @@
       "penaltyLabel": "Штраф за отмену по правилам тарифа: {{amount}}",
       "paidLabel": "Оплачено: {{amount}}",
       "serviceFeeAutoRefund": "Сервисный сбор {{amount}} будет возвращён гостю автоматически",
-      "serviceFeeManualRefund": "Автоматический возврат сервисного сбора недоступен так близко к заезду — мы уже уведомили поддержку, возврат обработают вручную",
+      "serviceFeeManualRefund": "Автоматический возврат сервисного сбора ({{amount}}) недоступен для этой брони. Если вы уверены, что он должен быть возвращён, оставьте заявку в разделе платежей (Бронь №{{number}}).",
       "refundAmountLabel": "Сумма возврата гостю",
       "refundAmountHint": "Согласно настройкам тарифа, к возврату гостю положено {{amount}} — при желании вы можете изменить эту сумму",
       "refundPenaltyButton": "Удержать штраф",
+      "confirmSummaryTitle": "Проверьте перед отправкой",
+      "confirmSummaryWarning": "Бронь будет аннулирована — это действие нельзя отменить.",
+      "confirmSummaryRefund": "Гостю будет зафиксирован возврат {{amount}} — эту сумму потом нельзя будет исправить.",
       "refundFullButton": "Вся сумма"
     },
     "recordPaymentButton": "Подтвердить оплату",
@@ -543,7 +550,9 @@
       "amountSectionLabel": "Сумма",
       "totalPriceLabel": "Итого",
       "paidLabel": "Оплачено",
+      "serviceFeePaidLabel": "Сервисный сбор оплачен",
       "dueLabel": "К оплате",
+      "ownerSettlementLabel": "Причиталось к возврату (по правилам тарифа)",
       "manualRefundedLabel": "Возвращено гостю"
     },
     "addBookingButton": "Добавить бронирование",
@@ -634,6 +643,74 @@
       "deleteTitle": "Удалить услугу из брони",
       "deleteBody": "Услуга «{{name}}» будет отвязана от брони, а её стоимость вычтена из итоговой цены. Это действие необратимо.",
       "removedMessage": "Услуга удалена из брони"
+    },
+    "list": {
+      "searchPlaceholder": "Поиск по гостю, юниту, отелю...",
+      "statusFilterPlaceholder": "Статус",
+      "hotelFilterPlaceholder": "Отель",
+      "checkInRangePlaceholder": "Заезд, диапазон дат",
+      "filtersButton": "Фильтры",
+      "columnGuest": "Гость",
+      "columnUnit": "Юнит / Отель",
+      "columnDates": "Даты",
+      "columnStatus": "Статус",
+      "columnPayment": "Оплачено / Итого",
+      "refundedLabel": "Возврат гостю: {{amount}}",
+      "serviceFeePaidLabel": "Серв. сбор: {{amount}}",
+      "ownerSettlementLabel": "Причиталось к возврату: {{amount}}",
+      "empty": "Брони не найдены"
+    }
+  },
+  "payments": {
+    "type": {
+      "balance": "Пополнение баланса",
+      "service_fee": "Сервисный сбор",
+      "subscription": "Оплата подписки",
+      "manual": "Оплата проживания"
+    },
+    "status": {
+      "created": "Создан",
+      "pending": "В обработке",
+      "paid": "Оплачен",
+      "failed": "Ошибка",
+      "canceled": "Отменён",
+      "refund_pending": "Возврат инициирован",
+      "refunded": "Возвращён"
+    },
+    "list": {
+      "typeFilterPlaceholder": "Тип платежа",
+      "statusFilterPlaceholder": "Статус",
+      "bookingNumberPlaceholder": "Номер брони",
+      "dateRangePlaceholder": "Дата создания, диапазон",
+      "filtersButton": "Фильтры",
+      "exportButton": "Экспорт CSV",
+      "columnType": "Тип",
+      "columnPayer": "Плательщик",
+      "columnAmount": "Сумма",
+      "columnStatus": "Статус",
+      "columnDates": "Даты",
+      "bookingLabel": "Бронь №{{number}}",
+      "commissionLabel": "Комиссия: {{amount}}",
+      "refundedFullLabel": "Возвращено полностью: {{amount}}",
+      "refundedPartialLabel": "Возвращено частично: {{amount}} из {{total}}",
+      "createdLabel": "Создан: {{date}}",
+      "paidLabel": "Оплачен: {{date}}",
+      "empty": "Платежи не найдены",
+      "retryButton": "Повторить платёж",
+      "cancelButton": "Отменить платёж",
+      "refundButton": "Вернуть платёж",
+      "retrySuccessMessage": "Платёж отправлен повторно",
+      "cancelSuccessMessage": "Платёж отменён",
+      "refundSuccessMessage": "Платёж отмечен как возвращённый",
+      "cancelConfirmTitle": "Отменить платёж?",
+      "cancelConfirmBody": "Незавершённый платёж будет отменён. Это действие необратимо.",
+      "refundConfirmTitle": "Отметить платёж как возвращённый?",
+      "refundConfirmBody": "Платёж {{amount}} будет отмечен как возвращённый гостю. Деньги реально не переводятся — это бухгалтерская пометка. Это действие необратимо.",
+      "requestRefundButton": "Запросить возврат сервисного сбора",
+      "requestRefundConfirmTitle": "Отправить заявку на возврат в поддержку?",
+      "requestRefundConfirmBody": "Возврат сервисного сбора выполняет платформа, а не вы — мы отправим заявку в поддержку на ручную обработку. Повторная отправка ничего не изменит.",
+      "requestRefundSuccessMessage": "Заявка на возврат отправлена",
+      "requestRefundAlreadySent": "Заявка уже отправлена {{date}}"
     }
   }
 }

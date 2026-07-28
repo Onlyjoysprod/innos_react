@@ -15,6 +15,7 @@ import { EditTotalPriceModal } from './EditTotalPriceModal'
 import { GuestsModal } from './GuestsModal'
 import { RecordPaymentModal } from './RecordPaymentModal'
 import { getBookingStatusColorName } from '../../shared/utils/bookingStatus'
+import { formatMoney } from '../../shared/utils/currency'
 import { formatDateRu, formatDateTimeRu, daysBetween } from '../../shared/utils/date'
 
 interface BookingDetailsPopoverProps {
@@ -89,8 +90,8 @@ export function BookingDetailsPopover({ bookingId, opened, onModalStateChange }:
   const adultsCount = booking.booking_guests.filter((bg) => bg.child_age == null).length
   const childrenCount = booking.booking_guests.length - adultsCount
   const nights = daysBetween(booking.check_in, booking.check_out)
-  const checkInTime = booking.unit_data.hotel?.check_in_time.slice(0, 5)
-  const checkOutTime = booking.unit_data.hotel?.check_out_time.slice(0, 5)
+  const checkInTime = booking.unit_data.hotel?.check_in_time?.slice(0, 5)
+  const checkOutTime = booking.unit_data.hotel?.check_out_time?.slice(0, 5)
 
   const statusColor = getBookingStatusColorName(booking.status, booking.amount_due)
   const statusLabel =
@@ -304,7 +305,7 @@ export function BookingDetailsPopover({ bookingId, opened, onModalStateChange }:
               <Text size="xs" truncate>
                 {service.service_name} {service.quantity && service.quantity > 1 ? `× ${service.quantity}` : ''}
               </Text>
-              <Text size="xs">{service.price_at_booking}</Text>
+              <Text size="xs">{formatMoney(service.price_at_booking, booking.currency)}</Text>
             </Group>
           ))}
         </Stack>
@@ -339,21 +340,33 @@ export function BookingDetailsPopover({ bookingId, opened, onModalStateChange }:
           {t('bookings.details.totalPriceLabel')}
         </Text>
         <Text size="sm" fw={600}>
-          {booking.total_price}
+          {formatMoney(booking.total_price, booking.currency)}
         </Text>
       </Group>
       <Group justify="space-between">
         <Text size="sm">{t('bookings.details.paidLabel')}</Text>
-        <Text size="sm">{booking.paid_amount}</Text>
+        <Text size="sm">{formatMoney(booking.paid_amount, booking.currency)}</Text>
       </Group>
+      {Number(booking.service_fee_paid_amount) > 0 && (
+        <Group justify="space-between">
+          <Text size="sm">{t('bookings.details.serviceFeePaidLabel')}</Text>
+          <Text size="sm">{formatMoney(booking.service_fee_paid_amount, booking.currency)}</Text>
+        </Group>
+      )}
       <Group justify="space-between">
         <Text size="sm">{t('bookings.details.dueLabel')}</Text>
-        <Text size="sm">{booking.amount_due}</Text>
+        <Text size="sm">{formatMoney(booking.amount_due, booking.currency)}</Text>
       </Group>
+      {booking.status === 'canceled' && booking.owner_settlement_amount_at_cancellation != null && (
+        <Group justify="space-between">
+          <Text size="sm">{t('bookings.details.ownerSettlementLabel')}</Text>
+          <Text size="sm">{formatMoney(booking.owner_settlement_amount_at_cancellation, booking.currency)}</Text>
+        </Group>
+      )}
       {Number(booking.manual_refunded_amount) > 0 && (
         <Group justify="space-between">
           <Text size="sm">{t('bookings.details.manualRefundedLabel')}</Text>
-          <Text size="sm">{booking.manual_refunded_amount}</Text>
+          <Text size="sm">{formatMoney(booking.manual_refunded_amount, booking.currency)}</Text>
         </Group>
       )}
       {booking.guarantee_notice?.required && (
@@ -364,7 +377,7 @@ export function BookingDetailsPopover({ bookingId, opened, onModalStateChange }:
               {t('bookings.details.depositLabel')}
             </Text>
             <Text size="sm" c="dimmed">
-              {booking.guarantee_notice.amount}
+              {formatMoney(booking.guarantee_notice.amount, booking.currency)}
             </Text>
           </Group>
           <Text size="xs" c="dimmed">
@@ -425,6 +438,7 @@ export function BookingDetailsPopover({ bookingId, opened, onModalStateChange }:
         onClose={() => setPaymentModalOpened(false)}
         bookingId={bookingId}
         amountDue={booking.amount_due}
+        currency={booking.currency}
       />
       <EditDatesModal
         opened={datesModalOpened}
@@ -432,13 +446,15 @@ export function BookingDetailsPopover({ bookingId, opened, onModalStateChange }:
         bookingId={bookingId}
         checkIn={booking.check_in}
         checkOut={booking.check_out}
-        currentTotalPrice={booking.total_price}
+        currentTotalPrice={booking.total_price ?? '0'}
+        currency={booking.currency}
       />
       <EditTotalPriceModal
         opened={totalPriceModalOpened}
         onClose={() => setTotalPriceModalOpened(false)}
         bookingId={bookingId}
-        currentTotalPrice={booking.total_price}
+        currentTotalPrice={booking.total_price ?? '0'}
+        currency={booking.currency}
       />
       <GuestsModal
         opened={guestsModalOpened}
@@ -458,6 +474,8 @@ export function BookingDetailsPopover({ bookingId, opened, onModalStateChange }:
         opened={cancelModalOpened}
         onClose={() => setCancelModalOpened(false)}
         bookingId={bookingId}
+        bookingNumber={booking.booking_number}
+        currency={booking.currency}
         source={booking.source}
         cancellationRequestedAt={booking.cancellation_requested_at}
       />
@@ -466,6 +484,7 @@ export function BookingDetailsPopover({ bookingId, opened, onModalStateChange }:
         onClose={() => setConfirmModalOpened(false)}
         bookingId={bookingId}
         depositAmount={booking.guarantee_notice?.required ? booking.guarantee_notice.amount : undefined}
+        currency={booking.currency}
       />
     </Stack>
   )

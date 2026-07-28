@@ -1,9 +1,11 @@
 import { createBrowserRouter } from 'react-router'
 import { RequireAuth } from '../features/auth/RequireAuth'
+import { BookingsListPage } from '../pages/bookings/BookingsListPage'
 import { DashboardPage } from '../pages/DashboardPage'
 import { HotelDetailPage } from '../pages/hotels/HotelDetailPage'
 import { HotelsListPage } from '../pages/hotels/HotelsListPage'
 import { LoginPage } from '../pages/LoginPage'
+import { PaymentsListPage } from '../pages/payments/PaymentsListPage'
 import { ProfilePage } from '../pages/ProfilePage'
 import { RatePlanCalendarPage } from '../pages/rate-plans/RatePlanCalendarPage'
 import { RatePlansListPage } from '../pages/rate-plans/RatePlansListPage'
@@ -29,6 +31,8 @@ export const router = createBrowserRouter([
           { path: 'services', element: <ServicesListPage /> },
           { path: 'rate-plans', element: <RatePlansListPage /> },
           { path: 'rate-plans/:ratePlanId/calendar', element: <RatePlanCalendarPage /> },
+          { path: 'bookings', element: <BookingsListPage /> },
+          { path: 'payments', element: <PaymentsListPage /> },
           { path: 'profile', element: <ProfilePage /> },
         ],
       },

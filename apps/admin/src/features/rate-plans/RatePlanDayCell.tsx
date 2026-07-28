@@ -5,6 +5,7 @@ import { IconBan, IconPencil } from '@tabler/icons-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { extractErrorMessage } from '../../shared/api/error'
+import { formatMoney } from '../../shared/utils/currency'
 import { useSetRestrictions } from './api'
 
 export type CalendarDay = NonNullable<V1RatePlansCalendarRetrieve200[string]>[string]
@@ -80,8 +81,8 @@ export function RatePlanDayCell({
     day?.price == null
       ? '—'
       : hasChildPrice
-        ? `${t('ratePlans.calendar.adultPriceShort')}: ${day.price} · ${t('ratePlans.calendar.childPriceShort')}: ${day.child_price}`
-        : String(day.price)
+        ? `${t('ratePlans.calendar.adultPriceShort')}: ${formatMoney(day.price, day.currency)} · ${t('ratePlans.calendar.childPriceShort')}: ${formatMoney(day.child_price, day.currency)}`
+        : formatMoney(day.price, day.currency)
 
   return (
     <div

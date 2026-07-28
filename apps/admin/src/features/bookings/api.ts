@@ -20,7 +20,8 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 // Backend has correct @extend_schema on all Booking custom actions and the
-// serializer fields we need (fixed 2026-07-17) — generated hooks/types are
+// serializer fields we need (fixed 2026-07-17, and again 2026-07-28 for
+// confirm/check_in/check_out/undo_check_in) — generated hooks/types are
 // fully trustworthy, no hand-rolled httpClient calls needed, EXCEPT
 // record_manual_payment and cancellation_preview (still lack @extend_schema
 // as of 2026-07-22, so their generated request/response types are wrong —
@@ -113,10 +114,6 @@ export function useCancelBooking(bookingId: number) {
   }
 }
 
-// check_in/check_out lack @extend_schema (same undocumented-action gap as confirm/
-// cancellation_preview/record_manual_payment) — the generated hooks wrongly require a
-// `data: BookingRequest` body neither endpoint reads. Same call shape as useConfirmBooking
-// above: invoke the generated hook, omit data entirely.
 export function useCheckIn(bookingId: number) {
   const invalidate = useBookingActionInvalidation(bookingId)
   const mutation = useV1BookingsCheckInCreate({ mutation: { onSuccess: invalidate } })

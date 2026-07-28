@@ -1,0 +1,308 @@
+import { ActionIcon, Badge, Box, Button, Card, Drawer, Group, LoadingOverlay, Pagination, Select, Stack, Text, TextInput, Title } from '@mantine/core'
+import { DatePickerInput } from '@mantine/dates'
+import { useDebouncedValue, useDisclosure, useElementSize } from '@mantine/hooks'
+import { BookingStatusEnum, useV1HotelsList, useV1UsersMeRetrieve, type Booking } from '@innos/api'
+import { IconFilter, IconPlus, IconSearch } from '@tabler/icons-react'
+import { keepPreviousData } from '@tanstack/react-query'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useBookingsList } from '../../features/bookings/api'
+import { BookingDetailsTrigger } from '../../features/bookings/BookingDetailsTrigger'
+import { BookingFormModal } from '../../features/bookings/BookingFormModal'
+import { NoOwnerSelectedNotice } from '../../features/superuser/NoOwnerSelectedNotice'
+import { useActAsStore } from '../../features/superuser/store'
+import { extractErrorMessage } from '../../shared/api/error'
+import { getBookingStatusColorName } from '../../shared/utils/bookingStatus'
+import { currencySymbol, formatMoney, formatNumber } from '../../shared/utils/currency'
+import { formatDateRu } from '../../shared/utils/date'
+import { listGridBodyRowStyle, stickyListHeaderStyle } from '../../shared/ui/listGrid'
+import { QueryErrorState } from '../../shared/ui/QueryErrorState'
+
+const gridColumns = '1.3fr 1.5fr 1.2fr 1.1fr 1fr'
+
+// paid_amount (manual) and service_fee_paid_amount are separate backend fields
+// (different money — owner's own vs the platform's service fee), summed here
+// only for this compact "paid/total" figure; the service fee still gets its
+// own dimmed line right below so it isn't hidden.
+function formatPaidTotal(booking: Booking): string {
+  const symbol = currencySymbol(booking.currency)
+  const paid = Number(booking.paid_amount ?? 0) + Number(booking.service_fee_paid_amount ?? 0)
+  const base = `${formatNumber(paid)} / ${formatNumber(booking.total_price)}`
+  return symbol ? `${base} ${symbol}` : base
+}
+
+function guestName(booking: Booking): string {
+  return booking.main_guest?.full_name ?? '—'
+}
+
+export function BookingsListPage() {
+  const { t } = useTranslation()
+
+  const [search, setSearch] = useState('')
+  const [debouncedSearch] = useDebouncedValue(search, 300)
+  const [statusFilter, setStatusFilter] = useState<string | null>(null)
+  const [hotelFilter, setHotelFilter] = useState<string | null>(null)
+  const [checkInRange, setCheckInRange] = useState<[string | null, string | null]>([null, null])
+  const [page, setPage] = useState(1)
+
+  const [formOpened, { open: openForm, close: closeForm }] = useDisclosure(false)
+  const [filtersOpened, { open: openFilters, close: closeFilters }] = useDisclosure(false)
+  const { ref: toolbarRef, height: toolbarHeight } = useElementSize()
+
+  const { data: me } = useV1UsersMeRetrieve()
+  const actAsUserId = useActAsStore((state) => state.actAsUserId)
+  const blockedForSuperuser = Boolean(me?.is_superuser) && !actAsUserId
+
+  const { data: hotelsData } = useV1HotelsList({ page: 1 }, { query: { enabled: !blockedForSuperuser } })
+  const hotelOptions = (hotelsData?.results ?? []).map((h) => ({ value: String(h.id), label: h.name }))
+
+  const {
+    data,
+    isLoading,
+    isFetching,
+    isError,
+    error,
+    refetch,
+  } = useBookingsList(
+    {
+      search: debouncedSearch || undefined,
+      status: statusFilter ?? undefined,
+      hotel_id: hotelFilter ? Number(hotelFilter) : undefined,
+      check_in_after: checkInRange[0] ?? undefined,
+      check_in_before: checkInRange[1] ?? undefined,
+      page,
+    },
+    { query: { placeholderData: keepPreviousData, enabled: !blockedForSuperuser } },
+  )
+
+  const totalPages = data ? Math.ceil(data.count / 20) : 0
+
+  const renderPaymentExtras = (booking: Booking) => (
+    <>
+      {Number(booking.service_fee_paid_amount) > 0 && (
+        <Text size="xs" c="dimmed">
+          {t('bookings.list.serviceFeePaidLabel', {
+            amount: formatMoney(booking.service_fee_paid_amount, booking.currency),
+          })}
+        </Text>
+      )}
+      {booking.status === 'canceled' && booking.owner_settlement_amount_at_cancellation != null && (
+        <Text size="xs" c="dimmed">
+          {t('bookings.list.ownerSettlementLabel', {
+            amount: formatMoney(booking.owner_settlement_amount_at_cancellation, booking.currency),
+          })}
+        </Text>
+      )}
+      {booking.status === 'canceled' && Number(booking.manual_refunded_amount) > 0 && (
+        <Text size="xs" c="dimmed">
+          {t('bookings.list.refundedLabel', {
+            amount: formatMoney(booking.manual_refunded_amount, booking.currency),
+          })}
+        </Text>
+      )}
+    </>
+  )
+
+  const statusOptions = Object.values(BookingStatusEnum).map((value) => ({
+    value,
+    label: t(`bookings.status.${value}`),
+  }))
+
+  const filterFields = (
+    <>
+      <TextInput
+        placeholder={t('bookings.list.searchPlaceholder')}
+        leftSection={<IconSearch size={16} />}
+        value={search}
+        onChange={(event) => {
+          setSearch(event.currentTarget.value)
+          setPage(1)
+        }}
+        maw={280}
+        style={{ flex: 1 }}
+      />
+      <Select
+        placeholder={t('bookings.list.statusFilterPlaceholder')}
+        clearable
+        data={statusOptions}
+        value={statusFilter}
+        onChange={(value) => {
+          setStatusFilter(value)
+          setPage(1)
+        }}
+        maw={220}
+      />
+      <Select
+        placeholder={t('bookings.list.hotelFilterPlaceholder')}
+        clearable
+        data={hotelOptions}
+        value={hotelFilter}
+        onChange={(value) => {
+          setHotelFilter(value)
+          setPage(1)
+        }}
+        maw={220}
+      />
+      <DatePickerInput
+        type="range"
+        placeholder={t('bookings.list.checkInRangePlaceholder')}
+        valueFormat="DD.MM.YYYY"
+        value={checkInRange}
+        onChange={(value) => {
+          setCheckInRange(value as [string | null, string | null])
+          setPage(1)
+        }}
+        clearable
+        maw={260}
+      />
+    </>
+  )
+
+  return (
+    <Stack gap="md">
+      <Box
+        ref={toolbarRef}
+        style={{
+          position: 'sticky',
+          top: 'var(--app-shell-header-height)',
+          zIndex: 10,
+          backgroundColor: 'var(--mantine-color-body)',
+          borderBottom: '1px solid var(--mantine-color-default-border)',
+        }}
+      >
+        <Stack gap="sm" pt="md" pb="sm">
+          <Group justify="space-between">
+            <Title order={2}>{t('nav.bookings')}</Title>
+            <Group gap="xs">
+              <ActionIcon
+                variant="default"
+                size="lg"
+                hiddenFrom="sm"
+                onClick={openFilters}
+                aria-label={t('bookings.list.filtersButton')}
+              >
+                <IconFilter size={16} />
+              </ActionIcon>
+              <Button leftSection={<IconPlus size={16} />} onClick={openForm} disabled={blockedForSuperuser}>
+                {t('bookings.addBookingButton')}
+              </Button>
+            </Group>
+          </Group>
+
+          <Group visibleFrom="sm">{filterFields}</Group>
+        </Stack>
+      </Box>
+
+      <Drawer
+        opened={filtersOpened}
+        onClose={closeFilters}
+        position="right"
+        title={t('bookings.list.filtersButton')}
+        hiddenFrom="sm"
+        size="85%"
+      >
+        <Stack>
+          {filterFields}
+          <Button onClick={closeFilters}>{t('common.apply')}</Button>
+        </Stack>
+      </Drawer>
+
+      <Box pos="relative">
+        {blockedForSuperuser && <NoOwnerSelectedNotice />}
+
+        {!blockedForSuperuser && (
+          <>
+            <LoadingOverlay visible={isFetching} zIndex={100} overlayProps={{ blur: 1 }} />
+
+            {/* Desktop/tablet: grid "table" with a sticky header row */}
+            <Box visibleFrom="sm">
+              <Box
+                style={{ ...stickyListHeaderStyle(toolbarHeight), display: 'grid', gridTemplateColumns: gridColumns }}
+              >
+                <Text fw={600} size="sm">{t('bookings.list.columnGuest')}</Text>
+                <Text fw={600} size="sm">{t('bookings.list.columnUnit')}</Text>
+                <Text fw={600} size="sm">{t('bookings.list.columnDates')}</Text>
+                <Text fw={600} size="sm">{t('bookings.list.columnStatus')}</Text>
+                <Text fw={600} size="sm">{t('bookings.list.columnPayment')}</Text>
+              </Box>
+              {data?.results.map((booking) => (
+                <BookingDetailsTrigger key={booking.id} bookingId={booking.id}>
+                  <Box className="list-grid-row" style={{ ...listGridBodyRowStyle, gridTemplateColumns: gridColumns }}>
+                    <div>
+                      <Text size="sm">{guestName(booking)}</Text>
+                      <Text size="xs" c="dimmed">{booking.booking_number}</Text>
+                    </div>
+                    <div>
+                      <Text size="sm">{booking.unit_data?.name ?? '—'}</Text>
+                      <Text size="xs" c="dimmed">{booking.unit_data?.hotel?.name ?? '—'}</Text>
+                    </div>
+                    <Text size="sm">
+                      {formatDateRu(booking.check_in)} – {formatDateRu(booking.check_out)}
+                    </Text>
+                    <Badge
+                      color={getBookingStatusColorName(booking.status, booking.amount_due)}
+                      variant="light"
+                      style={{ justifySelf: 'start' }}
+                    >
+                      {t(`bookings.status.${booking.status}`)}
+                    </Badge>
+                    <div>
+                      <Text size="sm">
+                        {formatPaidTotal(booking)}
+                      </Text>
+                      {renderPaymentExtras(booking)}
+                    </div>
+                  </Box>
+                </BookingDetailsTrigger>
+              ))}
+            </Box>
+
+            {/* Mobile: card list instead of a cramped/scrolling table */}
+            <Stack gap="xs" hiddenFrom="sm">
+              {data?.results.map((booking) => (
+                <BookingDetailsTrigger key={booking.id} bookingId={booking.id}>
+                  <Card withBorder padding="sm">
+                    <Group justify="space-between" wrap="nowrap" align="flex-start">
+                      <div>
+                        <Text fw={500} size="sm">{guestName(booking)}</Text>
+                        <Text size="xs" c="dimmed">
+                          {booking.unit_data?.name ?? '—'} · {booking.unit_data?.hotel?.name ?? '—'}
+                        </Text>
+                        <Text size="xs" c="dimmed">
+                          {formatDateRu(booking.check_in)} – {formatDateRu(booking.check_out)}
+                        </Text>
+                        <Text size="xs" c="dimmed">
+                          {formatPaidTotal(booking)}
+                        </Text>
+                        {renderPaymentExtras(booking)}
+                      </div>
+                      <Badge color={getBookingStatusColorName(booking.status, booking.amount_due)} variant="light">
+                        {t(`bookings.status.${booking.status}`)}
+                      </Badge>
+                    </Group>
+                  </Card>
+                </BookingDetailsTrigger>
+              ))}
+            </Stack>
+
+            {isError && <QueryErrorState message={extractErrorMessage(error)} onRetry={() => refetch()} />}
+
+            {!isError && !isLoading && data?.results.length === 0 && (
+              <Text c="dimmed" ta="center" mt="md">
+                {t('bookings.list.empty')}
+              </Text>
+            )}
+
+            {totalPages > 1 && (
+              <Group justify="center" mt="md">
+                <Pagination value={page} onChange={setPage} total={totalPages} />
+              </Group>
+            )}
+          </>
+        )}
+      </Box>
+
+      <BookingFormModal opened={formOpened} onClose={closeForm} />
+    </Stack>
+  )
+}
