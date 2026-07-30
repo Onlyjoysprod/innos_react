@@ -37,6 +37,7 @@
     "ratePlans": "Тарифы",
     "bookings": "Брони",
     "payments": "Платежи",
+    "staff": "Персонал",
     "profile": "Профиль",
     "logout": "Выйти",
     "language": "Язык"
@@ -76,6 +77,10 @@
       "periodMonth": "Месяц",
       "bookingsTitle": "Брони",
       "bookingsTotalLabel": "Всего",
+      "upcomingTitle": "Ближайшие заезды и выезды",
+      "upcomingCheckInsLabel": "Заезды",
+      "upcomingCheckOutsLabel": "Выезды",
+      "upcomingEmpty": "Нет броней",
       "revenueTitle": "Выручка",
       "amountDueTotalLabel": "Остаток к оплате",
       "manualBookingsTotalLabel": "Доход от проживания",
@@ -260,7 +265,19 @@
       "photoSaveHint": "Сохраните единицу, чтобы добавить фото",
       "sharedMediaNotice": "Эта единица использует общие фото категории «{{name}}». Чтобы загрузить собственные фото, отключите «Общие фото/видео» в настройках категории.",
       "createdMessage": "Единица создана",
-      "updatedMessage": "Единица обновлена"
+      "updatedMessage": "Единица обновлена",
+      "servicesSectionTitle": "Услуги",
+      "servicesSaveHint": "Сохраните единицу, чтобы настроить услуги",
+      "services": {
+        "sectionHint": "Предлагаются гостю как дополнительные при бронировании",
+        "availableLabel": "Доступна",
+        "unavailableLabel": "Недоступна",
+        "addServiceLabel": "Добавить услугу",
+        "addServicePlaceholder": "Выберите услугу",
+        "addedMessage": "Услуга добавлена",
+        "removedMessage": "Услуга удалена",
+        "availabilityUpdatedMessage": "Доступность услуги обновлена"
+      }
     }
   },
   "media": {
@@ -397,6 +414,7 @@
       "minGuestsLabel": "Минимум гостей",
       "maxGuestsLabel": "Максимум гостей",
       "includedServicesLabel": "Включённые услуги",
+      "includedServicesHint": "Входят в цену тарифа независимо от своей стоимости",
       "sections": {
         "services": "Услуги",
         "other": "Прочее",
@@ -578,6 +596,9 @@
       "datesLabel": "Даты",
       "nightsLabel": "Ночей",
       "createdAtLabel": "Создана",
+      "earlyCheckinLabel": "Ранний заезд",
+      "lateCheckoutLabel": "Поздний выезд",
+      "hoursShort": "{{hours}} ч.",
       "guestsCountLabel": "Гостей",
       "adultsShort": "Взрослых",
       "childrenShort": "Детей",
@@ -598,6 +619,10 @@
       "ratePlanLabel": "Тариф",
       "ratePlanPlaceholder": "Без тарифа (ручная цена)",
       "datesLimitedToPricedHint": "Доступны только даты, на которые установлена цена по этому тарифу",
+      "earlyCheckinLabel": "Ранний заезд",
+      "lateCheckoutLabel": "Поздний выезд",
+      "estimatedFeeHint": "Ориентировочная доплата: {{amount}}",
+      "hoursLabel": "Количество часов",
       "guestModeLabel": "Контакты гостя",
       "guestModeSearch": "Найти существующего",
       "guestModeNew": "Создать нового",
@@ -749,6 +774,46 @@
       "requestRefundConfirmBody": "Возврат сервисного сбора выполняет платформа, а не вы — мы отправим заявку в поддержку на ручную обработку. Повторная отправка ничего не изменит.",
       "requestRefundSuccessMessage": "Заявка на возврат отправлена",
       "requestRefundAlreadySent": "Заявка уже отправлена {{date}}"
+    }
+  },
+  "staff": {
+    "list": {
+      "title": "Персонал",
+      "addButton": "Добавить",
+      "columnName": "Имя",
+      "columnEmail": "Email",
+      "columnPhone": "Телефон",
+      "columnAccess": "Доступ",
+      "accessRestricted": "Ограничен",
+      "accessFull": "Полный доступ",
+      "deleteTitle": "Удалить сотрудника?",
+      "deleteConfirm": "Сотрудник «{{name}}» будет удалён без возможности восстановления.",
+      "deletedMessage": "Сотрудник удалён",
+      "empty": "Сотрудники не найдены"
+    },
+    "form": {
+      "titleCreate": "Новый сотрудник",
+      "titleEdit": "Редактирование сотрудника",
+      "usernameLabel": "Логин",
+      "emailLabel": "Email",
+      "passwordLabel": "Пароль",
+      "firstNameLabel": "Имя",
+      "lastNameLabel": "Фамилия",
+      "phoneLabel": "Телефон",
+      "notificationsLabel": "Уведомления",
+      "notificationCategory": {
+        "booking": "Брони",
+        "payment": "Платежи"
+      },
+      "restrictToAssignedLocationsLabel": "Ограничить доступ",
+      "restrictToAssignedLocationsHint": "Сотрудник увидит только выбранные отели и юниты",
+      "accessibleHotelsLabel": "Доступные отели",
+      "accessibleHotelsPlaceholder": "Выберите отели",
+      "accessibleUnitsLabel": "Доступные юниты",
+      "accessibleUnitsPlaceholder": "Выберите юниты",
+      "accessibleUnitsHint": "Юниты уже выбранных отелей доступны автоматически и не показаны в списке. Здесь можно выдать доступ к отдельным юнитам вне выбранных отелей.",
+      "createdMessage": "Сотрудник создан",
+      "updatedMessage": "Сотрудник обновлён"
     }
   }
 }

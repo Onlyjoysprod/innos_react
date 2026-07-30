@@ -37,6 +37,7 @@
     "ratePlans": "Rate plans",
     "bookings": "Bookings",
     "payments": "Payments",
+    "staff": "Staff",
     "profile": "Profile",
     "logout": "Log out",
     "language": "Language"
@@ -76,6 +77,10 @@
       "periodMonth": "Month",
       "bookingsTitle": "Bookings",
       "bookingsTotalLabel": "Total",
+      "upcomingTitle": "Upcoming check-ins and check-outs",
+      "upcomingCheckInsLabel": "Check-ins",
+      "upcomingCheckOutsLabel": "Check-outs",
+      "upcomingEmpty": "No bookings",
       "revenueTitle": "Revenue",
       "amountDueTotalLabel": "Amount due",
       "manualBookingsTotalLabel": "Stay revenue",
@@ -260,7 +265,19 @@
       "photoSaveHint": "Save the unit to add photos",
       "sharedMediaNotice": "This unit uses the shared photos of category \"{{name}}\". To upload its own photos, turn off \"Shared photos/videos\" in the category settings.",
       "createdMessage": "Unit created",
-      "updatedMessage": "Unit updated"
+      "updatedMessage": "Unit updated",
+      "servicesSectionTitle": "Services",
+      "servicesSaveHint": "Save the unit to configure services",
+      "services": {
+        "sectionHint": "Offered to the guest as add-ons when booking",
+        "availableLabel": "Available",
+        "unavailableLabel": "Unavailable",
+        "addServiceLabel": "Add service",
+        "addServicePlaceholder": "Select a service",
+        "addedMessage": "Service added",
+        "removedMessage": "Service removed",
+        "availabilityUpdatedMessage": "Service availability updated"
+      }
     }
   },
   "media": {
@@ -397,6 +414,7 @@
       "minGuestsLabel": "Minimum guests",
       "maxGuestsLabel": "Maximum guests",
       "includedServicesLabel": "Included services",
+      "includedServicesHint": "Included in the rate plan price regardless of their own cost",
       "sections": {
         "services": "Services",
         "other": "Other",
@@ -578,6 +596,9 @@
       "datesLabel": "Dates",
       "nightsLabel": "Nights",
       "createdAtLabel": "Created",
+      "earlyCheckinLabel": "Early check-in",
+      "lateCheckoutLabel": "Late check-out",
+      "hoursShort": "{{hours}} h",
       "guestsCountLabel": "Guests",
       "adultsShort": "Adults",
       "childrenShort": "Children",
@@ -598,6 +619,10 @@
       "ratePlanLabel": "Rate plan",
       "ratePlanPlaceholder": "No rate plan (manual price)",
       "datesLimitedToPricedHint": "Only dates with a price set under this rate plan are selectable",
+      "earlyCheckinLabel": "Early check-in",
+      "lateCheckoutLabel": "Late check-out",
+      "estimatedFeeHint": "Estimated fee: {{amount}}",
+      "hoursLabel": "Number of hours",
       "guestModeLabel": "Guest contact",
       "guestModeSearch": "Find existing",
       "guestModeNew": "Create new",
@@ -749,6 +774,46 @@
       "requestRefundConfirmBody": "The platform handles service fee refunds, not you — we'll send a request to support for manual processing. Sending it again won't change anything.",
       "requestRefundSuccessMessage": "Refund request sent",
       "requestRefundAlreadySent": "Already requested on {{date}}"
+    }
+  },
+  "staff": {
+    "list": {
+      "title": "Staff",
+      "addButton": "Add",
+      "columnName": "Name",
+      "columnEmail": "Email",
+      "columnPhone": "Phone",
+      "columnAccess": "Access",
+      "accessRestricted": "Restricted",
+      "accessFull": "Full access",
+      "deleteTitle": "Delete staff member?",
+      "deleteConfirm": "Staff member \"{{name}}\" will be deleted permanently.",
+      "deletedMessage": "Staff member deleted",
+      "empty": "No staff found"
+    },
+    "form": {
+      "titleCreate": "New staff member",
+      "titleEdit": "Edit staff member",
+      "usernameLabel": "Username",
+      "emailLabel": "Email",
+      "passwordLabel": "Password",
+      "firstNameLabel": "First name",
+      "lastNameLabel": "Last name",
+      "phoneLabel": "Phone",
+      "notificationsLabel": "Notifications",
+      "notificationCategory": {
+        "booking": "Bookings",
+        "payment": "Payments"
+      },
+      "restrictToAssignedLocationsLabel": "Restrict access",
+      "restrictToAssignedLocationsHint": "The staff member will only see the selected hotels and units",
+      "accessibleHotelsLabel": "Accessible hotels",
+      "accessibleHotelsPlaceholder": "Select hotels",
+      "accessibleUnitsLabel": "Accessible units",
+      "accessibleUnitsPlaceholder": "Select units",
+      "accessibleUnitsHint": "Units in the hotels selected above are already accessible and are not listed here. Use this to grant access to individual units outside those hotels.",
+      "createdMessage": "Staff member created",
+      "updatedMessage": "Staff member updated"
     }
   }
 }

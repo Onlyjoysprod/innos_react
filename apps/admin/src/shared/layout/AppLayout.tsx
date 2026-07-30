@@ -22,6 +22,7 @@ import {
   IconReportMoney,
   IconTag,
   IconUser,
+  IconUsers,
   IconWorld,
 } from '@tabler/icons-react'
 import { ApiError, useV1UsersMeRetrieve } from '@innos/api'
@@ -186,6 +187,13 @@ export function AppLayout() {
           to="/payments"
           label={t('nav.payments')}
           leftSection={<IconCreditCard size={18} />}
+          onClick={close}
+        />
+        <NavLink
+          component={RouterNavLink}
+          to="/staff"
+          label={t('nav.staff')}
+          leftSection={<IconUsers size={18} />}
           onClick={close}
         />
       </AppShell.Navbar>

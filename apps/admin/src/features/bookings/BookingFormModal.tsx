@@ -17,6 +17,7 @@ import {
 import { DatePickerInput } from '@mantine/dates'
 import { notifications } from '@mantine/notifications'
 import {
+  EarlyLateModeEnum,
   GuaranteePrepaymentTypeEnum,
   useV1GuestsCreate,
   useV1GuestsList,
@@ -24,6 +25,7 @@ import {
   useV1RatePlansCalendarRetrieve,
   useV1RatePlansList,
   useV1UnitCategoriesList,
+  useV1UnitsCheckinOptionsRetrieve,
   useV1UnitsList,
   useV1UsersMeRetrieve,
 } from '@innos/api'
@@ -33,7 +35,7 @@ import { useTranslation } from 'react-i18next'
 import { extractErrorMessage } from '../../shared/api/error'
 import { PhoneInput } from '../../shared/ui/PhoneInput'
 import { getMaxChildAge } from '../../shared/utils/childAge'
-import { currencySymbol } from '../../shared/utils/currency'
+import { currencySymbol, formatMoney } from '../../shared/utils/currency'
 import { addDays, toIsoDate } from '../../shared/utils/date'
 import { useCreateBooking } from './api'
 
@@ -75,6 +77,11 @@ export function BookingFormModal({
   const [newEmail, setNewEmail] = useState('')
   const [newPhone, setNewPhone] = useState('')
 
+  const [requestedEarlyCheckin, setRequestedEarlyCheckin] = useState(false)
+  const [earlyCheckinHours, setEarlyCheckinHours] = useState<number | ''>('')
+  const [requestedLateCheckout, setRequestedLateCheckout] = useState(false)
+  const [lateCheckoutHours, setLateCheckoutHours] = useState<number | ''>('')
+
   const [isManual, setIsManual] = useState(false)
   const [adjustmentType, setAdjustmentType] = useState<GuaranteePrepaymentTypeEnum>(
     GuaranteePrepaymentTypeEnum.percent,
@@ -102,6 +109,10 @@ export function BookingFormModal({
     setAdjustmentType(GuaranteePrepaymentTypeEnum.percent)
     setAdjustmentValue('')
     setTotalPrice('')
+    setRequestedEarlyCheckin(false)
+    setEarlyCheckinHours('')
+    setRequestedLateCheckout(false)
+    setLateCheckoutHours('')
   }, [opened, initialUnitId, initialRatePlanId])
 
   const { data: unitsData } = useV1UnitsList({ page: 1, page_size: 200 }, { query: { enabled: opened } })
@@ -176,6 +187,20 @@ export function BookingFormModal({
     setRange([null, null])
   }, [unitId, ratePlanId])
 
+  const [checkIn, checkOut] = range
+  const { data: checkinOptions } = useV1UnitsCheckinOptionsRetrieve(
+    Number(unitId),
+    { rate_plan_id: Number(ratePlanId), check_in: checkIn ?? '', check_out: checkOut ?? '' },
+    { query: { enabled: opened && hasRatePlan && unitId != null && Boolean(checkIn) && Boolean(checkOut) } },
+  )
+
+  useEffect(() => {
+    setRequestedEarlyCheckin(false)
+    setEarlyCheckinHours('')
+    setRequestedLateCheckout(false)
+    setLateCheckoutHours('')
+  }, [unitId, ratePlanId, checkIn, checkOut])
+
   const { data: guestSearchData, isFetching: isGuestSearching } = useV1GuestsList(
     { search: guestSearch, page: 1 },
     { query: { enabled: opened && guestMode === 'search' && guestSearch.trim().length > 0 } },
@@ -187,12 +212,16 @@ export function BookingFormModal({
   const isSubmitting = createGuestMutation.isPending || createBookingMutation.isPending
 
   const hasGuest = guestMode === 'search' ? selectedGuestId != null : Boolean(newFirstName && newLastName && newEmail && newPhone)
+  const earlyCheckinNeedsHours = requestedEarlyCheckin && checkinOptions?.early_checkin.mode === EarlyLateModeEnum.hourly
+  const lateCheckoutNeedsHours = requestedLateCheckout && checkinOptions?.late_checkout.mode === EarlyLateModeEnum.hourly
   const canSubmit =
     unitId != null &&
     Boolean(range[0]) &&
     Boolean(range[1]) &&
     hasGuest &&
-    (!effectiveIsManual || hasRatePlan || totalPrice !== '')
+    (!effectiveIsManual || hasRatePlan || totalPrice !== '') &&
+    (!earlyCheckinNeedsHours || earlyCheckinHours !== '') &&
+    (!lateCheckoutNeedsHours || lateCheckoutHours !== '')
 
   const handleSubmit = async () => {
     if (!canSubmit || !unitId || !range[0] || !range[1]) return
@@ -231,6 +260,10 @@ export function BookingFormModal({
           price_adjustment_value:
             effectiveIsManual && hasRatePlan && adjustmentValue !== '' ? String(adjustmentValue) : undefined,
           total_price: effectiveIsManual && totalPrice !== '' ? String(totalPrice) : undefined,
+          requested_early_checkin: requestedEarlyCheckin || undefined,
+          early_checkin_hours: requestedEarlyCheckin && earlyCheckinHours !== '' ? earlyCheckinHours : undefined,
+          requested_late_checkout: requestedLateCheckout || undefined,
+          late_checkout_hours: requestedLateCheckout && lateCheckoutHours !== '' ? lateCheckoutHours : undefined,
         },
       })
       notifications.show({
@@ -282,6 +315,59 @@ export function BookingFormModal({
           excludeDate={hasRatePlan ? (date) => !pricedDates.has(date) : undefined}
           disabled={!unitId}
         />
+
+        {checkinOptions?.early_checkin.available && (
+          <Stack gap={4}>
+            <Checkbox
+              label={t('bookings.form.earlyCheckinLabel')}
+              checked={requestedEarlyCheckin}
+              onChange={(event) => setRequestedEarlyCheckin(event.currentTarget.checked)}
+              description={
+                checkinOptions.early_checkin.estimated_fee != null
+                  ? t('bookings.form.estimatedFeeHint', {
+                      amount: formatMoney(checkinOptions.early_checkin.estimated_fee, selectedUnit?.currency),
+                    })
+                  : undefined
+              }
+            />
+            {requestedEarlyCheckin && checkinOptions.early_checkin.mode === EarlyLateModeEnum.hourly && (
+              <NumberInput
+                label={t('bookings.form.hoursLabel')}
+                value={earlyCheckinHours}
+                onChange={(value) => setEarlyCheckinHours(value === '' ? '' : Number(value))}
+                min={1}
+                required
+              />
+            )}
+          </Stack>
+        )}
+
+        {checkinOptions?.late_checkout.available && (
+          <Stack gap={4}>
+            <Checkbox
+              label={t('bookings.form.lateCheckoutLabel')}
+              checked={requestedLateCheckout}
+              onChange={(event) => setRequestedLateCheckout(event.currentTarget.checked)}
+              description={
+                checkinOptions.late_checkout.estimated_fee != null
+                  ? t('bookings.form.estimatedFeeHint', {
+                      amount: formatMoney(checkinOptions.late_checkout.estimated_fee, selectedUnit?.currency),
+                    })
+                  : undefined
+              }
+            />
+            {requestedLateCheckout && checkinOptions.late_checkout.mode === EarlyLateModeEnum.hourly && (
+              <NumberInput
+                label={t('bookings.form.hoursLabel')}
+                value={lateCheckoutHours}
+                onChange={(value) => setLateCheckoutHours(value === '' ? '' : Number(value))}
+                min={1}
+                required
+              />
+            )}
+          </Stack>
+        )}
+
         <NumberInput
           label={t('bookings.form.guestsCountLabel')}
           description={selectedUnit ? t('bookings.form.capacityHint', { total: unitTotalCapacity, child: unitChildCapacity }) : undefined}

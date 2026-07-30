@@ -45,13 +45,18 @@ export function HeaderSubscriptionSummary({ blockedForSuperuser }: HeaderSubscri
             </Badge>
           </Group>
           {subscription.expires_at && (
-            <Text size="xs" c="dimmed">
-              {t('dashboard.summary.expiresAt', {
-                date: formatDateRu(toIsoDate(new Date(subscription.expires_at))),
-              })}
-              {subscription.days_remaining != null &&
-                ` · ${t('dashboard.summary.daysRemaining', { count: subscription.days_remaining })}`}
-            </Text>
+            <Stack gap={0}>
+              <Text size="xs" c="dimmed">
+                {t('dashboard.summary.expiresAt', {
+                  date: formatDateRu(toIsoDate(new Date(subscription.expires_at))),
+                })}
+              </Text>
+              {subscription.days_remaining != null && (
+                <Text size="xs" c="dimmed">
+                  {t('dashboard.summary.daysRemaining', { count: subscription.days_remaining })}
+                </Text>
+              )}
+            </Stack>
           )}
           <Badge color={subscription.auto_renew ? 'blue' : 'gray'} variant="light" style={{ alignSelf: 'flex-start' }}>
             {subscription.auto_renew ? t('dashboard.summary.autoRenewOn') : t('dashboard.summary.autoRenewOff')}

@@ -10,6 +10,7 @@ import { ProfilePage } from '../pages/ProfilePage'
 import { RatePlanCalendarPage } from '../pages/rate-plans/RatePlanCalendarPage'
 import { RatePlansListPage } from '../pages/rate-plans/RatePlansListPage'
 import { ServicesListPage } from '../pages/services/ServicesListPage'
+import { StaffListPage } from '../pages/staff/StaffListPage'
 import { UnitsListPage } from '../pages/units/UnitsListPage'
 import { AppLayout } from '../shared/layout/AppLayout'
 
@@ -33,6 +34,7 @@ export const router = createBrowserRouter([
           { path: 'rate-plans/:ratePlanId/calendar', element: <RatePlanCalendarPage /> },
           { path: 'bookings', element: <BookingsListPage /> },
           { path: 'payments', element: <PaymentsListPage /> },
+          { path: 'staff', element: <StaffListPage /> },
           { path: 'profile', element: <ProfilePage /> },
         ],
       },

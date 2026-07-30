@@ -244,6 +244,26 @@ export function BookingDetailsPopover({ bookingId, opened, onModalStateChange }:
         <Text size="sm">{t('bookings.details.nightsLabel')}</Text>
         <Text size="sm">{nights}</Text>
       </Group>
+      {booking.requested_early_checkin && (
+        <Group justify="space-between" wrap="nowrap" gap={4}>
+          <Text size="sm">{t('bookings.details.earlyCheckinLabel')}</Text>
+          <Badge size="sm" variant="light" color="grape">
+            {formatMoney(booking.early_checkin_fee, booking.currency)}
+            {booking.early_checkin_hours != null &&
+              ` · ${t('bookings.details.hoursShort', { hours: booking.early_checkin_hours })}`}
+          </Badge>
+        </Group>
+      )}
+      {booking.requested_late_checkout && (
+        <Group justify="space-between" wrap="nowrap" gap={4}>
+          <Text size="sm">{t('bookings.details.lateCheckoutLabel')}</Text>
+          <Badge size="sm" variant="light" color="grape">
+            {formatMoney(booking.late_checkout_fee, booking.currency)}
+            {booking.late_checkout_hours != null &&
+              ` · ${t('bookings.details.hoursShort', { hours: booking.late_checkout_hours })}`}
+          </Badge>
+        </Group>
+      )}
       <Group justify="space-between">
         <Text size="sm">{t('bookings.details.createdAtLabel')}</Text>
         <Text size="sm">{formatDateTimeRu(booking.created_at)}</Text>

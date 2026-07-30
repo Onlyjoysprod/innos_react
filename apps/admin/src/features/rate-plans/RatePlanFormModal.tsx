@@ -523,6 +523,7 @@ export function RatePlanFormModal({ opened, onClose, ratePlan, onSuccess }: Rate
             render={({ field }) => (
               <MultiSelect
                 label={t('ratePlans.form.includedServicesLabel')}
+                description={t('ratePlans.form.includedServicesHint')}
                 data={serviceOptions}
                 value={field.value.map(String)}
                 onChange={(values) => field.onChange(values.map(Number))}

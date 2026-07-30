@@ -1,14 +1,50 @@
 import { Alert, Badge, Card, Group, List, LoadingOverlay, RingProgress, SegmentedControl, SimpleGrid, Stack, Text, Title } from '@mantine/core'
 import { MonthPickerInput } from '@mantine/dates'
-import { useV1DashboardStatsRetrieve, type BookingCounts } from '@innos/api'
+import { useV1DashboardStatsRetrieve, useV1DashboardUpcomingRetrieve, type Booking, type BookingCounts } from '@innos/api'
 import { IconAlertTriangle } from '@tabler/icons-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { BookingDetailsTrigger } from '../bookings/BookingDetailsTrigger'
 import { extractErrorMessage } from '../../shared/api/error'
 import { QueryErrorState } from '../../shared/ui/QueryErrorState'
 import { formatDateRu, formatMonthYear, toIsoDate } from '../../shared/utils/date'
 import { formatMoney } from '../../shared/utils/currency'
 import { getBookingStatusColorName } from '../../shared/utils/bookingStatus'
+
+function upcomingGuestName(booking: Booking): string {
+  return booking.main_guest?.full_name ?? '—'
+}
+
+interface UpcomingBookingRowProps {
+  booking: Booking
+  date: string
+}
+
+function UpcomingBookingRow({ booking, date }: UpcomingBookingRowProps) {
+  const { t } = useTranslation()
+  return (
+    <BookingDetailsTrigger bookingId={booking.id}>
+      <Group
+        justify="space-between"
+        wrap="nowrap"
+        py={4}
+        px={6}
+        className="list-grid-row"
+        style={{ borderRadius: 'var(--mantine-radius-sm)' }}
+      >
+        <div>
+          <Text size="sm">{upcomingGuestName(booking)}</Text>
+          <Text size="xs" c="dimmed">
+            {booking.unit_data?.name ?? '—'} · {formatDateRu(date)}
+          </Text>
+        </div>
+        <Badge color={getBookingStatusColorName(booking.status, booking.amount_due)} variant="light">
+          {t(`bookings.status.${booking.status}`)}
+        </Badge>
+      </Group>
+    </BookingDetailsTrigger>
+  )
+}
 
 interface DashboardSummaryProps {
   blockedForSuperuser: boolean
@@ -61,6 +97,8 @@ export function DashboardSummary({ blockedForSuperuser }: DashboardSummaryProps)
     period === 'month' ? { month: toYearMonth(selectedMonth) } : undefined,
     { query: { enabled: !blockedForSuperuser } },
   )
+
+  const { data: upcoming } = useV1DashboardUpcomingRetrieve({ query: { enabled: !blockedForSuperuser } })
 
   if (isError) {
     return <QueryErrorState message={extractErrorMessage(error)} onRetry={() => refetch()} />
@@ -125,6 +163,48 @@ export function DashboardSummary({ blockedForSuperuser }: DashboardSummaryProps)
             </div>
           </Group>
         </Card>
+      )}
+
+      {upcoming && (upcoming.check_ins.length > 0 || upcoming.check_outs.length > 0) && (
+        <div>
+          <Title order={5} mb="xs">
+            {t('dashboard.summary.upcomingTitle')}
+          </Title>
+          <SimpleGrid cols={{ base: 1, sm: 2 }}>
+            <Card withBorder padding="sm">
+              <Text size="xs" c="dimmed" mb={4}>
+                {t('dashboard.summary.upcomingCheckInsLabel')}
+              </Text>
+              {upcoming.check_ins.length === 0 ? (
+                <Text size="xs" c="dimmed">
+                  {t('dashboard.summary.upcomingEmpty')}
+                </Text>
+              ) : (
+                <Stack gap={0}>
+                  {upcoming.check_ins.map((booking) => (
+                    <UpcomingBookingRow key={booking.id} booking={booking} date={booking.check_in} />
+                  ))}
+                </Stack>
+              )}
+            </Card>
+            <Card withBorder padding="sm">
+              <Text size="xs" c="dimmed" mb={4}>
+                {t('dashboard.summary.upcomingCheckOutsLabel')}
+              </Text>
+              {upcoming.check_outs.length === 0 ? (
+                <Text size="xs" c="dimmed">
+                  {t('dashboard.summary.upcomingEmpty')}
+                </Text>
+              ) : (
+                <Stack gap={0}>
+                  {upcoming.check_outs.map((booking) => (
+                    <UpcomingBookingRow key={booking.id} booking={booking} date={booking.check_out} />
+                  ))}
+                </Stack>
+              )}
+            </Card>
+          </SimpleGrid>
+        </div>
       )}
 
       <Group gap="sm">

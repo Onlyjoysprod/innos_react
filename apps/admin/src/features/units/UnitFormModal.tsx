@@ -23,6 +23,7 @@ import {
   useV1UnitCategoriesList,
   useV1UnitsCreate,
   useV1UnitsUpdate,
+  useV1UsersMeRetrieve,
   type Unit,
 } from '@innos/api'
 import { IconChevronDown, IconChevronUp } from '@tabler/icons-react'
@@ -33,6 +34,7 @@ import { z } from 'zod'
 import { useMediaList } from '../uploads/api'
 import { LogoUploader } from '../uploads/LogoUploader'
 import { MediaManager } from '../uploads/MediaManager'
+import { UnitServicesSection } from './UnitServicesSection'
 import { FieldLabel } from '../../shared/ui/FieldLabel'
 import { PhoneInput } from '../../shared/ui/PhoneInput'
 import { extractErrorMessage } from '../../shared/api/error'
@@ -242,6 +244,7 @@ export function UnitFormModal({
   const usesSharedMedia = type === 'hotel' && Boolean(selectedCategory?.use_shared_media)
   const { data: unitMedia } = useMediaList('unit', unit?.id ?? 0)
   const unitLogo = unitMedia?.find((item) => item.is_logo)
+  const { data: me } = useV1UsersMeRetrieve()
 
   return (
     <Modal
@@ -631,6 +634,15 @@ export function UnitFormModal({
                 />
               </div>
             </Stack>
+          )}
+
+          <Divider label={t('units.form.servicesSectionTitle')} labelPosition="left" />
+          {!isEdit ? (
+            <Text size="sm" c="dimmed">
+              {t('units.form.servicesSaveHint')}
+            </Text>
+          ) : (
+            <UnitServicesSection unitId={unit!.id} currency={me?.currency} />
           )}
 
           <Group justify="flex-end" mt="sm">
