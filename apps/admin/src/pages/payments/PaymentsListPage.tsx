@@ -20,6 +20,7 @@ import { useDebouncedValue, useDisclosure, useElementSize } from '@mantine/hooks
 import { modals } from '@mantine/modals'
 import { notifications } from '@mantine/notifications'
 import {
+  BookingStatusEnum,
   PaymentStatusEnum,
   PaymentTypeEnum,
   useV1PaymentsList,
@@ -208,6 +209,7 @@ export function PaymentsListPage() {
       )}
       {payment.payment_type === PaymentTypeEnum.service_fee &&
         payment.status === PaymentStatusEnum.paid &&
+        payment.booking_status === BookingStatusEnum.canceled &&
         (payment.refund_requested_at ? (
           <Tooltip label={t('payments.list.requestRefundAlreadySent', { date: formatDateTimeRu(payment.refund_requested_at) })}>
             <ActionIcon variant="subtle" color="gray" disabled>

@@ -244,6 +244,10 @@ export function BookingDetailsPopover({ bookingId, opened, onModalStateChange }:
         <Text size="sm">{t('bookings.details.nightsLabel')}</Text>
         <Text size="sm">{nights}</Text>
       </Group>
+      <Group justify="space-between">
+        <Text size="sm">{t('bookings.details.createdAtLabel')}</Text>
+        <Text size="sm">{formatDateTimeRu(booking.created_at)}</Text>
+      </Group>
       {(booking.status === 'confirmed' || booking.status === 'completed') && (
         <Group justify="space-between" wrap="nowrap" gap={4}>
           <Text size="sm">{t('bookings.details.checkinStatusLabel')}</Text>

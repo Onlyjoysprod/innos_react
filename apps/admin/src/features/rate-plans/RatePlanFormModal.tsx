@@ -47,6 +47,7 @@ import { Controller, useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { extractErrorMessage } from '../../shared/api/error'
+import { currencySymbol } from '../../shared/utils/currency'
 import { useAttachCategory, useAttachHotel, useAttachUnit, useDetachUnit } from './api'
 
 // Fallback while the id__in-backed name lookup is still loading (or if a
@@ -601,6 +602,7 @@ export function RatePlanFormModal({ opened, onClose, ratePlan, onSuccess }: Rate
                           value={field.value ?? ''}
                           onChange={(value) => field.onChange(value === '' ? null : Number(value))}
                           decimalScale={2}
+                          suffix={ratePlan?.currency ? ` ${currencySymbol(ratePlan.currency)}` : undefined}
                         />
                       )}
                     />
@@ -662,6 +664,7 @@ export function RatePlanFormModal({ opened, onClose, ratePlan, onSuccess }: Rate
                           value={field.value ?? ''}
                           onChange={(value) => field.onChange(value === '' ? null : Number(value))}
                           decimalScale={2}
+                          suffix={ratePlan?.currency ? ` ${currencySymbol(ratePlan.currency)}` : undefined}
                         />
                       )}
                     />
@@ -743,6 +746,7 @@ export function RatePlanFormModal({ opened, onClose, ratePlan, onSuccess }: Rate
                         onChange={(value) => field.onChange(value === '' ? null : Number(value))}
                         min={0}
                         decimalScale={2}
+                        suffix={ratePlan?.currency ? ` ${currencySymbol(ratePlan.currency)}` : undefined}
                       />
                     )}
                   />

@@ -378,10 +378,13 @@ function AccountDefaultsForm() {
   const onSubmit = async (values: AccountDefaultsFormValues) => {
     try {
       await updateMutation.mutateAsync({
+        // currency is display-only here (disabled field, set once at
+        // registration) — UserProfileUpdateRequest no longer accepts it.
         data: {
-          ...values,
-          currency: values.currency as (typeof CurrencyEnum)[keyof typeof CurrencyEnum],
+          timezone: values.timezone,
           language: values.language as (typeof LanguageEnum)[keyof typeof LanguageEnum],
+          check_in_time: values.check_in_time,
+          check_out_time: values.check_out_time,
         },
       })
       notifications.show({ color: 'green', message: t('profile.defaultsUpdatedMessage') })
@@ -424,6 +427,7 @@ function AccountDefaultsForm() {
                     data={currencyOptions}
                     value={field.value}
                     onChange={(value) => field.onChange(value ?? '')}
+                    disabled
                   />
                 )}
               />

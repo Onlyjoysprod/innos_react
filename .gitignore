@@ -25,3 +25,6 @@ Thumbs.db
 
 # generated api client
 packages/api/generated/
+
+# claude code local settings
+.claude/

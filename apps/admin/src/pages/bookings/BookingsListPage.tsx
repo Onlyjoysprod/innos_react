@@ -14,11 +14,11 @@ import { useActAsStore } from '../../features/superuser/store'
 import { extractErrorMessage } from '../../shared/api/error'
 import { getBookingStatusColorName } from '../../shared/utils/bookingStatus'
 import { currencySymbol, formatMoney, formatNumber } from '../../shared/utils/currency'
-import { formatDateRu } from '../../shared/utils/date'
+import { formatDateRu, formatDateTimeRu } from '../../shared/utils/date'
 import { listGridBodyRowStyle, stickyListHeaderStyle } from '../../shared/ui/listGrid'
 import { QueryErrorState } from '../../shared/ui/QueryErrorState'
 
-const gridColumns = '1.3fr 1.5fr 1.2fr 1.1fr 1fr'
+const gridColumns = '1.2fr 1.3fr 1.1fr 1fr 1fr 1fr'
 
 // paid_amount (manual) and service_fee_paid_amount are separate backend fields
 // (different money — owner's own vs the platform's service fee), summed here
@@ -43,6 +43,7 @@ export function BookingsListPage() {
   const [statusFilter, setStatusFilter] = useState<string | null>(null)
   const [hotelFilter, setHotelFilter] = useState<string | null>(null)
   const [checkInRange, setCheckInRange] = useState<[string | null, string | null]>([null, null])
+  const [createdAtRange, setCreatedAtRange] = useState<[string | null, string | null]>([null, null])
   const [page, setPage] = useState(1)
 
   const [formOpened, { open: openForm, close: closeForm }] = useDisclosure(false)
@@ -70,6 +71,8 @@ export function BookingsListPage() {
       hotel_id: hotelFilter ? Number(hotelFilter) : undefined,
       check_in_after: checkInRange[0] ?? undefined,
       check_in_before: checkInRange[1] ?? undefined,
+      created_at_after: createdAtRange[0] ?? undefined,
+      created_at_before: createdAtRange[1] ?? undefined,
       page,
     },
     { query: { placeholderData: keepPreviousData, enabled: !blockedForSuperuser } },
@@ -155,6 +158,18 @@ export function BookingsListPage() {
         clearable
         maw={260}
       />
+      <DatePickerInput
+        type="range"
+        placeholder={t('bookings.list.createdAtRangePlaceholder')}
+        valueFormat="DD.MM.YYYY"
+        value={createdAtRange}
+        onChange={(value) => {
+          setCreatedAtRange(value as [string | null, string | null])
+          setPage(1)
+        }}
+        clearable
+        maw={260}
+      />
     </>
   )
 
@@ -221,7 +236,8 @@ export function BookingsListPage() {
               >
                 <Text fw={600} size="sm">{t('bookings.list.columnGuest')}</Text>
                 <Text fw={600} size="sm">{t('bookings.list.columnUnit')}</Text>
-                <Text fw={600} size="sm">{t('bookings.list.columnDates')}</Text>
+                <Text fw={600} size="sm">{t('bookings.list.columnCheckInOut')}</Text>
+                <Text fw={600} size="sm">{t('bookings.list.columnCreatedAt')}</Text>
                 <Text fw={600} size="sm">{t('bookings.list.columnStatus')}</Text>
                 <Text fw={600} size="sm">{t('bookings.list.columnPayment')}</Text>
               </Box>
@@ -239,6 +255,7 @@ export function BookingsListPage() {
                     <Text size="sm">
                       {formatDateRu(booking.check_in)} – {formatDateRu(booking.check_out)}
                     </Text>
+                    <Text size="sm">{formatDateTimeRu(booking.created_at)}</Text>
                     <Badge
                       color={getBookingStatusColorName(booking.status, booking.amount_due)}
                       variant="light"
@@ -270,6 +287,9 @@ export function BookingsListPage() {
                         </Text>
                         <Text size="xs" c="dimmed">
                           {formatDateRu(booking.check_in)} – {formatDateRu(booking.check_out)}
+                        </Text>
+                        <Text size="xs" c="dimmed">
+                          {t('bookings.list.createdAtLabel', { date: formatDateTimeRu(booking.created_at) })}
                         </Text>
                         <Text size="xs" c="dimmed">
                           {formatPaidTotal(booking)}

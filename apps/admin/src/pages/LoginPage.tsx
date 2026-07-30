@@ -6,6 +6,7 @@ import {
   Paper,
   PasswordInput,
   Stack,
+  Text,
   TextInput,
   Title,
 } from '@mantine/core'
@@ -58,7 +59,7 @@ export function LoginPage() {
     <Center h="100vh" bg="gray.0">
       <Paper withBorder shadow="sm" p="xl" radius="md" w={360}>
         <Title order={3} ta="center">
-          {t('auth.loginTitle')}
+          {t('auth.loginTitlePrefix')}inn<Text component="span" fw={700} c="accent.6" inherit>OS</Text>
         </Title>
 
         <form onSubmit={handleSubmit(onSubmit)} noValidate>

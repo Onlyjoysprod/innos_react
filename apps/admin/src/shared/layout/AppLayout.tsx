@@ -31,6 +31,7 @@ import { NavLink as RouterNavLink, Outlet, useNavigate } from 'react-router'
 import { setLanguage } from '../../app/i18n'
 import { logoutRequest } from '../../features/auth/api'
 import { useAuthStore } from '../../features/auth/store'
+import { HeaderSubscriptionSummary } from '../../features/dashboard/HeaderSubscriptionSummary'
 import { OwnerSwitcher } from '../../features/superuser/OwnerSwitcher'
 import { useActAsStore } from '../../features/superuser/store'
 
@@ -40,6 +41,8 @@ export function AppLayout() {
   const clear = useAuthStore((state) => state.clear)
   const { data: user, isError: isUserError, error: userError } = useV1UsersMeRetrieve()
   const { t, i18n } = useTranslation()
+  const actAsUserId = useActAsStore((state) => state.actAsUserId)
+  const blockedForSuperuser = Boolean(user?.is_superuser) && !actAsUserId
 
   useEffect(() => {
     // A broken/expired session should never render an empty shell — if the
@@ -81,6 +84,8 @@ export function AppLayout() {
 
           <Group gap="sm" wrap="nowrap">
             {user?.is_superuser && <OwnerSwitcher />}
+
+            <HeaderSubscriptionSummary blockedForSuperuser={blockedForSuperuser} />
 
             <Menu position="bottom-end" shadow="md" width={160}>
               <Menu.Target>
