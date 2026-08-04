@@ -10,6 +10,7 @@ import { bookingQueryKey, useBooking, useCheckIn, useCheckOut, useUndoCheckIn } 
 import { BookingServicesModal } from './BookingServicesModal'
 import { CancelBookingModal } from './CancelBookingModal'
 import { ConfirmBookingModal } from './ConfirmBookingModal'
+import { EditCheckinOptionsModal } from './EditCheckinOptionsModal'
 import { EditDatesModal } from './EditDatesModal'
 import { EditTotalPriceModal } from './EditTotalPriceModal'
 import { GuestsModal } from './GuestsModal'
@@ -48,6 +49,7 @@ export function BookingDetailsPopover({ bookingId, opened, onModalStateChange }:
   const [cancelModalOpened, setCancelModalOpened] = useState(false)
   const [confirmModalOpened, setConfirmModalOpened] = useState(false)
   const [totalPriceModalOpened, setTotalPriceModalOpened] = useState(false)
+  const [checkinOptionsModalOpened, setCheckinOptionsModalOpened] = useState(false)
   const refetchBooking = () => queryClient.invalidateQueries({ queryKey: bookingQueryKey(bookingId) })
   const checkInMutation = useCheckIn(bookingId)
   const checkOutMutation = useCheckOut(bookingId)
@@ -61,7 +63,8 @@ export function BookingDetailsPopover({ bookingId, opened, onModalStateChange }:
         servicesModalOpened ||
         cancelModalOpened ||
         confirmModalOpened ||
-        totalPriceModalOpened,
+        totalPriceModalOpened ||
+        checkinOptionsModalOpened,
     )
   }, [
     paymentModalOpened,
@@ -71,6 +74,7 @@ export function BookingDetailsPopover({ bookingId, opened, onModalStateChange }:
     cancelModalOpened,
     confirmModalOpened,
     totalPriceModalOpened,
+    checkinOptionsModalOpened,
     onModalStateChange,
   ])
 
@@ -107,6 +111,12 @@ export function BookingDetailsPopover({ bookingId, opened, onModalStateChange }:
   // are hidden here rather than shown and left to 400. Cancel is exempt —
   // it has its own channel-specific behavior, see CancelBookingModal.
   const canEdit = booking.source !== 'channel' && booking.status !== 'awaiting_payment'
+  // Same as the dates pencil's gate, plus a rate plan — early/late checkin
+  // fees are computed from it (bookings/serializers.py rejects the request
+  // outright without one), so there's nothing to toggle for a plain manual
+  // booking.
+  const canEditCheckinOptions =
+    canEdit && booking.status !== 'completed' && booking.status !== 'canceled' && booking.rate_plan != null
   const canConfirm = CONFIRMABLE_STATUSES.has(booking.status ?? '') && booking.source !== 'channel'
   const canCancel = CANCELABLE_STATUSES.has(booking.status ?? '')
   // Available for ANY confirmed booking with a balance left, not just manual
@@ -247,21 +257,60 @@ export function BookingDetailsPopover({ bookingId, opened, onModalStateChange }:
       {booking.requested_early_checkin && (
         <Group justify="space-between" wrap="nowrap" gap={4}>
           <Text size="sm">{t('bookings.details.earlyCheckinLabel')}</Text>
-          <Badge size="sm" variant="light" color="grape">
-            {formatMoney(booking.early_checkin_fee, booking.currency)}
-            {booking.early_checkin_hours != null &&
-              ` · ${t('bookings.details.hoursShort', { hours: booking.early_checkin_hours })}`}
-          </Badge>
+          <Group gap={4} wrap="nowrap">
+            <Badge size="sm" variant="light" color="grape">
+              {formatMoney(booking.early_checkin_fee, booking.currency)}
+              {booking.early_checkin_hours != null &&
+                ` · ${t('bookings.details.hoursShort', { hours: booking.early_checkin_hours })}`}
+            </Badge>
+            {canEditCheckinOptions && (
+              <ActionIcon
+                size="xs"
+                variant="subtle"
+                onClick={() => setCheckinOptionsModalOpened(true)}
+                aria-label={t('bookings.editCheckinOptionsTitle')}
+              >
+                <IconPencil size={12} />
+              </ActionIcon>
+            )}
+          </Group>
         </Group>
       )}
       {booking.requested_late_checkout && (
         <Group justify="space-between" wrap="nowrap" gap={4}>
           <Text size="sm">{t('bookings.details.lateCheckoutLabel')}</Text>
-          <Badge size="sm" variant="light" color="grape">
-            {formatMoney(booking.late_checkout_fee, booking.currency)}
-            {booking.late_checkout_hours != null &&
-              ` · ${t('bookings.details.hoursShort', { hours: booking.late_checkout_hours })}`}
-          </Badge>
+          <Group gap={4} wrap="nowrap">
+            <Badge size="sm" variant="light" color="grape">
+              {formatMoney(booking.late_checkout_fee, booking.currency)}
+              {booking.late_checkout_hours != null &&
+                ` · ${t('bookings.details.hoursShort', { hours: booking.late_checkout_hours })}`}
+            </Badge>
+            {canEditCheckinOptions && !booking.requested_early_checkin && (
+              <ActionIcon
+                size="xs"
+                variant="subtle"
+                onClick={() => setCheckinOptionsModalOpened(true)}
+                aria-label={t('bookings.editCheckinOptionsTitle')}
+              >
+                <IconPencil size={12} />
+              </ActionIcon>
+            )}
+          </Group>
+        </Group>
+      )}
+      {canEditCheckinOptions && !booking.requested_early_checkin && !booking.requested_late_checkout && (
+        <Group justify="space-between" wrap="nowrap" gap={4}>
+          <Text size="sm" c="dimmed">
+            {t('bookings.details.noEarlyLateCheckin')}
+          </Text>
+          <ActionIcon
+            size="xs"
+            variant="subtle"
+            onClick={() => setCheckinOptionsModalOpened(true)}
+            aria-label={t('bookings.editCheckinOptionsTitle')}
+          >
+            <IconPencil size={12} />
+          </ActionIcon>
         </Group>
       )}
       <Group justify="space-between">
@@ -468,6 +517,7 @@ export function BookingDetailsPopover({ bookingId, opened, onModalStateChange }:
         opened={datesModalOpened}
         onClose={() => setDatesModalOpened(false)}
         bookingId={bookingId}
+        unitId={booking.unit}
         checkIn={booking.check_in}
         checkOut={booking.check_out}
         currentTotalPrice={booking.total_price ?? '0'}
@@ -479,6 +529,20 @@ export function BookingDetailsPopover({ bookingId, opened, onModalStateChange }:
         bookingId={bookingId}
         currentTotalPrice={booking.total_price ?? '0'}
         currency={booking.currency}
+      />
+      <EditCheckinOptionsModal
+        opened={checkinOptionsModalOpened}
+        onClose={() => setCheckinOptionsModalOpened(false)}
+        bookingId={bookingId}
+        unitId={booking.unit}
+        ratePlanId={booking.rate_plan ?? 0}
+        checkIn={booking.check_in}
+        checkOut={booking.check_out}
+        currency={booking.currency}
+        requestedEarlyCheckin={Boolean(booking.requested_early_checkin)}
+        earlyCheckinHours={booking.early_checkin_hours ?? null}
+        requestedLateCheckout={Boolean(booking.requested_late_checkout)}
+        lateCheckoutHours={booking.late_checkout_hours ?? null}
       />
       <GuestsModal
         opened={guestsModalOpened}

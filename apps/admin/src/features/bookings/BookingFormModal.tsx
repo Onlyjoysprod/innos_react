@@ -19,6 +19,7 @@ import { notifications } from '@mantine/notifications'
 import {
   EarlyLateModeEnum,
   GuaranteePrepaymentTypeEnum,
+  useV1BookingsOccupancyRetrieve,
   useV1GuestsCreate,
   useV1GuestsList,
   useV1HotelsList,
@@ -169,6 +170,11 @@ export function BookingFormModal({
   // rate plan has no per-day prices to check against, so no restriction.
   const todayIso = useMemo(() => toIsoDate(new Date()), [])
   const horizonEndIso = useMemo(() => addDays(todayIso, BOOKING_HORIZON_DAYS), [todayIso])
+  // Owners can backdate a manual booking (no rate plan) to log a walk-in or
+  // historical stay, so the occupancy check has to look behind "today" too —
+  // otherwise past dates default to "free" simply for lack of fetched data,
+  // not because the unit was actually free.
+  const horizonStartIso = useMemo(() => addDays(todayIso, -BOOKING_HORIZON_DAYS), [todayIso])
   const { data: priceCalendar } = useV1RatePlansCalendarRetrieve(
     Number(ratePlanId),
     { unit_ids: unitId ?? '', start_date: todayIso, end_date: horizonEndIso },
@@ -183,11 +189,61 @@ export function BookingFormModal({
     return dates
   }, [priceCalendar, unitId])
 
+  // Rate-plan pricing only says a date is sellable, not that the unit is
+  // actually free — the picker also needs occupancy so staff can't pick a
+  // range that overlaps an existing booking (previously only caught at
+  // submit time by the backend).
+  const { data: occupancy } = useV1BookingsOccupancyRetrieve(
+    { unit_ids: unitId ?? '', start_date: horizonStartIso, end_date: horizonEndIso },
+    { query: { enabled: opened && unitId != null } },
+  )
+  const occupiedDates = useMemo(() => {
+    const dates = new Set<string>()
+    const unitOccupancy = unitId != null ? occupancy?.[unitId] : undefined
+    for (const [date, info] of Object.entries(unitOccupancy ?? {})) {
+      if (info != null) dates.add(date)
+    }
+    return dates
+  }, [occupancy, unitId])
+  // get_occupancy_by_unit deliberately does NOT add an extra day for
+  // requested_early_checkin (unlike late_checkout, which adds check_out) —
+  // the conflict falls on the neighbor's own check_in day, which is always
+  // occupied anyway as its first night. That's enough to block it as a
+  // normal START, but the END/checkout role only checks nights strictly
+  // *before* the date (checkout doesn't consume a night) — so it never looks
+  // at the end date itself, and would otherwise miss this exact conflict:
+  // is_available_for_dates rejects a new checkout landing on a neighbor's
+  // check_in when that neighbor has an approved early check-in.
+  const earlyCheckinArrivalDates = useMemo(() => {
+    const dates = new Set<string>()
+    const unitOccupancy = unitId != null ? occupancy?.[unitId] : undefined
+    for (const [date, info] of Object.entries(unitOccupancy ?? {})) {
+      if (info != null && info.check_in === date && info.requested_early_checkin) dates.add(date)
+    }
+    return dates
+  }, [occupancy, unitId])
+
   useEffect(() => {
     setRange([null, null])
   }, [unitId, ratePlanId])
 
   const [checkIn, checkOut] = range
+  // A date is "blocked" (occupied, or unpriced when a rate plan is
+  // selected) — but checkout doesn't consume a night, so a blocked date can
+  // still be picked as the END of a range as long as no night strictly
+  // between the chosen check-in and it is itself blocked, and the end date
+  // itself isn't a neighbor's early-checkin arrival day.
+  const isDateBlocked = (date: string) => occupiedDates.has(date) || (hasRatePlan && !pricedDates.has(date))
+  const isSelectingEnd = checkIn != null && checkOut == null
+  const excludeDate = (date: string) => {
+    if (!isSelectingEnd) return isDateBlocked(date)
+    if (date <= checkIn) return true
+    if (earlyCheckinArrivalDates.has(date)) return true
+    for (let d = checkIn; d < date; d = addDays(d, 1)) {
+      if (isDateBlocked(d)) return true
+    }
+    return false
+  }
   const { data: checkinOptions } = useV1UnitsCheckinOptionsRetrieve(
     Number(unitId),
     { rate_plan_id: Number(ratePlanId), check_in: checkIn ?? '', check_out: checkOut ?? '' },
@@ -312,7 +368,7 @@ export function BookingFormModal({
           description={hasRatePlan ? t('bookings.form.datesLimitedToPricedHint') : undefined}
           value={range}
           onChange={setRange}
-          excludeDate={hasRatePlan ? (date) => !pricedDates.has(date) : undefined}
+          excludeDate={excludeDate}
           disabled={!unitId}
         />
 

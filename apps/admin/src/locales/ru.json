@@ -36,6 +36,7 @@
     "services": "Услуги",
     "ratePlans": "Тарифы",
     "bookings": "Брони",
+    "guests": "Гости",
     "payments": "Платежи",
     "staff": "Персонал",
     "profile": "Профиль",
@@ -57,7 +58,9 @@
       "chessboard": "Шахматка"
     },
     "chessboard": {
-      "free": "Свободно"
+      "free": "Свободно",
+      "unsellableTooltip": "Нет цены ни по одному тарифу на эту дату — забронировать через виджет нельзя",
+      "unsellableLegend": "Нет цены ни по одному тарифу"
     },
     "summary": {
       "subscriptionTitle": "Подписка",
@@ -216,7 +219,12 @@
       "capacityFormat": "{{adults}} взр. + {{children}} дет.",
       "deleteTitle": "Удалить единицу",
       "deleteConfirm": "Удалить «{{name}}»? Это действие необратимо.",
-      "deletedMessage": "Единица удалена"
+      "deletedMessage": "Единица удалена",
+      "duplicateTitle": "Дублировать юнит",
+      "duplicateNameLabel": "Название нового юнита",
+      "duplicateCopySuffix": "копия",
+      "duplicateButton": "Дублировать",
+      "duplicatedMessage": "Юнит продублирован"
     },
     "form": {
       "titleCreate": "Новая бронируемая единица",
@@ -435,11 +443,19 @@
       "modeHourly": "Почасовая доплата (стоимость суток / 24)",
       "percentLabel": "Процент",
       "fixedAmountLabel": "Сумма",
-      "freeCancellationDaysBeforeLabel": "Бесплатная отмена за N дней до заезда",
+      "freeCancellationDaysBeforeLabel": "Бесплатная отмена минимум за N дней до заезда",
       "cancellationPenaltyTypeLabel": "Штраф за отмену",
       "cancellationPenaltyFirstNight": "Стоимость первой ночи",
       "cancellationPenaltyFull": "Полная стоимость",
       "cancellationCommentLabel": "Комментарий к условиям отмены",
+      "cancellationPeriods": {
+        "sectionTitle": "Сезонные периоды бесплатной отмены",
+        "sectionHint": "Переопределяет условие бесплатной отмены выше для брони с заездом в указанном диапазоне дат.",
+        "saveHint": "Сохраните тариф, чтобы добавить сезонные периоды.",
+        "daysBeforeValue": "бесплатная отмена минимум за {{days}} дней до заезда",
+        "addedMessage": "Период добавлен",
+        "removedMessage": "Период удалён"
+      },
       "guaranteeTypeNone": "Без гарантии",
       "guaranteeTypePrepayment": "Предоплата",
       "guaranteePrepaymentPercentBaseLabel": "Процент от",
@@ -530,7 +546,12 @@
     },
     "resizeSuccessMessage": "Бронь обновлена",
     "editDatesTitle": "Изменить даты брони",
+    "editDatesOccupancyHint": "Даты, занятые другими бронями этого юнита, недоступны для выбора",
     "editTotalPriceTitle": "Изменить итоговую цену",
+    "editCheckinOptionsTitle": "Ранний заезд / поздний выезд",
+    "editCheckinOptionsSuccessMessage": "Условия заезда/выезда обновлены",
+    "editCheckinOptionsNoneAvailable": "Недоступно для этих дат",
+    "editCheckinOptionsPastMessage": "Бронь уже завершилась — ранний заезд и поздний выезд недоступны",
     "customPriceLabel": "Итоговая цена (по желанию)",
     "customPriceHint": "Сейчас: {{current}}. Оставьте пустым, чтобы цена пересчиталась автоматически, либо укажите свою — тогда автопересчёт не сработает",
     "customPricePlaceholder": "Пересчитается автоматически",
@@ -598,6 +619,7 @@
       "createdAtLabel": "Создана",
       "earlyCheckinLabel": "Ранний заезд",
       "lateCheckoutLabel": "Поздний выезд",
+      "noEarlyLateCheckin": "Без раннего заезда/позднего выезда",
       "hoursShort": "{{hours}} ч.",
       "guestsCountLabel": "Гостей",
       "adultsShort": "Взрослых",
@@ -621,7 +643,7 @@
       "datesLimitedToPricedHint": "Доступны только даты, на которые установлена цена по этому тарифу",
       "earlyCheckinLabel": "Ранний заезд",
       "lateCheckoutLabel": "Поздний выезд",
-      "estimatedFeeHint": "Ориентировочная доплата: {{amount}}",
+      "estimatedFeeHint": "Доплата: {{amount}}",
       "hoursLabel": "Количество часов",
       "guestModeLabel": "Контакты гостя",
       "guestModeSearch": "Найти существующего",
@@ -774,6 +796,25 @@
       "requestRefundConfirmBody": "Возврат сервисного сбора выполняет платформа, а не вы — мы отправим заявку в поддержку на ручную обработку. Повторная отправка ничего не изменит.",
       "requestRefundSuccessMessage": "Заявка на возврат отправлена",
       "requestRefundAlreadySent": "Заявка уже отправлена {{date}}"
+    }
+  },
+  "guests": {
+    "list": {
+      "title": "Гости",
+      "addButton": "Добавить гостя",
+      "searchPlaceholder": "Поиск по имени, email, телефону...",
+      "columnName": "ФИО",
+      "columnEmail": "Email",
+      "columnPhone": "Телефон",
+      "columnCitizenship": "Гражданство",
+      "empty": "Гости не найдены",
+      "addTitle": "Новый гость",
+      "editTitle": "Изменить гостя",
+      "createdMessage": "Гость добавлен",
+      "updatedMessage": "Данные гостя обновлены",
+      "deleteTitle": "Удалить гостя",
+      "deleteConfirm": "Удалить «{{name}}»? Это действие необратимо.",
+      "deletedMessage": "Гость удалён"
     }
   },
   "staff": {

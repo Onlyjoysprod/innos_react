@@ -2,6 +2,7 @@ import { createBrowserRouter } from 'react-router'
 import { RequireAuth } from '../features/auth/RequireAuth'
 import { BookingsListPage } from '../pages/bookings/BookingsListPage'
 import { DashboardPage } from '../pages/DashboardPage'
+import { GuestsListPage } from '../pages/guests/GuestsListPage'
 import { HotelDetailPage } from '../pages/hotels/HotelDetailPage'
 import { HotelsListPage } from '../pages/hotels/HotelsListPage'
 import { LoginPage } from '../pages/LoginPage'
@@ -26,6 +27,7 @@ export const router = createBrowserRouter([
         element: <AppLayout />,
         children: [
           { index: true, element: <DashboardPage /> },
+          { path: 'dashboard/chessboard', element: <DashboardPage /> },
           { path: 'hotels', element: <HotelsListPage /> },
           { path: 'hotels/:hotelId', element: <HotelDetailPage /> },
           { path: 'units', element: <UnitsListPage /> },
@@ -33,6 +35,7 @@ export const router = createBrowserRouter([
           { path: 'rate-plans', element: <RatePlansListPage /> },
           { path: 'rate-plans/:ratePlanId/calendar', element: <RatePlanCalendarPage /> },
           { path: 'bookings', element: <BookingsListPage /> },
+          { path: 'guests', element: <GuestsListPage /> },
           { path: 'payments', element: <PaymentsListPage /> },
           { path: 'staff', element: <StaffListPage /> },
           { path: 'profile', element: <ProfilePage /> },

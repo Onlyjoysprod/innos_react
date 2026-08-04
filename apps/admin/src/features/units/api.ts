@@ -1,13 +1,27 @@
 import {
   httpClient,
   useV1UnitsAddServiceCreate,
+  useV1UnitsDuplicateCreate,
   useV1UnitsServicesList,
   useV1UnitsUpdateServicePartialUpdate,
+  type UnitDuplicateRequestRequest,
   type UnitRemoveServiceResponse,
 } from '@innos/api'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
+export const unitsQueryKey = ['/api/v1/units/']
 export const unitServicesQueryKey = (unitId: number) => [`/api/v1/units/${unitId}/services/`]
+
+export function useDuplicateUnit(unitId: number) {
+  const queryClient = useQueryClient()
+  const mutation = useV1UnitsDuplicateCreate({
+    mutation: { onSuccess: () => queryClient.invalidateQueries({ queryKey: unitsQueryKey }) },
+  })
+  return {
+    ...mutation,
+    mutateAsync: (data?: UnitDuplicateRequestRequest) => mutation.mutateAsync({ id: unitId, data }),
+  }
+}
 
 export function useUnitServices(unitId: number) {
   return useV1UnitsServicesList(unitId, { query: { enabled: unitId > 0 } })

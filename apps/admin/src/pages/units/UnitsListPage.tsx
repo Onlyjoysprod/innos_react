@@ -25,10 +25,12 @@ import {
   useV1UsersMeRetrieve,
   type Unit,
 } from '@innos/api'
-import { IconFilter, IconPlus, IconSearch, IconTrash, IconPencil } from '@tabler/icons-react'
+import { IconCopy, IconFilter, IconPlus, IconSearch, IconTrash, IconPencil } from '@tabler/icons-react'
 import { keepPreviousData, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { DuplicateUnitModal } from '../../features/units/DuplicateUnitModal'
+import { unitsQueryKey } from '../../features/units/api'
 import { UnitFormModal } from '../../features/units/UnitFormModal'
 import { NoOwnerSelectedNotice } from '../../features/superuser/NoOwnerSelectedNotice'
 import { useActAsStore } from '../../features/superuser/store'
@@ -37,8 +39,6 @@ import { listGridBodyRowStyle, stickyListHeaderStyle } from '../../shared/ui/lis
 import { QueryErrorState } from '../../shared/ui/QueryErrorState'
 
 const gridColumns = '2fr 1.3fr 1.3fr 1fr 110px 76px'
-
-const unitsQueryKey = ['/api/v1/units/']
 
 export function UnitsListPage() {
   const { t } = useTranslation()
@@ -51,6 +51,7 @@ export function UnitsListPage() {
 
   const [formOpened, { open: openForm, close: closeForm }] = useDisclosure(false)
   const [editingUnit, setEditingUnit] = useState<Unit | undefined>(undefined)
+  const [duplicatingUnit, setDuplicatingUnit] = useState<Unit | undefined>(undefined)
 
   const [filtersOpened, { open: openFilters, close: closeFilters }] = useDisclosure(false)
   const { ref: toolbarRef, height: toolbarHeight } = useElementSize()
@@ -245,6 +246,9 @@ export function UnitsListPage() {
                 <ActionIcon variant="subtle" onClick={() => handleEdit(unit)}>
                   <IconPencil size={16} />
                 </ActionIcon>
+                <ActionIcon variant="subtle" onClick={() => setDuplicatingUnit(unit)}>
+                  <IconCopy size={16} />
+                </ActionIcon>
                 <ActionIcon variant="subtle" color="red" onClick={() => handleDelete(unit)}>
                   <IconTrash size={16} />
                 </ActionIcon>
@@ -279,6 +283,9 @@ export function UnitsListPage() {
                 <ActionIcon variant="subtle" onClick={() => handleEdit(unit)}>
                   <IconPencil size={16} />
                 </ActionIcon>
+                <ActionIcon variant="subtle" onClick={() => setDuplicatingUnit(unit)}>
+                  <IconCopy size={16} />
+                </ActionIcon>
                 <ActionIcon variant="subtle" color="red" onClick={() => handleDelete(unit)}>
                   <IconTrash size={16} />
                 </ActionIcon>
@@ -308,6 +315,12 @@ export function UnitsListPage() {
         opened={formOpened}
         onClose={closeForm}
         unit={editingUnit}
+        onSuccess={invalidateList}
+      />
+
+      <DuplicateUnitModal
+        unit={duplicatingUnit}
+        onClose={() => setDuplicatingUnit(undefined)}
         onSuccess={invalidateList}
       />
     </Stack>

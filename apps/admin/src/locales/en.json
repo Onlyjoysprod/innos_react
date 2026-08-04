@@ -36,6 +36,7 @@
     "services": "Services",
     "ratePlans": "Rate plans",
     "bookings": "Bookings",
+    "guests": "Guests",
     "payments": "Payments",
     "staff": "Staff",
     "profile": "Profile",
@@ -57,7 +58,9 @@
       "chessboard": "Chessboard"
     },
     "chessboard": {
-      "free": "Free"
+      "free": "Free",
+      "unsellableTooltip": "No price under any rate plan for this date — can't be booked via the widget",
+      "unsellableLegend": "No price under any rate plan"
     },
     "summary": {
       "subscriptionTitle": "Subscription",
@@ -216,7 +219,12 @@
       "capacityFormat": "{{adults}} adults + {{children}} children",
       "deleteTitle": "Delete unit",
       "deleteConfirm": "Delete \"{{name}}\"? This action cannot be undone.",
-      "deletedMessage": "Unit deleted"
+      "deletedMessage": "Unit deleted",
+      "duplicateTitle": "Duplicate unit",
+      "duplicateNameLabel": "New unit name",
+      "duplicateCopySuffix": "copy",
+      "duplicateButton": "Duplicate",
+      "duplicatedMessage": "Unit duplicated"
     },
     "form": {
       "titleCreate": "New bookable unit",
@@ -435,11 +443,19 @@
       "modeHourly": "Hourly surcharge (daily rate / 24)",
       "percentLabel": "Percent",
       "fixedAmountLabel": "Amount",
-      "freeCancellationDaysBeforeLabel": "Free cancellation N days before check-in",
+      "freeCancellationDaysBeforeLabel": "Free cancellation at least N days before check-in",
       "cancellationPenaltyTypeLabel": "Cancellation penalty",
       "cancellationPenaltyFirstNight": "First night's cost",
       "cancellationPenaltyFull": "Full cost",
       "cancellationCommentLabel": "Cancellation terms comment",
+      "cancellationPeriods": {
+        "sectionTitle": "Seasonal free-cancellation periods",
+        "sectionHint": "Overrides the free-cancellation rule above for bookings checking in within the given date range.",
+        "saveHint": "Save the rate plan to add seasonal periods.",
+        "daysBeforeValue": "free cancellation at least {{days}} days before check-in",
+        "addedMessage": "Period added",
+        "removedMessage": "Period removed"
+      },
       "guaranteeTypeNone": "No guarantee",
       "guaranteeTypePrepayment": "Prepayment",
       "guaranteePrepaymentPercentBaseLabel": "Percent of",
@@ -530,7 +546,12 @@
     },
     "resizeSuccessMessage": "Booking updated",
     "editDatesTitle": "Edit booking dates",
+    "editDatesOccupancyHint": "Dates already taken by other bookings of this unit can't be selected",
     "editTotalPriceTitle": "Edit total price",
+    "editCheckinOptionsTitle": "Early check-in / late checkout",
+    "editCheckinOptionsSuccessMessage": "Check-in/checkout terms updated",
+    "editCheckinOptionsNoneAvailable": "Not available for these dates",
+    "editCheckinOptionsPastMessage": "This booking has already ended — early check-in and late checkout are unavailable",
     "customPriceLabel": "Total price (optional)",
     "customPriceHint": "Currently: {{current}}. Leave blank to recalculate the price automatically, or enter your own — that skips the automatic recalculation",
     "customPricePlaceholder": "Recalculated automatically",
@@ -598,6 +619,7 @@
       "createdAtLabel": "Created",
       "earlyCheckinLabel": "Early check-in",
       "lateCheckoutLabel": "Late check-out",
+      "noEarlyLateCheckin": "No early check-in/late checkout",
       "hoursShort": "{{hours}} h",
       "guestsCountLabel": "Guests",
       "adultsShort": "Adults",
@@ -621,7 +643,7 @@
       "datesLimitedToPricedHint": "Only dates with a price set under this rate plan are selectable",
       "earlyCheckinLabel": "Early check-in",
       "lateCheckoutLabel": "Late check-out",
-      "estimatedFeeHint": "Estimated fee: {{amount}}",
+      "estimatedFeeHint": "Fee: {{amount}}",
       "hoursLabel": "Number of hours",
       "guestModeLabel": "Guest contact",
       "guestModeSearch": "Find existing",
@@ -774,6 +796,25 @@
       "requestRefundConfirmBody": "The platform handles service fee refunds, not you — we'll send a request to support for manual processing. Sending it again won't change anything.",
       "requestRefundSuccessMessage": "Refund request sent",
       "requestRefundAlreadySent": "Already requested on {{date}}"
+    }
+  },
+  "guests": {
+    "list": {
+      "title": "Guests",
+      "addButton": "Add guest",
+      "searchPlaceholder": "Search by name, email, phone...",
+      "columnName": "Full name",
+      "columnEmail": "Email",
+      "columnPhone": "Phone",
+      "columnCitizenship": "Citizenship",
+      "empty": "No guests found",
+      "addTitle": "New guest",
+      "editTitle": "Edit guest",
+      "createdMessage": "Guest added",
+      "updatedMessage": "Guest updated",
+      "deleteTitle": "Delete guest",
+      "deleteConfirm": "Delete \"{{name}}\"? This action cannot be undone.",
+      "deletedMessage": "Guest deleted"
     }
   },
   "staff": {

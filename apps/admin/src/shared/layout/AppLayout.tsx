@@ -12,6 +12,7 @@ import {
 } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import {
+  IconAddressBook,
   IconBuildingSkyscraper,
   IconCalendarEvent,
   IconChevronDown,
@@ -28,7 +29,7 @@ import {
 import { ApiError, useV1UsersMeRetrieve } from '@innos/api'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { NavLink as RouterNavLink, Outlet, useNavigate } from 'react-router'
+import { NavLink as RouterNavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { setLanguage } from '../../app/i18n'
 import { logoutRequest } from '../../features/auth/api'
 import { useAuthStore } from '../../features/auth/store'
@@ -39,6 +40,7 @@ import { useActAsStore } from '../../features/superuser/store'
 export function AppLayout() {
   const [opened, { toggle, close }] = useDisclosure()
   const navigate = useNavigate()
+  const location = useLocation()
   const clear = useAuthStore((state) => state.clear)
   const { data: user, isError: isUserError, error: userError } = useV1UsersMeRetrieve()
   const { t, i18n } = useTranslation()
@@ -142,7 +144,7 @@ export function AppLayout() {
         <NavLink
           component={RouterNavLink}
           to="/"
-          end
+          active={location.pathname === '/' || location.pathname === '/dashboard/chessboard'}
           label={t('nav.dashboard')}
           leftSection={<IconLayoutDashboard size={18} />}
           onClick={close}
@@ -180,6 +182,13 @@ export function AppLayout() {
           to="/bookings"
           label={t('nav.bookings')}
           leftSection={<IconCalendarEvent size={18} />}
+          onClick={close}
+        />
+        <NavLink
+          component={RouterNavLink}
+          to="/guests"
+          label={t('nav.guests')}
+          leftSection={<IconAddressBook size={18} />}
           onClick={close}
         />
         <NavLink

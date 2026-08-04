@@ -1,5 +1,12 @@
-import { ActionIcon, Box, Button, Group, LoadingOverlay, Stack, Title } from '@mantine/core'
-import { useV1BookingsOccupancyRetrieve, useV1HotelsList, useV1UnitCategoriesList, useV1UnitsList, type User } from '@innos/api'
+import { ActionIcon, Box, Button, Group, LoadingOverlay, Stack, Text, Title } from '@mantine/core'
+import {
+  useV1BookingsOccupancyRetrieve,
+  useV1BookingsPricingAvailabilityRetrieve,
+  useV1HotelsList,
+  useV1UnitCategoriesList,
+  useV1UnitsList,
+  type User,
+} from '@innos/api'
 import { IconChevronLeft, IconChevronRight, IconPlus } from '@tabler/icons-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -80,6 +87,11 @@ export function DashboardChessboard({ me, blockedForSuperuser }: DashboardChessb
     { query: { enabled: !blockedForSuperuser } },
   )
 
+  const { data: pricingAvailability } = useV1BookingsPricingAvailabilityRetrieve(
+    { start_date: startDate, end_date: endDate },
+    { query: { enabled: !blockedForSuperuser } },
+  )
+
   const handleGoPrevMonth = () => setCursor((c) => addMonths(c.year, c.month, -1))
   const handleGoNextMonth = () => setCursor((c) => addMonths(c.year, c.month, 1))
 
@@ -111,6 +123,13 @@ export function DashboardChessboard({ me, blockedForSuperuser }: DashboardChessb
         </Button>
       </Group>
 
+      <Group gap={6}>
+        <Box style={{ width: 12, height: 12, borderRadius: 2, backgroundColor: 'var(--mantine-color-red-1)' }} />
+        <Text size="xs" c="dimmed">
+          {t('dashboard.chessboard.unsellableLegend')}
+        </Text>
+      </Group>
+
       <Box pos="relative">
         <LoadingOverlay visible={isOccupancyFetching} zIndex={100} overlayProps={{ blur: 1 }} />
         {isOccupancyError ? (
@@ -120,7 +139,22 @@ export function DashboardChessboard({ me, blockedForSuperuser }: DashboardChessb
             columns={columns}
             rows={rows}
             timeZone={timeZone}
-            renderCell={() => <Box style={{ height: '100%', minHeight: 40 }} />}
+            renderCell={(rowKey, columnKey) => {
+              // Occupied dates are covered by the booking-block overlay
+              // rendered on top (renderRowOverlay below), so this tint only
+              // ever shows through on genuinely free-but-unsellable cells.
+              const isUnsellable = pricingAvailability?.[rowKey]?.[columnKey] === false
+              return (
+                <Box
+                  title={isUnsellable ? t('dashboard.chessboard.unsellableTooltip') : undefined}
+                  style={{
+                    height: '100%',
+                    minHeight: 40,
+                    backgroundColor: isUnsellable ? 'var(--mantine-color-red-1)' : undefined,
+                  }}
+                />
+              )
+            }}
             renderRowOverlay={(rowKey, cellWidth) => {
               const blocks = groupBookingBlocks(occupancy?.[rowKey] ?? {}, dayKeys)
               return (

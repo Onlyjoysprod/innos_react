@@ -1,4 +1,7 @@
 import {
+  useV1RatePlanCancellationPeriodsCreate,
+  useV1RatePlanCancellationPeriodsDestroy,
+  useV1RatePlanCancellationPeriodsList,
   useV1RatePlansAttachCategoryCreate,
   useV1RatePlansAttachHotelCreate,
   useV1RatePlansAttachUnitCreate,
@@ -9,6 +12,7 @@ import {
   type RatePlanAttachCategoryRequestRequest,
   type RatePlanAttachHotelRequestRequest,
   type RatePlanAttachUnitRequestRequest,
+  type RatePlanCancellationPeriodRequest,
   type RatePlanDuplicateRequestRequest,
   type RatePlanSetPricesRequestRequest,
   type RatePlanSetRestrictionsRequestRequest,
@@ -106,5 +110,37 @@ export function useSetRestrictions(ratePlanId: number) {
   return {
     ...mutation,
     mutateAsync: (data: RatePlanSetRestrictionsRequestRequest) => mutation.mutateAsync({ id: ratePlanId, data }),
+  }
+}
+
+export const ratePlanCancellationPeriodsQueryKey = ['/api/v1/rate-plan-cancellation-periods/']
+
+export function useRatePlanCancellationPeriods(ratePlanId: number) {
+  return useV1RatePlanCancellationPeriodsList(
+    { rate_plan: ratePlanId },
+    { query: { enabled: ratePlanId > 0 } },
+  )
+}
+
+export function useCreateCancellationPeriod(ratePlanId: number) {
+  const queryClient = useQueryClient()
+  const mutation = useV1RatePlanCancellationPeriodsCreate({
+    mutation: { onSuccess: () => queryClient.invalidateQueries({ queryKey: ratePlanCancellationPeriodsQueryKey }) },
+  })
+  return {
+    ...mutation,
+    mutateAsync: (data: Omit<RatePlanCancellationPeriodRequest, 'rate_plan'>) =>
+      mutation.mutateAsync({ data: { ...data, rate_plan: ratePlanId } }),
+  }
+}
+
+export function useDeleteCancellationPeriod() {
+  const queryClient = useQueryClient()
+  const mutation = useV1RatePlanCancellationPeriodsDestroy({
+    mutation: { onSuccess: () => queryClient.invalidateQueries({ queryKey: ratePlanCancellationPeriodsQueryKey }) },
+  })
+  return {
+    ...mutation,
+    mutateAsync: (id: number) => mutation.mutateAsync({ id }),
   }
 }

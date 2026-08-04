@@ -192,6 +192,23 @@ export function useUpdateTotalPrice(bookingId: number) {
   }
 }
 
+// Same PRICE_RELEVANT_FIELDS auto-recalculation as useResizeBooking — the
+// backend recomputes early_checkin_fee/late_checkout_fee (and total_price)
+// from these on PATCH, no total_price needs to be sent alongside.
+export function useUpdateCheckinOptions(bookingId: number) {
+  const invalidate = useBookingActionInvalidation(bookingId)
+  const mutation = useV1BookingsPartialUpdate({ mutation: { onSuccess: invalidate } })
+  return {
+    ...mutation,
+    mutateAsync: (data: {
+      requested_early_checkin: boolean
+      early_checkin_hours?: number
+      requested_late_checkout: boolean
+      late_checkout_hours?: number
+    }) => mutation.mutateAsync({ id: bookingId, data }),
+  }
+}
+
 export function useAddService(bookingId: number) {
   const invalidate = useBookingActionInvalidation(bookingId)
   const mutation = useV1BookingsAddServiceCreate({ mutation: { onSuccess: invalidate } })

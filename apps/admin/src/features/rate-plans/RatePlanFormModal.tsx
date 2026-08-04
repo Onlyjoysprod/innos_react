@@ -49,6 +49,7 @@ import { z } from 'zod'
 import { extractErrorMessage } from '../../shared/api/error'
 import { currencySymbol } from '../../shared/utils/currency'
 import { useAttachCategory, useAttachHotel, useAttachUnit, useDetachUnit } from './api'
+import { RatePlanCancellationPeriodsSection } from './RatePlanCancellationPeriodsSection'
 
 // Fallback while the id__in-backed name lookup is still loading (or if a
 // unit's page wasn't returned — see the id__in call site in
@@ -759,6 +760,14 @@ export function RatePlanFormModal({ opened, onClose, ratePlan, onSuccess }: Rate
                 minRows={2}
                 autosize
               />
+              <Divider label={t('ratePlans.form.cancellationPeriods.sectionTitle')} labelPosition="left" />
+              {!ratePlan ? (
+                <Text size="sm" c="dimmed">
+                  {t('ratePlans.form.cancellationPeriods.saveHint')}
+                </Text>
+              ) : (
+                <RatePlanCancellationPeriodsSection ratePlanId={ratePlan.id} />
+              )}
             </Stack>
           </Collapse>
 
