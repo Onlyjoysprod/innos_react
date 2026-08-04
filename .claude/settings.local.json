@@ -28,7 +28,12 @@
       "Bash(git -C \"\\\\\\\\wsl.localhost\\\\Ubuntu\\\\home\\\\kujaku\\\\projects\\\\innos_react\" log --oneline -5)",
       "Bash(git -C \"\\\\\\\\wsl.localhost\\\\Ubuntu\\\\home\\\\kujaku\\\\projects\\\\innos_react\" status)",
       "Bash(curl -s -o /dev/null -w 'vite:%{http_code}\\\\n' http://localhost:3000/ --max-time 5)",
-      "Bash(curl -s -H 'Accept: application/json' 'http://localhost:8000/api/schema/?format=json' -o /tmp/schema.json)"
+      "Bash(curl -s -H 'Accept: application/json' 'http://localhost:8000/api/schema/?format=json' -o /tmp/schema.json)",
+      "Bash(checkin)",
+      "Bash(staff)",
+      "Bash(project_status_2026_07_30\")",
+      "Skill(fewer-permission-prompts)",
+      "Bash(python3 *)"
     ]
   }
 }
