@@ -20,6 +20,7 @@ import {
   IconDoor,
   IconLayoutDashboard,
   IconLogout,
+  IconPuzzle,
   IconReportMoney,
   IconTag,
   IconUser,
@@ -203,6 +204,13 @@ export function AppLayout() {
           to="/staff"
           label={t('nav.staff')}
           leftSection={<IconUsers size={18} />}
+          onClick={close}
+        />
+        <NavLink
+          component={RouterNavLink}
+          to="/widgets"
+          label={t('nav.widgets')}
+          leftSection={<IconPuzzle size={18} />}
           onClick={close}
         />
       </AppShell.Navbar>

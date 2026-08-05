@@ -33,7 +33,13 @@
       "Bash(staff)",
       "Bash(project_status_2026_07_30\")",
       "Skill(fewer-permission-prompts)",
-      "Bash(python3 *)"
+      "Bash(python3 *)",
+      "PowerShell(wsl.exe -e bash -lc \"cd /home/kujaku/projects/innos_react && git log --oneline -15 && echo --- && git status && echo --- && git log -5 --format='%ci %s'\")",
+      "PowerShell(wsl.exe -e bash -lc \"cd /home/kujaku/projects/innos_react && git diff .claude/settings.local.json\")",
+      "Bash(xargs grep -l -i \"widget\")",
+      "Bash(xargs grep -l -i \"cancellation-preview\\\\|media upload\\\\|escape hatch\\\\|raw fetch\\\\|httpClient\")",
+      "Read(///wsl.localhost/Ubuntu/home/kujaku/projects/innos_react/apps/admin/src/**)",
+      "Bash(node -e ' *)"
     ]
   }
 }

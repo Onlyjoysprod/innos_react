@@ -13,6 +13,7 @@ import { RatePlansListPage } from '../pages/rate-plans/RatePlansListPage'
 import { ServicesListPage } from '../pages/services/ServicesListPage'
 import { StaffListPage } from '../pages/staff/StaffListPage'
 import { UnitsListPage } from '../pages/units/UnitsListPage'
+import { WidgetsListPage } from '../pages/widgets/WidgetsListPage'
 import { AppLayout } from '../shared/layout/AppLayout'
 
 export const router = createBrowserRouter([
@@ -38,6 +39,7 @@ export const router = createBrowserRouter([
           { path: 'guests', element: <GuestsListPage /> },
           { path: 'payments', element: <PaymentsListPage /> },
           { path: 'staff', element: <StaffListPage /> },
+          { path: 'widgets', element: <WidgetsListPage /> },
           { path: 'profile', element: <ProfilePage /> },
         ],
       },
