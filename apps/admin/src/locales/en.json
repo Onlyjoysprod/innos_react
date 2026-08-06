@@ -199,11 +199,24 @@
       "nameLabel": "Name",
       "nameRequired": "Enter a name",
       "descriptionLabel": "Description",
+      "descriptionHint": "Shared description for units in this category. Overridden if a specific unit has its own description set",
       "useSharedMediaLabel": "Shared photos/videos for all units in this category",
       "childAgeFromHint": "Empty — hotel settings apply, or profile settings if the hotel has none either",
       "photoSaveHint": "Save the category to add photos",
       "createdMessage": "Category created",
-      "updatedMessage": "Category updated"
+      "updatedMessage": "Category updated",
+      "servicesSectionTitle": "Services",
+      "servicesSaveHint": "Save the category to configure services",
+      "services": {
+        "sectionHint": "Available to every unit in this category. Services attached directly to a unit are merged with the category's services, but the unit's own available/unavailable setting always takes priority.",
+        "availableLabel": "Available",
+        "unavailableLabel": "Unavailable",
+        "addServiceLabel": "Add service",
+        "addServicePlaceholder": "Choose a service",
+        "addedMessage": "Service added",
+        "removedMessage": "Service removed",
+        "availabilityUpdatedMessage": "Service availability updated"
+      }
     }
   },
   "units": {
@@ -281,7 +294,7 @@
       "servicesSectionTitle": "Services",
       "servicesSaveHint": "Save the unit to configure services",
       "services": {
-        "sectionHint": "Offered to the guest as add-ons when booking",
+        "sectionHint": "Offered to the guest as add-ons when booking. A unit's services are merged with the ones attached to its category, but the unit's own available/unavailable setting always takes priority.",
         "availableLabel": "Available",
         "unavailableLabel": "Unavailable",
         "addServiceLabel": "Add service",
@@ -934,7 +947,8 @@
         "previewLabel": "Style preview",
         "mockUnitName": "Unit name",
         "mockUnitPrice": "from $50 / night",
-        "mockButton": "Book now"
+        "mockButton": "Book now",
+        "mockDateRangeText": "10.08.2026 – 14.08.2026"
       },
       "domains": {
         "label": "Allowed domains",
@@ -974,13 +988,18 @@
       "viewDatesButton": "View dates",
       "showMoreButton": "Show more",
       "noCategoryLabel": "No category",
-      "standaloneUnitsLabel": "Standalone units"
+      "standaloneUnitsLabel": "Standalone units",
+      "earlyCheckinLabel": "Early check-in",
+      "lateCheckoutLabel": "Late checkout"
     },
     "booking": {
       "searchTitle": "Pick dates",
-      "detailsTitle": "Contact details",
+      "detailsTitle": "Complete your booking",
+      "bookingSectionTitle": "Booking",
+      "contactSectionTitle": "Contact details",
       "awaitingPaymentTitle": "Service fee payment",
       "createdTitle": "Booking",
+      "canceledTitle": "Payment canceled",
       "pickDatesHint": "Pick dates to see availability",
       "noAvailability": "No units available for these dates",
       "fromPrice": "from {{amount}}",
@@ -990,17 +1009,27 @@
       "lastNameLabel": "Last name",
       "emailLabel": "Email",
       "phoneLabel": "Phone",
-      "awaitingPaymentMessage": "We opened the service fee payment page in a new tab. Pay to complete the booking.",
+      "awaitingPaymentMessage": "We opened the service fee payment page in a new tab. Pay there — this page will update automatically.",
       "retryPaymentButton": "Retry payment",
-      "awaitingPaymentDoneButton": "I've paid — show the booking",
+      "reopenPaymentButton": "Reopen payment page",
       "createdMessage": "Booking created",
       "bookingNumberLabel": "Booking number",
       "totalPriceLabel": "Total",
       "depositNotice": "The deposit ({{amount}}) needs to be paid to confirm the booking. A manager will contact you to confirm the booking.",
+      "canceledMessage": "Payment wasn't completed",
+      "canceledHint": "The booking has been canceled. You can start a new search.",
       "serviceFeeLabel": "Service fee",
       "depositLabel": "Deposit",
       "dueAtCheckInLabel": "Due at check-in",
-      "payNowLabel": "Due now"
+      "payNowLabel": "Due now",
+      "earlyCheckinHoursLabel": "Early check-in hours",
+      "lateCheckoutHoursLabel": "Late checkout hours",
+      "ratePlanSelectLabel": "Rate plan",
+      "includedServicesTitle": "Included in the rate",
+      "optionalServicesTitle": "Additional services",
+      "additionalServicesFeeLabel": "Additional services",
+      "perNight": "{{amount}} / night",
+      "bestPriceBadge": "Best price"
     }
   }
 }

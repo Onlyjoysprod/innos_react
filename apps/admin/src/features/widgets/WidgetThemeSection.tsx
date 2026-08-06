@@ -121,10 +121,10 @@ export function WidgetThemeSection({ theme, onChange, showTextSection }: WidgetT
   )
 }
 
+// showText doubles as the booking/catalog switch (WidgetFormModal only ever
+// passes true for widget_type=catalog) — mirrors the real live preview, which
+// renders a search form for booking widgets and a card grid for catalog ones.
 function WidgetStyleMock({ theme, showText }: { theme: WidgetThemeConfig; showText: boolean }) {
-  const { t } = useTranslation()
-  const textColor = showText ? theme.text.color : undefined
-
   return (
     <Box
       style={{
@@ -134,6 +134,16 @@ function WidgetStyleMock({ theme, showText }: { theme: WidgetThemeConfig; showTe
         padding: 16,
       }}
     >
+      {showText ? <CatalogCardMock theme={theme} /> : <BookingSearchMock theme={theme} />}
+    </Box>
+  )
+}
+
+function CatalogCardMock({ theme }: { theme: WidgetThemeConfig }) {
+  const { t } = useTranslation()
+
+  return (
+    <>
       <Box
         style={{
           height: 90,
@@ -142,15 +152,56 @@ function WidgetStyleMock({ theme, showText }: { theme: WidgetThemeConfig; showTe
           marginBottom: 12,
         }}
       />
-      <Text fw={600} size="sm" mb={4} style={{ color: textColor }}>
+      <Text fw={600} size="sm" mb={4} style={{ color: theme.text.color }}>
         {t('widgets.form.theme.mockUnitName')}
       </Text>
-      <Text size="xs" mb="sm" c={showText ? undefined : 'dimmed'} style={{ color: showText ? textColor : undefined, opacity: showText ? 0.7 : undefined }}>
+      <Text size="xs" mb="sm" style={{ color: theme.text.color, opacity: 0.7 }}>
         {t('widgets.form.theme.mockUnitPrice')}
       </Text>
       <WidgetThemedButton theme={theme.button} size="xs">
         {t('widgets.form.theme.mockButton')}
       </WidgetThemedButton>
-    </Box>
+    </>
+  )
+}
+
+// Booking never themes its search-form fields beyond the container's border
+// radius (see theme.ts) — the trigger boxes below stay on the same fixed
+// body background as the real DatePickerInput/WidgetGuestsPicker do.
+function BookingSearchMock({ theme }: { theme: WidgetThemeConfig }) {
+  const { t } = useTranslation()
+  const fieldStyle = {
+    border: '1px solid var(--mantine-color-gray-4)',
+    borderRadius: Math.max(theme.container.border_radius - 4, 0),
+    padding: '8px 12px',
+    backgroundColor: 'var(--mantine-color-body)',
+  }
+
+  return (
+    <Stack gap="sm">
+      <Box>
+        <Text size="xs" fw={500} mb={4}>
+          {t('widgets.preview.checkInLabel')} — {t('widgets.preview.checkOutLabel')}
+        </Text>
+        <Box style={fieldStyle}>
+          <Text size="sm" c="dimmed">
+            {t('widgets.form.theme.mockDateRangeText')}
+          </Text>
+        </Box>
+      </Box>
+      <Box>
+        <Text size="xs" fw={500} mb={4}>
+          {t('widgets.preview.guestsLabel')}
+        </Text>
+        <Box style={fieldStyle}>
+          <Text size="sm" c="dimmed">
+            {t('widgets.preview.adultsCount', { count: 2 })}
+          </Text>
+        </Box>
+      </Box>
+      <WidgetThemedButton theme={theme.button} size="xs" fullWidth>
+        {t('widgets.preview.searchButton')}
+      </WidgetThemedButton>
+    </Stack>
   )
 }

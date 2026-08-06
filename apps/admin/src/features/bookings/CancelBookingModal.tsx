@@ -1,6 +1,6 @@
 import { Button, Group, Modal, NumberInput, Stack, Text, Textarea } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
-import { useV1UsersMeRetrieve, type SourceEnum } from '@innos/api'
+import { useV1UsersMeRetrieve, type BookingSourceEnum } from '@innos/api'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { extractErrorMessage } from '../../shared/api/error'
@@ -14,7 +14,7 @@ interface CancelBookingModalProps {
   bookingId: number
   bookingNumber: string
   currency: string
-  source: SourceEnum
+  source: BookingSourceEnum
   cancellationRequestedAt: string | null
 }
 

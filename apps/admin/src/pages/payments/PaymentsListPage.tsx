@@ -28,7 +28,15 @@ import {
   type Payment,
   type V1PaymentsListParams,
 } from '@innos/api'
-import { IconCheck, IconDownload, IconFilter, IconMailForward, IconPlayerPlay, IconReceiptRefund, IconX } from '@tabler/icons-react'
+import {
+  IconCheck,
+  IconDownload,
+  IconFilter,
+  IconMailForward,
+  IconPlayerPlay,
+  IconReceiptRefund,
+  IconX,
+} from '@tabler/icons-react'
 import { keepPreviousData } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -53,7 +61,10 @@ const RETRYABLE_STATUSES = new Set<string>([PaymentStatusEnum.created, PaymentSt
 const CANCELABLE_STATUSES = new Set<string>([PaymentStatusEnum.created, PaymentStatusEnum.pending])
 // Real refund (manual only — service_fee is 403 for a plain owner, see
 // useRefundPayment's comment in features/payments/api.ts).
-const REFUNDABLE_STATUSES = new Set<string>([PaymentStatusEnum.paid, PaymentStatusEnum.refund_pending])
+const REFUNDABLE_STATUSES = new Set<string>([
+  PaymentStatusEnum.paid,
+  PaymentStatusEnum.refund_pending,
+])
 
 const STATUS_COLORS: Record<string, string> = {
   created: 'gray',
@@ -64,7 +75,6 @@ const STATUS_COLORS: Record<string, string> = {
   refund_pending: 'orange',
   refunded: 'blue',
 }
-
 
 export function PaymentsListPage() {
   const { t } = useTranslation()
@@ -92,14 +102,9 @@ export function PaymentsListPage() {
     created_before: dateRange[1] ?? undefined,
   }
 
-  const {
-    data,
-    isLoading,
-    isFetching,
-    isError,
-    error,
-    refetch,
-  } = useV1PaymentsList(queryParams, { query: { placeholderData: keepPreviousData, enabled: !blockedForSuperuser } })
+  const { data, isLoading, isFetching, isError, error, refetch } = useV1PaymentsList(queryParams, {
+    query: { placeholderData: keepPreviousData, enabled: !blockedForSuperuser },
+  })
 
   const retryMutation = useRetryPayment()
   const cancelMutation = useCancelPayment()
@@ -135,7 +140,13 @@ export function PaymentsListPage() {
   const handleRefund = (payment: Payment) => {
     modals.openConfirmModal({
       title: t('payments.list.refundConfirmTitle'),
-      children: <Text size="sm">{t('payments.list.refundConfirmBody', { amount: formatMoney(payment.amount, payment.currency) })}</Text>,
+      children: (
+        <Text size="sm">
+          {t('payments.list.refundConfirmBody', {
+            amount: formatMoney(payment.amount, payment.currency),
+          })}
+        </Text>
+      ),
       labels: { confirm: t('common.confirm'), cancel: t('common.cancel') },
       confirmProps: { color: 'red' },
       onConfirm: async () => {
@@ -157,7 +168,10 @@ export function PaymentsListPage() {
       onConfirm: async () => {
         try {
           await requestRefundMutation.mutateAsync(payment.id)
-          notifications.show({ color: 'green', message: t('payments.list.requestRefundSuccessMessage') })
+          notifications.show({
+            color: 'green',
+            message: t('payments.list.requestRefundSuccessMessage'),
+          })
         } catch (err) {
           notifications.show({ color: 'red', message: extractErrorMessage(err) })
         }
@@ -188,37 +202,51 @@ export function PaymentsListPage() {
     <Group gap="xs" justify="flex-end" wrap="nowrap">
       {RETRYABLE_STATUSES.has(payment.status ?? '') && (
         <Tooltip label={t('payments.list.retryButton')}>
-          <ActionIcon variant="subtle" onClick={() => handleRetry(payment)} loading={retryMutation.isPending}>
+          <ActionIcon
+            variant="subtle"
+            onClick={() => handleRetry(payment)}
+            loading={retryMutation.isPending}
+          >
             <IconPlayerPlay size={16} />
           </ActionIcon>
         </Tooltip>
       )}
-      {CANCELABLE_STATUSES.has(payment.status ?? '') && (
-        <Tooltip label={t('payments.list.cancelButton')}>
-          <ActionIcon variant="subtle" color="red" onClick={() => handleCancel(payment)}>
-            <IconX size={16} />
-          </ActionIcon>
-        </Tooltip>
-      )}
-      {REFUNDABLE_STATUSES.has(payment.status ?? '') && payment.payment_type === PaymentTypeEnum.manual && (
-        <Tooltip label={t('payments.list.refundButton')}>
-          <ActionIcon variant="subtle" color="orange" onClick={() => handleRefund(payment)}>
-            <IconReceiptRefund size={16} />
-          </ActionIcon>
-        </Tooltip>
-      )}
+      {CANCELABLE_STATUSES.has(payment.status ?? '') &&
+        payment.payment_type !== PaymentTypeEnum.subscription && (
+          <Tooltip label={t('payments.list.cancelButton')}>
+            <ActionIcon variant="subtle" color="red" onClick={() => handleCancel(payment)}>
+              <IconX size={16} />
+            </ActionIcon>
+          </Tooltip>
+        )}
+      {REFUNDABLE_STATUSES.has(payment.status ?? '') &&
+        payment.payment_type === PaymentTypeEnum.manual && (
+          <Tooltip label={t('payments.list.refundButton')}>
+            <ActionIcon variant="subtle" color="orange" onClick={() => handleRefund(payment)}>
+              <IconReceiptRefund size={16} />
+            </ActionIcon>
+          </Tooltip>
+        )}
       {payment.payment_type === PaymentTypeEnum.service_fee &&
         payment.status === PaymentStatusEnum.paid &&
         payment.booking_status === BookingStatusEnum.canceled &&
         (payment.refund_requested_at ? (
-          <Tooltip label={t('payments.list.requestRefundAlreadySent', { date: formatDateTimeRu(payment.refund_requested_at) })}>
+          <Tooltip
+            label={t('payments.list.requestRefundAlreadySent', {
+              date: formatDateTimeRu(payment.refund_requested_at),
+            })}
+          >
             <ActionIcon variant="subtle" color="gray" disabled>
               <IconCheck size={16} />
             </ActionIcon>
           </Tooltip>
         ) : (
           <Tooltip label={t('payments.list.requestRefundButton')}>
-            <ActionIcon variant="subtle" color="orange" onClick={() => handleRequestRefund(payment)}>
+            <ActionIcon
+              variant="subtle"
+              color="orange"
+              onClick={() => handleRequestRefund(payment)}
+            >
               <IconMailForward size={16} />
             </ActionIcon>
           </Tooltip>
@@ -355,13 +383,27 @@ export function PaymentsListPage() {
             {/* Desktop/tablet: grid "table" with a sticky header row */}
             <Box visibleFrom="sm">
               <Box
-                style={{ ...stickyListHeaderStyle(toolbarHeight), display: 'grid', gridTemplateColumns: gridColumns }}
+                style={{
+                  ...stickyListHeaderStyle(toolbarHeight),
+                  display: 'grid',
+                  gridTemplateColumns: gridColumns,
+                }}
               >
-                <Text fw={600} size="sm">{t('payments.list.columnType')}</Text>
-                <Text fw={600} size="sm">{t('payments.list.columnPayer')}</Text>
-                <Text fw={600} size="sm">{t('payments.list.columnAmount')}</Text>
-                <Text fw={600} size="sm">{t('payments.list.columnStatus')}</Text>
-                <Text fw={600} size="sm">{t('payments.list.columnDates')}</Text>
+                <Text fw={600} size="sm">
+                  {t('payments.list.columnType')}
+                </Text>
+                <Text fw={600} size="sm">
+                  {t('payments.list.columnPayer')}
+                </Text>
+                <Text fw={600} size="sm">
+                  {t('payments.list.columnAmount')}
+                </Text>
+                <Text fw={600} size="sm">
+                  {t('payments.list.columnStatus')}
+                </Text>
+                <Text fw={600} size="sm">
+                  {t('payments.list.columnDates')}
+                </Text>
                 <div />
               </Box>
               {data?.results.map((payment) => (
@@ -373,7 +415,9 @@ export function PaymentsListPage() {
                   <div>
                     <Text size="sm">{t(`payments.type.${payment.payment_type}`)}</Text>
                     {payment.booking_number && (
-                      <Text size="xs" c="dimmed">{t('payments.list.bookingLabel', { number: payment.booking_number })}</Text>
+                      <Text size="xs" c="dimmed">
+                        {t('payments.list.bookingLabel', { number: payment.booking_number })}
+                      </Text>
                     )}
                   </div>
                   <Text size="sm">{payment.customer_name || payment.user}</Text>
@@ -381,17 +425,25 @@ export function PaymentsListPage() {
                     <Text size="sm">{formatMoney(payment.amount, payment.currency)}</Text>
                     {Number(payment.commission ?? 0) > 0 && (
                       <Text size="xs" c="dimmed">
-                        {t('payments.list.commissionLabel', { amount: formatMoney(payment.commission, payment.currency) })}
+                        {t('payments.list.commissionLabel', {
+                          amount: formatMoney(payment.commission, payment.currency),
+                        })}
                       </Text>
                     )}
                     {renderRefundInfo(payment)}
                   </div>
-                  <Badge color={STATUS_COLORS[payment.status ?? ''] ?? 'gray'} variant="light" style={{ justifySelf: 'start' }}>
+                  <Badge
+                    color={STATUS_COLORS[payment.status ?? ''] ?? 'gray'}
+                    variant="light"
+                    style={{ justifySelf: 'start' }}
+                  >
                     {t(`payments.status.${payment.status}`)}
                   </Badge>
                   <div>
                     <Text size="xs" c="dimmed">
-                      {t('payments.list.createdLabel', { date: formatDateTimeRu(payment.created_at) })}
+                      {t('payments.list.createdLabel', {
+                        date: formatDateTimeRu(payment.created_at),
+                      })}
                     </Text>
                     {payment.paid_at && (
                       <Text size="xs" c="dimmed">
@@ -410,13 +462,20 @@ export function PaymentsListPage() {
                 <Card key={payment.id} withBorder padding="sm">
                   <Group justify="space-between" wrap="nowrap" align="flex-start">
                     <div>
-                      <Text fw={500} size="sm">{t(`payments.type.${payment.payment_type}`)}</Text>
-                      <Text size="xs" c="dimmed">{payment.customer_name || payment.user}</Text>
+                      <Text fw={500} size="sm">
+                        {t(`payments.type.${payment.payment_type}`)}
+                      </Text>
+                      <Text size="xs" c="dimmed">
+                        {payment.customer_name || payment.user}
+                      </Text>
                       {payment.booking_number && (
-                        <Text size="xs" c="dimmed">{t('payments.list.bookingLabel', { number: payment.booking_number })}</Text>
+                        <Text size="xs" c="dimmed">
+                          {t('payments.list.bookingLabel', { number: payment.booking_number })}
+                        </Text>
                       )}
                       <Text size="xs" c="dimmed">
-                        {formatMoney(payment.amount, payment.currency)} · {formatDateTimeRu(payment.created_at)}
+                        {formatMoney(payment.amount, payment.currency)} ·{' '}
+                        {formatDateTimeRu(payment.created_at)}
                       </Text>
                       {renderRefundInfo(payment)}
                     </div>
@@ -431,7 +490,9 @@ export function PaymentsListPage() {
               ))}
             </Stack>
 
-            {isError && <QueryErrorState message={extractErrorMessage(error)} onRetry={() => refetch()} />}
+            {isError && (
+              <QueryErrorState message={extractErrorMessage(error)} onRetry={() => refetch()} />
+            )}
 
             {!isError && !isLoading && data?.results.length === 0 && (
               <Text c="dimmed" ta="center" mt="md">

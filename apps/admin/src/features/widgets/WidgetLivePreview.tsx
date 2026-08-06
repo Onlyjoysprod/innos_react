@@ -1,13 +1,14 @@
-import { Alert, Badge, Box, Group, Stack, Text } from '@mantine/core'
-import { DatePickerInput } from '@mantine/dates'
+import { Alert, Box, Group, Stack, Text } from '@mantine/core'
 import { useDisclosure, useElementSize } from '@mantine/hooks'
 import { ApiError, LayoutEnum, useWidgetConfigRetrieve, type Widget } from '@innos/api'
 import { IconAlertCircle } from '@tabler/icons-react'
 import { useState, type ElementType } from 'react'
 import { useTranslation } from 'react-i18next'
 import { mergeWidgetTheme } from './theme'
+import { useWidgetAvailability } from './useWidgetAvailability'
 import { WidgetBookingModal } from './WidgetBookingModal'
 import { WidgetCatalogGrid } from './WidgetCatalogGrid'
+import { WidgetDateRangeField } from './WidgetDateRangeField'
 import { WidgetGuestsPicker } from './WidgetGuestsPicker'
 import { WidgetThemedButton } from './WidgetThemedButton'
 
@@ -24,11 +25,21 @@ export function WidgetLivePreview({ widget }: WidgetLivePreviewProps) {
   const [dateRange, setDateRange] = useState<[string | null, string | null]>([null, null])
   const [adults, setAdults] = useState(2)
   const [childAges, setChildAges] = useState<number[]>([])
+  const [earlyCheckin, setEarlyCheckin] = useState(false)
+  const [lateCheckout, setLateCheckout] = useState(false)
   const [bookingModalOpened, { open: openBookingModal, close: closeBookingModal }] = useDisclosure(false)
 
   const isBooking = widget.widget_type === 'booking'
   const [checkIn, checkOut] = dateRange
   const canSearch = Boolean(checkIn && checkOut)
+  const availability = useWidgetAvailability(widgetKey, {
+    enabled: isBooking,
+    checkIn,
+    checkOut,
+    earlyCheckin,
+    lateCheckout,
+    onSelectionInvalid: () => setDateRange([null, null]),
+  })
 
   const breakpoint = widget.layout_breakpoint ?? 768
   const useRowLayout =
@@ -62,28 +73,22 @@ export function WidgetLivePreview({ widget }: WidgetLivePreviewProps) {
           padding: 16,
         }}
       >
-        {configQuery.data && (
-          <Group justify="space-between" mb="sm">
-            <Text fw={600} size="sm">
-              {configQuery.data.name}
-            </Text>
-            <Badge color={isBooking ? 'blue' : 'grape'} variant="light">
-              {isBooking ? t('widgets.typeBooking') : t('widgets.typeCatalog')}
-            </Badge>
-          </Group>
-        )}
-
         {isBooking ? (
           <SearchLayout gap="sm" align={useRowLayout ? 'flex-end' : undefined} wrap={useRowLayout ? 'nowrap' : undefined}>
-            <DatePickerInput
-              type="range"
-              valueFormat="DD.MM.YYYY"
+            <WidgetDateRangeField
               label={`${t('widgets.preview.checkInLabel')} — ${t('widgets.preview.checkOutLabel')}`}
               value={dateRange}
               onChange={setDateRange}
-              minDate={new Date()}
-              styles={{ input: { borderRadius: theme.container.border_radius } }}
+              excludeDate={availability.excludeDate}
+              getDayProps={availability.getDayProps}
+              inputBorderRadius={theme.container.border_radius}
               style={useRowLayout ? { flex: 2 } : undefined}
+              showEarlyCheckin={Boolean(configQuery.data?.early_checkin_available)}
+              earlyCheckin={earlyCheckin}
+              onEarlyCheckinChange={setEarlyCheckin}
+              showLateCheckout={Boolean(configQuery.data?.late_checkout_available)}
+              lateCheckout={lateCheckout}
+              onLateCheckoutChange={setLateCheckout}
             />
             <Box style={useRowLayout ? { flex: 1 } : undefined}>
               <WidgetGuestsPicker
@@ -115,6 +120,8 @@ export function WidgetLivePreview({ widget }: WidgetLivePreviewProps) {
           initialDateRange={dateRange}
           initialAdults={adults}
           initialChildAges={childAges}
+          initialEarlyCheckin={earlyCheckin}
+          initialLateCheckout={lateCheckout}
         />
       )}
     </Stack>

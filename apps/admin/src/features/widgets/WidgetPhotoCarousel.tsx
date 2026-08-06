@@ -1,5 +1,5 @@
 import { ActionIcon, Box, Group } from '@mantine/core'
-import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react'
+import { IconChevronLeft, IconChevronRight, IconMaximize } from '@tabler/icons-react'
 import { useState } from 'react'
 import { WidgetMediaImage } from './WidgetMediaImage'
 
@@ -8,9 +8,17 @@ interface WidgetPhotoCarouselProps {
   alt: string
   radius?: number
   height?: number | string
+  /** When provided, shows an expand icon and makes the image itself clickable — opens at the currently active slide. */
+  onExpand?: (index: number) => void
 }
 
-export function WidgetPhotoCarousel({ images, alt, radius = 8, height = 160 }: WidgetPhotoCarouselProps) {
+export function WidgetPhotoCarousel({
+  images,
+  alt,
+  radius = 8,
+  height = 160,
+  onExpand,
+}: WidgetPhotoCarouselProps) {
   const [index, setIndex] = useState(0)
 
   if (images.length === 0) {
@@ -30,12 +38,40 @@ export function WidgetPhotoCarousel({ images, alt, radius = 8, height = 160 }: W
   }
 
   return (
-    <Box style={{ position: 'relative', height, borderRadius: radius, overflow: 'hidden' }}>
+    <Box
+      style={{
+        position: 'relative',
+        height,
+        borderRadius: radius,
+        overflow: 'hidden',
+        cursor: onExpand ? 'zoom-in' : undefined,
+      }}
+      onClick={onExpand ? () => onExpand(activeIndex) : undefined}
+    >
       <img
+        key={activeIndex}
         src={images[activeIndex]}
         alt={alt}
+        className="widget-carousel-fade"
         style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
       />
+      {onExpand && (
+        <ActionIcon
+          variant="filled"
+          color="dark"
+          size="sm"
+          radius="xl"
+          aria-label={alt}
+          className="widget-icon-button"
+          style={{ position: 'absolute', bottom: 6, right: 6 }}
+          onClick={(event) => {
+            event.stopPropagation()
+            onExpand(activeIndex)
+          }}
+        >
+          <IconMaximize size={14} />
+        </ActionIcon>
+      )}
       {images.length > 1 && (
         <>
           <ActionIcon
@@ -43,7 +79,14 @@ export function WidgetPhotoCarousel({ images, alt, radius = 8, height = 160 }: W
             color="dark"
             size="sm"
             radius="xl"
-            style={{ position: 'absolute', top: '50%', left: 6, transform: 'translateY(-50%)', opacity: 0.75 }}
+            aria-label="prev"
+            className="widget-icon-button"
+            style={{
+              position: 'absolute',
+              top: '50%',
+              left: 6,
+              ['--widget-icon-base-transform' as string]: 'translateY(-50%)',
+            }}
             onClick={goPrev}
           >
             <IconChevronLeft size={14} />
@@ -53,12 +96,23 @@ export function WidgetPhotoCarousel({ images, alt, radius = 8, height = 160 }: W
             color="dark"
             size="sm"
             radius="xl"
-            style={{ position: 'absolute', top: '50%', right: 6, transform: 'translateY(-50%)', opacity: 0.75 }}
+            aria-label="next"
+            className="widget-icon-button"
+            style={{
+              position: 'absolute',
+              top: '50%',
+              right: 6,
+              ['--widget-icon-base-transform' as string]: 'translateY(-50%)',
+            }}
             onClick={goNext}
           >
             <IconChevronRight size={14} />
           </ActionIcon>
-          <Group gap={4} justify="center" style={{ position: 'absolute', bottom: 6, left: 0, right: 0 }}>
+          <Group
+            gap={4}
+            justify="center"
+            style={{ position: 'absolute', bottom: 6, left: 0, right: 0 }}
+          >
             {images.map((_, i) => (
               <Box
                 key={i}

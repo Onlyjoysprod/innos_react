@@ -12,7 +12,12 @@ import {
   TextInput,
 } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
-import { useV1UnitCategoriesCreate, useV1UnitCategoriesUpdate, type UnitCategory } from '@innos/api'
+import {
+  useV1UnitCategoriesCreate,
+  useV1UnitCategoriesUpdate,
+  useV1UsersMeRetrieve,
+  type UnitCategory,
+} from '@innos/api'
 import type { TFunction } from 'i18next'
 import { Controller, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
@@ -20,6 +25,7 @@ import { z } from 'zod'
 import { MediaManager } from '../uploads/MediaManager'
 import { FieldLabel } from '../../shared/ui/FieldLabel'
 import { extractErrorMessage } from '../../shared/api/error'
+import { CategoryServicesSection } from './CategoryServicesSection'
 
 function createCategoryFormSchema(t: TFunction) {
   return z.object({
@@ -62,6 +68,7 @@ export function UnitCategoryFormModal({
 }: UnitCategoryFormModalProps) {
   const { t } = useTranslation()
   const isEdit = Boolean(category)
+  const { data: me } = useV1UsersMeRetrieve()
 
   const {
     register,
@@ -109,7 +116,12 @@ export function UnitCategoryFormModal({
           />
 
           <Textarea
-            label={t('categories.form.descriptionLabel')}
+            label={
+              <FieldLabel
+                text={t('categories.form.descriptionLabel')}
+                hint={t('categories.form.descriptionHint')}
+              />
+            }
             autosize
             minRows={2}
             {...register('description')}
@@ -182,6 +194,15 @@ export function UnitCategoryFormModal({
             <Text size="sm" c="dimmed">
               {t('categories.form.photoSaveHint')}
             </Text>
+          )}
+
+          <Divider label={t('categories.form.servicesSectionTitle')} labelPosition="left" />
+          {!isEdit ? (
+            <Text size="sm" c="dimmed">
+              {t('categories.form.servicesSaveHint')}
+            </Text>
+          ) : (
+            <CategoryServicesSection categoryId={category!.id} currency={me?.currency} />
           )}
 
           <Group justify="flex-end" mt="sm">

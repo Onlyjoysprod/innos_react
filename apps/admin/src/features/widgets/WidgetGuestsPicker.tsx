@@ -70,6 +70,11 @@ export function WidgetGuestsPicker({
               border: '1px solid var(--mantine-color-gray-4)',
               borderRadius: triggerRadius,
               padding: '8px 12px',
+              // Explicit, matching the date field's own opaque input background —
+              // without it the transparent UnstyledButton lets the widget
+              // container's configurable background_color show through, so this
+              // field would visually "inherit" a color the date field never does.
+              backgroundColor: 'var(--mantine-color-body)',
             }}
           >
             <Text size="sm">{summary}</Text>

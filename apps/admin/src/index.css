@@ -59,3 +59,54 @@ body {
   opacity: 1;
   pointer-events: auto;
 }
+
+/* Widget photo carousel/lightbox (WidgetPhotoCarousel, WidgetImageLightbox) —
+   fade-in when switching slides. The <img> is remounted via key={activeIndex}
+   so this replays on every slide change, not just the first render. */
+@keyframes widget-carousel-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.widget-carousel-fade {
+  animation: widget-carousel-fade-in 220ms ease;
+}
+
+/* Widget carousel/lightbox icon buttons (prev/next/expand/close) — plain
+   :hover, can't be expressed via inline style. --widget-icon-base-transform
+   carries each button's own positioning transform (e.g. translateY(-50%) for
+   vertically-centered prev/next arrows) so the hover scale composes with it
+   instead of replacing it; corner buttons that don't set it fall back to
+   `none` from the class itself. */
+.widget-icon-button {
+  --widget-icon-base-transform: none;
+  opacity: 0.75;
+  transform: var(--widget-icon-base-transform);
+  transition:
+    opacity 150ms ease,
+    transform 150ms ease;
+}
+
+.widget-icon-button:hover {
+  opacity: 1;
+  transform: var(--widget-icon-base-transform) scale(1.1);
+}
+
+/* Fixed-style widget surfaces (WidgetBookingModal) — Mantine's own Button/
+   ActionIcon hover here changes background-color/color instantly, with no
+   transition-timing declared on the base class, so it snaps. Both render as
+   plain <button> elements — this just adds the missing timing on top of
+   Mantine's own hover rule, it doesn't replace it. Theme-configurable widget
+   buttons (WidgetThemedButton) simulate hover via local state instead of CSS
+   and carry their own inline transition, so they're unaffected by this. */
+.widget-fixed-surface button {
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}

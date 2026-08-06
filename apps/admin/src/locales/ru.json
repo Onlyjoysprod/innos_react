@@ -199,11 +199,24 @@
       "nameLabel": "Название",
       "nameRequired": "Введите название",
       "descriptionLabel": "Описание",
+      "descriptionHint": "Общее описание номеров этой категории. Переопределяется, если у конкретного юнита указано собственное описание",
       "useSharedMediaLabel": "Общие фото/видео для всех единиц категории",
       "childAgeFromHint": "Пусто — применяются настройки отеля, а если там тоже пусто — из профиля",
       "photoSaveHint": "Сохраните категорию, чтобы добавить фото",
       "createdMessage": "Категория создана",
-      "updatedMessage": "Категория обновлена"
+      "updatedMessage": "Категория обновлена",
+      "servicesSectionTitle": "Услуги",
+      "servicesSaveHint": "Сохраните категорию, чтобы настроить услуги",
+      "services": {
+        "sectionHint": "Доступны всем единицам этой категории. Услуги, подключённые отдельно к юниту, объединяются с услугами категории, но настройки «включена/отключена» внутри самого юнита имеют приоритет.",
+        "availableLabel": "Доступна",
+        "unavailableLabel": "Недоступна",
+        "addServiceLabel": "Добавить услугу",
+        "addServicePlaceholder": "Выберите услугу",
+        "addedMessage": "Услуга добавлена",
+        "removedMessage": "Услуга удалена",
+        "availabilityUpdatedMessage": "Доступность услуги обновлена"
+      }
     }
   },
   "units": {
@@ -281,7 +294,7 @@
       "servicesSectionTitle": "Услуги",
       "servicesSaveHint": "Сохраните единицу, чтобы настроить услуги",
       "services": {
-        "sectionHint": "Предлагаются гостю как дополнительные при бронировании",
+        "sectionHint": "Предлагаются гостю как дополнительные при бронировании. Услуги юнита объединяются с услугами, привязанными к его категории, но настройки «включена/отключена» внутри юнита имеют приоритет.",
         "availableLabel": "Доступна",
         "unavailableLabel": "Недоступна",
         "addServiceLabel": "Добавить услугу",
@@ -934,7 +947,8 @@
         "previewLabel": "Предпросмотр стиля",
         "mockUnitName": "Название юнита",
         "mockUnitPrice": "от 3 500 ₽ / ночь",
-        "mockButton": "Забронировать"
+        "mockButton": "Забронировать",
+        "mockDateRangeText": "10.08.2026 – 14.08.2026"
       },
       "domains": {
         "label": "Разрешённые домены",
@@ -980,13 +994,18 @@
       "viewDatesButton": "Посмотреть даты",
       "showMoreButton": "Показать ещё",
       "noCategoryLabel": "Без категории",
-      "standaloneUnitsLabel": "Самостоятельные юниты"
+      "standaloneUnitsLabel": "Самостоятельные юниты",
+      "earlyCheckinLabel": "Ранний заезд",
+      "lateCheckoutLabel": "Поздний выезд"
     },
     "booking": {
       "searchTitle": "Выбор дат",
-      "detailsTitle": "Контактные данные",
+      "detailsTitle": "Оформление брони",
+      "bookingSectionTitle": "Бронирование",
+      "contactSectionTitle": "Контактные данные",
       "awaitingPaymentTitle": "Оплата сервисного сбора",
       "createdTitle": "Бронирование",
+      "canceledTitle": "Оплата отменена",
       "pickDatesHint": "Выберите даты, чтобы увидеть наличие",
       "noAvailability": "Нет доступных номеров на эти даты",
       "fromPrice": "от {{amount}}",
@@ -996,17 +1015,27 @@
       "lastNameLabel": "Фамилия",
       "emailLabel": "Email",
       "phoneLabel": "Телефон",
-      "awaitingPaymentMessage": "Мы открыли страницу оплаты сервисного сбора в новом окне. Оплатите, чтобы завершить бронирование.",
+      "awaitingPaymentMessage": "Мы открыли страницу оплаты сервисного сбора в новом окне. Оплатите — эта страница обновится автоматически.",
       "retryPaymentButton": "Повторить попытку оплаты",
-      "awaitingPaymentDoneButton": "Я оплатил — показать бронь",
+      "reopenPaymentButton": "Открыть страницу оплаты ещё раз",
       "createdMessage": "Бронирование создано",
       "bookingNumberLabel": "Номер брони",
       "totalPriceLabel": "Сумма",
       "depositNotice": "Депозит ({{amount}}) нужно будет оплатить для подтверждения брони. С Вами свяжется менеджер для подтверждения брони.",
+      "canceledMessage": "Оплата не прошла",
+      "canceledHint": "Бронирование отменено. Вы можете начать поиск заново.",
       "serviceFeeLabel": "Сервисный сбор",
       "depositLabel": "Депозит",
       "dueAtCheckInLabel": "К оплате при заселении",
-      "payNowLabel": "К оплате сейчас"
+      "payNowLabel": "К оплате сейчас",
+      "earlyCheckinHoursLabel": "Количество часов раннего заезда",
+      "lateCheckoutHoursLabel": "Количество часов позднего выезда",
+      "ratePlanSelectLabel": "Тариф",
+      "includedServicesTitle": "Включено в тариф",
+      "optionalServicesTitle": "Дополнительные услуги",
+      "additionalServicesFeeLabel": "Доп. услуги",
+      "perNight": "{{amount}} / сутки",
+      "bestPriceBadge": "Лучшая цена"
     }
   }
 }

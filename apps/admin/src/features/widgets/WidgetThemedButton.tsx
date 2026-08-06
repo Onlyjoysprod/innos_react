@@ -26,6 +26,7 @@ export function WidgetThemedButton({ theme, style, ...buttonProps }: WidgetTheme
         color: hovered ? theme.text_hover_color : theme.text_color,
         border: theme.border_width > 0 ? `${theme.border_width}px solid ${hovered ? theme.border_hover_color : theme.border_color}` : 'none',
         borderRadius: theme.border_radius,
+        transition: 'background-color 150ms ease, color 150ms ease, border-color 150ms ease',
         ...style,
       }}
     />
