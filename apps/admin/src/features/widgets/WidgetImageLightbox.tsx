@@ -50,6 +50,7 @@ export function WidgetImageLightbox({
       withCloseButton={false}
       radius={0}
       overlayProps={{ backgroundOpacity: 0.75, blur: 4 }}
+      transitionProps={{ transition: 'fade', duration: 200 }}
       styles={{
         body: { padding: 0, height: '100%' },
         content: { backgroundColor: 'transparent', boxShadow: 'none' },

@@ -1,10 +1,14 @@
-import { Alert, Avatar, Button, Card, Group, SimpleGrid, Skeleton, Stack, Text } from '@mantine/core'
+import { Alert, Avatar, Badge, Box, Card, Group, Select, Skeleton, Stack, Text } from '@mantine/core'
 import { ApiError, useWidgetHotelsList, useWidgetUnitsList, type Widget, type WidgetHotel, type WidgetUnit } from '@innos/api'
-import { IconAlertCircle, IconBuildingSkyscraper } from '@tabler/icons-react'
+import { IconAlertCircle, IconBuildingSkyscraper, IconCircleCheck } from '@tabler/icons-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
+import { formatMoney } from '../../shared/utils/currency'
 import type { WidgetThemeConfig } from './theme'
 import { WidgetBookingModal } from './WidgetBookingModal'
+import { WidgetCardSlider } from './WidgetCardSlider'
+import { WidgetImageLightbox } from './WidgetImageLightbox'
 import { WidgetPhotoCarousel } from './WidgetPhotoCarousel'
 import { WidgetThemedButton } from './WidgetThemedButton'
 
@@ -13,59 +17,58 @@ interface WidgetCatalogGridProps {
   theme: WidgetThemeConfig
 }
 
-interface UnitGroup {
-  hotel: WidgetHotel | null
-  categoryName: string | null
-  units: WidgetUnit[]
+type FilterValue = 'all' | 'other' | 'standalone' | `category:${number}`
+
+interface FilterOption {
+  value: FilterValue
+  label: string
 }
 
-function groupUnits(units: WidgetUnit[], hotels: WidgetHotel[]): UnitGroup[] {
-  const hotelById = new Map(hotels.map((h) => [h.id, h]));
-  // Preserve first-seen order for both hotel buckets and category
-  // sub-buckets within each hotel — deterministic across renders since the
-  // source `units` array order doesn't change between re-fetches with the
-  // same params.
-  const hotelOrder: (number | null)[] = []
-  const byHotel = new Map<number | null, WidgetUnit[]>()
+// Filter dimension flattens hotel+category into one axis, per explicit
+// product spec: "Все" / one option per distinct category / "Остальные
+// номера" (hotel-attached, no category) / "Отдельные помещения"
+// (standalone, no hotel). Hidden entirely when there's nothing to filter —
+// e.g. a widget scoped to exactly one category, or an all-standalone scope —
+// not just individual options within it.
+function buildFilterOptions(units: readonly WidgetUnit[], t: TFunction): FilterOption[] {
+  const categories = new Map<number, string>()
+  let hasOther = false
+  let hasStandalone = false
   for (const unit of units) {
-    const hotelKey = unit.hotel ?? null
-    if (!byHotel.has(hotelKey)) {
-      hotelOrder.push(hotelKey)
-      byHotel.set(hotelKey, [])
+    if (unit.hotel == null) {
+      hasStandalone = true
+    } else if (unit.category != null) {
+      if (!categories.has(unit.category)) categories.set(unit.category, unit.category_name ?? '')
+    } else {
+      hasOther = true
     }
-    byHotel.get(hotelKey)!.push(unit)
   }
 
-  const groups: UnitGroup[] = []
-  for (const hotelKey of hotelOrder) {
-    const hotelUnits = byHotel.get(hotelKey)!
-    const categoryOrder: (string | null)[] = []
-    const byCategory = new Map<string | null, WidgetUnit[]>()
-    for (const unit of hotelUnits) {
-      const categoryKey = unit.category_name ?? null
-      if (!byCategory.has(categoryKey)) {
-        categoryOrder.push(categoryKey)
-        byCategory.set(categoryKey, [])
-      }
-      byCategory.get(categoryKey)!.push(unit)
-    }
-    for (const categoryKey of categoryOrder) {
-      groups.push({
-        hotel: hotelKey != null ? (hotelById.get(hotelKey) ?? null) : null,
-        categoryName: categoryKey,
-        units: byCategory.get(categoryKey)!,
-      })
-    }
+  const bucketCount = categories.size + (hasOther ? 1 : 0) + (hasStandalone ? 1 : 0)
+  if (bucketCount <= 1) return []
+
+  const options: FilterOption[] = [{ value: 'all', label: t('widgets.preview.filterAll') }]
+  for (const [categoryId, categoryName] of categories) {
+    options.push({ value: `category:${categoryId}`, label: categoryName })
   }
-  return groups
+  if (hasOther) options.push({ value: 'other', label: t('widgets.preview.filterOtherUnits') })
+  if (hasStandalone) options.push({ value: 'standalone', label: t('widgets.preview.standaloneUnitsLabel') })
+  return options
+}
+
+function matchesFilter(unit: WidgetUnit, filter: FilterValue): boolean {
+  if (filter === 'all') return true
+  if (filter === 'standalone') return unit.hotel == null
+  if (filter === 'other') return unit.hotel != null && unit.category == null
+  return unit.category === Number(filter.slice('category:'.length))
 }
 
 export function WidgetCatalogGrid({ widget, theme }: WidgetCatalogGridProps) {
   const { t } = useTranslation()
   const widgetKey = widget.widget_key
-  const columns = widget.catalog_columns ?? 3
-  const rows = widget.catalog_rows ?? 3
+  const desktopCardsPerView = widget.catalog_cards_per_slide ?? 3
   const [bookingUnitId, setBookingUnitId] = useState<number | null>(null)
+  const [filter, setFilter] = useState<FilterValue>('all')
 
   const hotelsQuery = useWidgetHotelsList(widgetKey)
   const unitsQuery = useWidgetUnitsList(widgetKey, undefined)
@@ -87,7 +90,7 @@ export function WidgetCatalogGrid({ widget, theme }: WidgetCatalogGridProps) {
   const hotels = hotelsQuery.data ?? []
 
   if (isLoading) {
-    return <Skeleton height={160} />
+    return <Skeleton height={260} />
   }
 
   if (units.length === 0) {
@@ -98,28 +101,44 @@ export function WidgetCatalogGrid({ widget, theme }: WidgetCatalogGridProps) {
     )
   }
 
-  const onViewDates = (unitId: number) => setBookingUnitId(unitId)
+  const hotelById = new Map(hotels.map((h) => [h.id, h]))
+  const filterOptions = buildFilterOptions(units, t)
+  const visibleUnits = filterOptions.length > 0 ? units.filter((unit) => matchesFilter(unit, filter)) : units
 
   return (
     <>
-      {units.length === 1 ? (
-        <SimpleGrid cols={{ base: 1, sm: columns }} spacing="sm">
-          <WidgetCatalogCard unit={units[0]} hotel={hotels.find((h) => h.id === units[0].hotel)} theme={theme} onViewDates={onViewDates} />
-        </SimpleGrid>
-      ) : (
-        <Stack gap="lg">
-          {groupUnits(units, hotels).map((group, index) => (
-            <UnitGroupSection
-              key={`${group.hotel?.id ?? 'standalone'}-${group.categoryName ?? 'none'}-${index}`}
-              group={group}
-              columns={columns}
-              initialVisible={columns * rows}
-              theme={theme}
-              onViewDates={onViewDates}
-            />
-          ))}
-        </Stack>
-      )}
+      <Stack gap="md">
+        {filterOptions.length > 0 && (
+          <Select
+            data={filterOptions}
+            value={filter}
+            onChange={(value) => setFilter((value as FilterValue) ?? 'all')}
+            allowDeselect={false}
+            w={{ base: '100%', sm: 260 }}
+            styles={{ input: { borderRadius: theme.container.border_radius } }}
+          />
+        )}
+
+        {visibleUnits.length > 0 ? (
+          <WidgetCardSlider
+            items={visibleUnits}
+            getKey={(unit) => unit.id}
+            desktopCardsPerView={desktopCardsPerView}
+            renderCard={(unit) => (
+              <WidgetCatalogCard
+                unit={unit}
+                hotel={unit.hotel != null ? hotelById.get(unit.hotel) : undefined}
+                theme={theme}
+                onViewDates={setBookingUnitId}
+              />
+            )}
+          />
+        ) : (
+          <Text size="sm" c="dimmed">
+            {t('widgets.form.embed.previewEmpty')}
+          </Text>
+        )}
+      </Stack>
 
       <WidgetBookingModal
         key={bookingUnitId ?? 'closed'}
@@ -132,59 +151,6 @@ export function WidgetCatalogGrid({ widget, theme }: WidgetCatalogGridProps) {
   )
 }
 
-interface UnitGroupSectionProps {
-  group: UnitGroup
-  columns: number
-  initialVisible: number
-  theme: WidgetThemeConfig
-  onViewDates: (unitId: number) => void
-}
-
-function UnitGroupSection({ group, columns, initialVisible, theme, onViewDates }: UnitGroupSectionProps) {
-  const { t } = useTranslation()
-  const [expanded, setExpanded] = useState(false)
-  const visibleUnits = expanded ? group.units : group.units.slice(0, initialVisible)
-  const hasMore = group.units.length > visibleUnits.length
-
-  return (
-    <Stack gap="xs">
-      <Group gap={8}>
-        {group.hotel ? (
-          <>
-            <Avatar src={group.hotel.logo_url} radius="sm" size={20} color="blue">
-              <IconBuildingSkyscraper size={12} />
-            </Avatar>
-            <Text fw={600} size="sm">
-              {group.hotel.name}
-            </Text>
-          </>
-        ) : (
-          <Text fw={600} size="sm">
-            {t('widgets.preview.standaloneUnitsLabel')}
-          </Text>
-        )}
-        {group.categoryName !== null && (
-          <Text size="sm" c="dimmed">
-            · {group.categoryName}
-          </Text>
-        )}
-      </Group>
-
-      <SimpleGrid cols={{ base: 1, sm: columns }} spacing="sm">
-        {visibleUnits.map((unit) => (
-          <WidgetCatalogCard key={unit.id} unit={unit} hotel={group.hotel ?? undefined} theme={theme} onViewDates={onViewDates} />
-        ))}
-      </SimpleGrid>
-
-      {hasMore && (
-        <Button variant="subtle" size="xs" onClick={() => setExpanded(true)} style={{ alignSelf: 'flex-start' }}>
-          {t('widgets.preview.showMoreButton')}
-        </Button>
-      )}
-    </Stack>
-  )
-}
-
 interface WidgetCatalogCardProps {
   unit: WidgetUnit
   hotel?: WidgetHotel
@@ -192,23 +158,103 @@ interface WidgetCatalogCardProps {
   onViewDates: (unitId: number) => void
 }
 
+// No rate plan/price badge here — no dates are picked yet at this stage, so
+// there's nothing to price. Included/optional services instead reflect the
+// unit/category's own free vs. paid services (see widget/serializers.py —
+// get_services with no start_date/end_date resolves rate_plan=None, which is
+// exactly "free unit/category services" vs "paid unit/category services",
+// no tariff involved).
 function WidgetCatalogCard({ unit, hotel, theme, onViewDates }: WidgetCatalogCardProps) {
   const { t } = useTranslation()
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
+  const included = unit.services.included
+  const optional = unit.services.optional
 
   return (
-    <Card withBorder padding="sm" style={{ borderColor: theme.container.border_color, borderRadius: theme.container.border_radius }}>
-      <WidgetPhotoCarousel images={unit.images} alt={unit.name} radius={Math.max(theme.container.border_radius - 4, 0)} />
-      <Text fw={600} size="sm" mt="xs" style={{ color: theme.text.color }}>
-        {unit.name}
-      </Text>
-      {hotel && (
-        <Text size="xs" c="dimmed">
-          {hotel.name}
-        </Text>
-      )}
-      <WidgetThemedButton theme={theme.button} size="xs" mt="sm" fullWidth onClick={() => onViewDates(unit.id)}>
-        {t('widgets.preview.viewDatesButton')}
-      </WidgetThemedButton>
-    </Card>
+    <>
+      <Card
+        withBorder
+        padding="sm"
+        h="100%"
+        style={{
+          borderColor: theme.container.border_color,
+          borderRadius: theme.container.border_radius,
+          display: 'flex',
+          flexDirection: 'column',
+        }}
+      >
+        <Box style={{ flex: 1 }}>
+          <WidgetPhotoCarousel
+            images={unit.images}
+            alt={unit.name}
+            height={180}
+            radius={Math.max(theme.container.border_radius - 4, 0)}
+            onExpand={setLightboxIndex}
+          />
+          <Text fw={600} size="sm" mt="xs" style={{ color: theme.container.text_color }}>
+            {unit.name}
+          </Text>
+          {hotel && (
+            <Group gap={6} mt={2} wrap="nowrap">
+              <Avatar src={hotel.logo_url} radius="sm" size={16} color="blue">
+                <IconBuildingSkyscraper size={10} />
+              </Avatar>
+              <Text size="xs" truncate style={{ color: theme.container.text_color, opacity: 0.7 }}>
+                {hotel.name}
+              </Text>
+            </Group>
+          )}
+          {unit.effective_description && (
+            <Text size="xs" mt={4} lineClamp={2} style={{ color: theme.container.text_color, opacity: 0.7 }}>
+              {unit.effective_description}
+            </Text>
+          )}
+
+          {included.length > 0 && (
+            <Group gap={4} wrap="wrap" mt={8}>
+              {included.map((service) => (
+                <Badge
+                  key={service.id}
+                  variant="light"
+                  color="teal"
+                  radius="xl"
+                  size="sm"
+                  leftSection={<IconCircleCheck size={11} />}
+                  style={{ textTransform: 'none', fontWeight: 500 }}
+                >
+                  {service.name}
+                </Badge>
+              ))}
+            </Group>
+          )}
+
+          {optional.length > 0 && (
+            <Stack gap={2} mt={8}>
+              {optional.map((service) => (
+                <Group key={service.id} gap={6} justify="space-between" wrap="nowrap">
+                  <Text size="xs" c="dimmed" truncate>
+                    {service.name}
+                  </Text>
+                  <Text size="xs" c="dimmed" style={{ flexShrink: 0 }}>
+                    {t('widgets.booking.perNight', { amount: formatMoney(service.price ?? 0, unit.currency) })}
+                  </Text>
+                </Group>
+              ))}
+            </Stack>
+          )}
+        </Box>
+
+        <WidgetThemedButton theme={theme.button} size="xs" mt="sm" fullWidth onClick={() => onViewDates(unit.id)}>
+          {t('widgets.preview.viewDatesButton')}
+        </WidgetThemedButton>
+      </Card>
+      <WidgetImageLightbox
+        images={unit.images}
+        alt={unit.name}
+        initialIndex={lightboxIndex ?? 0}
+        opened={lightboxIndex !== null}
+        onClose={() => setLightboxIndex(null)}
+      />
+    </>
   )
 }

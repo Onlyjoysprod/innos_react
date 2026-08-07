@@ -1,4 +1,4 @@
-import { Box, ColorInput, Divider, Grid, NumberInput, Stack, Text } from '@mantine/core'
+import { Badge, Box, ColorInput, Divider, Grid, NumberInput, Stack, Text } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
 import {
   WIDGET_BUTTON_COLOR_KEYS,
@@ -12,12 +12,13 @@ import { WidgetThemedButton } from './WidgetThemedButton'
 interface WidgetThemeSectionProps {
   theme: WidgetThemeConfig
   onChange: (theme: WidgetThemeConfig) => void
-  showTextSection: boolean
+  isCatalog: boolean
 }
 
 const CONTAINER_COLOR_LABEL_KEYS: Record<(typeof WIDGET_CONTAINER_COLOR_KEYS)[number], string> = {
   background_color: 'widgets.form.theme.backgroundColorLabel',
   border_color: 'widgets.form.theme.borderColorLabel',
+  text_color: 'widgets.form.theme.containerTextColorLabel',
 }
 
 const BUTTON_COLOR_LABEL_KEYS: Record<(typeof WIDGET_BUTTON_COLOR_KEYS)[number], string> = {
@@ -29,7 +30,7 @@ const BUTTON_COLOR_LABEL_KEYS: Record<(typeof WIDGET_BUTTON_COLOR_KEYS)[number],
   border_hover_color: 'widgets.form.theme.buttonBorderHoverColorLabel',
 }
 
-export function WidgetThemeSection({ theme, onChange, showTextSection }: WidgetThemeSectionProps) {
+export function WidgetThemeSection({ theme, onChange, isCatalog }: WidgetThemeSectionProps) {
   const { t } = useTranslation()
 
   const setContainerField = <K extends keyof WidgetContainerTheme>(key: K, value: WidgetContainerTheme[K]) => {
@@ -38,10 +39,6 @@ export function WidgetThemeSection({ theme, onChange, showTextSection }: WidgetT
 
   const setButtonField = <K extends keyof WidgetButtonTheme>(key: K, value: WidgetButtonTheme[K]) => {
     onChange({ ...theme, button: { ...theme.button, [key]: value } })
-  }
-
-  const setTextColor = (value: string) => {
-    onChange({ ...theme, text: { color: value } })
   }
 
   return (
@@ -98,33 +95,21 @@ export function WidgetThemeSection({ theme, onChange, showTextSection }: WidgetT
             onChange={(value) => setButtonField('border_radius', typeof value === 'number' ? value : 0)}
           />
 
-          {showTextSection && (
-            <>
-              <Divider label={t('widgets.form.theme.textSectionTitle')} labelPosition="left" mt="sm" />
-              <ColorInput
-                label={t('widgets.form.theme.textColorLabel')}
-                format="hex"
-                value={theme.text.color}
-                onChange={setTextColor}
-              />
-            </>
-          )}
         </Stack>
       </Grid.Col>
       <Grid.Col span={{ base: 12, sm: 5 }}>
         <Text size="xs" c="dimmed" mb="xs">
           {t('widgets.form.theme.previewLabel')}
         </Text>
-        <WidgetStyleMock theme={theme} showText={showTextSection} />
+        <WidgetStyleMock theme={theme} isCatalog={isCatalog} />
       </Grid.Col>
     </Grid>
   )
 }
 
-// showText doubles as the booking/catalog switch (WidgetFormModal only ever
-// passes true for widget_type=catalog) — mirrors the real live preview, which
-// renders a search form for booking widgets and a card grid for catalog ones.
-function WidgetStyleMock({ theme, showText }: { theme: WidgetThemeConfig; showText: boolean }) {
+// isCatalog mirrors the real live preview, which renders a search form for
+// booking widgets and a card slider for catalog ones.
+function WidgetStyleMock({ theme, isCatalog }: { theme: WidgetThemeConfig; isCatalog: boolean }) {
   return (
     <Box
       style={{
@@ -134,11 +119,15 @@ function WidgetStyleMock({ theme, showText }: { theme: WidgetThemeConfig; showTe
         padding: 16,
       }}
     >
-      {showText ? <CatalogCardMock theme={theme} /> : <BookingSearchMock theme={theme} />}
+      {isCatalog ? <CatalogCardMock theme={theme} /> : <BookingSearchMock theme={theme} />}
     </Box>
   )
 }
 
+// Mirrors WidgetCatalogGrid's real WidgetCatalogCard shape (photo/name/
+// description/included-service badge/button) closely enough to preview the
+// owner-configurable parts — container.text_color drives the card's own
+// text, same as the real card.
 function CatalogCardMock({ theme }: { theme: WidgetThemeConfig }) {
   const { t } = useTranslation()
 
@@ -152,13 +141,23 @@ function CatalogCardMock({ theme }: { theme: WidgetThemeConfig }) {
           marginBottom: 12,
         }}
       />
-      <Text fw={600} size="sm" mb={4} style={{ color: theme.text.color }}>
+      <Text fw={600} size="sm" mb={2} style={{ color: theme.container.text_color }}>
         {t('widgets.form.theme.mockUnitName')}
       </Text>
-      <Text size="xs" mb="sm" style={{ color: theme.text.color, opacity: 0.7 }}>
-        {t('widgets.form.theme.mockUnitPrice')}
+      <Text size="xs" mb={8} lineClamp={1} style={{ color: theme.container.text_color, opacity: 0.7 }}>
+        {t('widgets.form.theme.mockUnitDescription')}
       </Text>
-      <WidgetThemedButton theme={theme.button} size="xs">
+      <Badge
+        variant="light"
+        color="teal"
+        radius="xl"
+        size="sm"
+        mb="sm"
+        style={{ textTransform: 'none', fontWeight: 500 }}
+      >
+        {t('widgets.form.theme.mockIncludedService')}
+      </Badge>
+      <WidgetThemedButton theme={theme.button} size="xs" fullWidth>
         {t('widgets.form.theme.mockButton')}
       </WidgetThemedButton>
     </>
@@ -166,8 +165,9 @@ function CatalogCardMock({ theme }: { theme: WidgetThemeConfig }) {
 }
 
 // Booking never themes its search-form fields beyond the container's border
-// radius (see theme.ts) — the trigger boxes below stay on the same fixed
-// body background as the real DatePickerInput/WidgetGuestsPicker do.
+// radius and the field labels' text_color (see theme.ts) — the trigger boxes
+// below stay on the same fixed body background as the real
+// DatePickerInput/WidgetGuestsPicker do.
 function BookingSearchMock({ theme }: { theme: WidgetThemeConfig }) {
   const { t } = useTranslation()
   const fieldStyle = {
@@ -180,7 +180,7 @@ function BookingSearchMock({ theme }: { theme: WidgetThemeConfig }) {
   return (
     <Stack gap="sm">
       <Box>
-        <Text size="xs" fw={500} mb={4}>
+        <Text size="xs" fw={500} mb={4} style={{ color: theme.container.text_color }}>
           {t('widgets.preview.checkInLabel')} — {t('widgets.preview.checkOutLabel')}
         </Text>
         <Box style={fieldStyle}>
@@ -190,7 +190,7 @@ function BookingSearchMock({ theme }: { theme: WidgetThemeConfig }) {
         </Box>
       </Box>
       <Box>
-        <Text size="xs" fw={500} mb={4}>
+        <Text size="xs" fw={500} mb={4} style={{ color: theme.container.text_color }}>
           {t('widgets.preview.guestsLabel')}
         </Text>
         <Box style={fieldStyle}>

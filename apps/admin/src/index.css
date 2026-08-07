@@ -110,3 +110,45 @@ body {
     border-color 150ms ease,
     box-shadow 150ms ease;
 }
+
+/* OTA-style floating cards on the fixed (non-themed) widget surfaces —
+   search-result unit cards, checkout/created summary cards. Shadow-only, no
+   border, so they read as "product cards" rather than the flat bordered
+   panels used across the rest of the admin UI. The hover lift only makes
+   sense on the clickable result cards (widget-ota-card-hover); static cards
+   (checkout/created) just use the resting shadow via Mantine's own
+   `shadow="sm"` prop instead of this class. */
+.widget-ota-card {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+:root[data-mantine-color-scheme='dark'] .widget-ota-card {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+
+.widget-ota-card-hover {
+  transition:
+    box-shadow 180ms ease,
+    transform 180ms ease;
+}
+
+.widget-ota-card-hover:hover {
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.16);
+  transform: translateY(-3px);
+}
+
+:root[data-mantine-color-scheme='dark'] .widget-ota-card-hover:hover {
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+}
+
+/* Soft tinted panel for the price-breakdown rows (WidgetBookingModal) —
+   Booking/Airbnb-style "price details" box, distinct from the plain-list
+   look the rest of the admin UI uses for row breakdowns. */
+.widget-price-panel {
+  background-color: var(--mantine-color-gray-1);
+  border-radius: var(--mantine-radius-md);
+}
+
+:root[data-mantine-color-scheme='dark'] .widget-price-panel {
+  background-color: var(--mantine-color-dark-6);
+}

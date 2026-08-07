@@ -14,6 +14,8 @@ interface WidgetDateRangeFieldProps {
   size?: string
   style?: CSSProperties
   inputBorderRadius?: number
+  /** Owner-configurable label color (theme.container.text_color) — undefined leaves Mantine's default (the fixed-style booking modal never passes this, see theme.ts). */
+  labelColor?: string
   showEarlyCheckin: boolean
   earlyCheckin: boolean
   onEarlyCheckinChange: (value: boolean) => void
@@ -36,6 +38,7 @@ export function WidgetDateRangeField({
   size,
   style,
   inputBorderRadius,
+  labelColor,
   showEarlyCheckin,
   earlyCheckin,
   onEarlyCheckinChange,
@@ -103,7 +106,10 @@ export function WidgetDateRangeField({
           value={displayValue}
           onClick={() => setOpened((o) => !o)}
           style={style}
-          styles={inputBorderRadius != null ? { input: { borderRadius: inputBorderRadius } } : undefined}
+          styles={{
+            input: inputBorderRadius != null ? { borderRadius: inputBorderRadius } : undefined,
+            label: labelColor != null ? { color: labelColor } : undefined,
+          }}
         />
       </Popover.Target>
       <Popover.Dropdown>

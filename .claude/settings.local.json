@@ -39,7 +39,23 @@
       "Bash(xargs grep -l -i \"widget\")",
       "Bash(xargs grep -l -i \"cancellation-preview\\\\|media upload\\\\|escape hatch\\\\|raw fetch\\\\|httpClient\")",
       "Read(///wsl.localhost/Ubuntu/home/kujaku/projects/innos_react/apps/admin/src/**)",
-      "Bash(node -e ' *)"
+      "Bash(node -e ' *)",
+      "PowerShell(wsl.exe -e bash -lc \"cd /home/kujaku/projects/innos_react && git log --oneline -15 && echo ---STATUS--- && git status\")",
+      "PowerShell(wsl.exe -e bash -lc 'ls -la /home/kujaku/projects/innos_react/.claude/skills 2>&1; echo ---backend---; ls -la /home/kujaku/projects/innos/.claude/skills 2>&1')",
+      "PowerShell(wsl.exe -e bash -lc 'ss -ltnp 2>/dev/null | grep -E \":3000|:8000\" || echo none-listening')",
+      "PowerShell(wsl.exe -e bash -lc \"ss -ltnp 2>/dev/null | grep -E '3000|8000'\")",
+      "PowerShell(wsl.exe -e bash -lc \"cd /home/kujaku/projects/innos && setsid nohup /home/kujaku/projects/venv_innos/bin/python manage.py runserver 0.0.0.0:8000 > /tmp/backend.log 2>&1 < /dev/null & disown; sleep 1; echo started\")",
+      "PowerShell(wsl.exe -e bash -lc \"cd /home/kujaku/projects/innos_react && setsid nohup pnpm dev:admin > /tmp/frontend.log 2>&1 < /dev/null & disown; sleep 1; echo started\")",
+      "PowerShell(wsl.exe -e bash -lc \"sleep 4; echo ---BACKEND---; tail -n 30 /tmp/backend.log; echo ---FRONTEND---; tail -n 30 /tmp/frontend.log; echo ---PORTS---; ss -ltnp 2>/dev/null | grep -E '3000|8000'\")",
+      "PowerShell(wsl.exe -e bash -lc \"which node; which pnpm; echo PATH=\\\\$PATH; command -v nvm; ls ~/.nvm/versions/node 2>/dev/null\")",
+      "PowerShell(wsl.exe -e bash -lc 'which node; which pnpm; echo PATH=$PATH; ls ~/.nvm/versions/node')",
+      "PowerShell(wsl.exe -e bash -lc 'export NVM_DIR=\"$HOME/.nvm\"; [ -s \"$NVM_DIR/nvm.sh\" ] && . \"$NVM_DIR/nvm.sh\"; nvm use v22.23.1; which node; which pnpm; node -v')",
+      "PowerShell(wsl.exe -e bash -lc 'export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use v22.23.1; cd /home/kujaku/projects/innos_react && setsid nohup pnpm dev:admin > /tmp/frontend.log 2>&1 < /dev/null & disown; sleep 5; tail -n 30 /tmp/frontend.log')",
+      "PowerShell(wsl.exe -e bash -lc 'export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use v22.23.1; cd /home/kujaku/projects/innos_react && pnpm --filter @innos/admin typecheck')",
+      "Bash(xargs grep -l \"getDayProps\")",
+      "Bash(xargs grep -l \"WidgetUnit\\\\b\")",
+      "Bash(xargs grep -l \"interface WidgetUnit \")",
+      "PowerShell(wsl.exe -e bash -lc 'export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use v22.23.1; cd /home/kujaku/projects/innos_react && pnpm api:generate')"
     ]
   }
 }

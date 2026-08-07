@@ -82,6 +82,7 @@ export function WidgetLivePreview({ widget }: WidgetLivePreviewProps) {
               excludeDate={availability.excludeDate}
               getDayProps={availability.getDayProps}
               inputBorderRadius={theme.container.border_radius}
+              labelColor={theme.container.text_color}
               style={useRowLayout ? { flex: 2 } : undefined}
               showEarlyCheckin={Boolean(configQuery.data?.early_checkin_available)}
               earlyCheckin={earlyCheckin}
@@ -97,6 +98,7 @@ export function WidgetLivePreview({ widget }: WidgetLivePreviewProps) {
                 childAges={childAges}
                 onChildAgesChange={setChildAges}
                 triggerRadius={theme.container.border_radius}
+                labelColor={theme.container.text_color}
               />
             </Box>
             <WidgetThemedButton theme={theme.button} disabled={!canSearch} onClick={openBookingModal} style={{ flexShrink: 0 }}>

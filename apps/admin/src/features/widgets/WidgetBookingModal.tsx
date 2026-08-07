@@ -20,6 +20,7 @@ import {
   Stack,
   Text,
   TextInput,
+  ThemeIcon,
 } from '@mantine/core'
 import {
   ApiError,
@@ -42,9 +43,11 @@ import {
   IconAlertCircle,
   IconArrowLeft,
   IconBuildingSkyscraper,
+  IconCalendar,
   IconCircleCheck,
   IconCircleX,
   IconFlame,
+  IconUser,
 } from '@tabler/icons-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -478,6 +481,7 @@ export function WidgetBookingModal({
       radius="lg"
       className="widget-fixed-surface"
       overlayProps={{ backgroundOpacity: 0.55, blur: 3 }}
+      transitionProps={{ transition: 'pop', duration: 200 }}
       title={
         step === 'details' ? (
           <Group gap={6} wrap="nowrap">
@@ -569,45 +573,108 @@ export function WidgetBookingModal({
           )}
 
           {step === 'details' && detailsUnit && breakdown && (
-            <Stack gap="md" pos="relative">
+            <Stack gap="sm" pos="relative">
               <LoadingOverlay
                 visible={
                   unitDetailQuery.isFetching || createMutation.isPending || payMutation.isPending
                 }
                 overlayProps={{ blur: 2 }}
               />
-              <Text fw={700} size="md">
-                {t('widgets.booking.bookingSectionTitle')}
-              </Text>
-              <Card withBorder radius="md" padding="md">
-                <WidgetPhotoCarousel
-                  images={detailsUnit.images}
-                  alt={detailsUnit.name}
-                  height={180}
-                  onExpand={setDetailsLightboxIndex}
-                />
-                <Text fw={700} size="lg" mt="sm">
-                  {detailsUnit.name}
-                </Text>
-                {detailsUnit.rate_plan && (
-                  <Text size="sm" c="dimmed">
-                    {detailsUnit.rate_plan.name}
-                  </Text>
+              <Card shadow="sm" radius="lg" padding="sm">
+                <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
+                  <WidgetPhotoCarousel
+                    images={detailsUnit.images}
+                    alt={detailsUnit.name}
+                    height={isMobile ? 180 : 260}
+                    onExpand={setDetailsLightboxIndex}
+                  />
+                  <Stack gap={6} justify="space-between">
+                    <Stack gap={6}>
+                      <Text fw={700} size="lg">
+                        {detailsUnit.name}
+                      </Text>
+                      {detailsUnit.rate_plan && (
+                        <Text size="md" fw={600} c="blue.7">
+                          {t('widgets.booking.ratePlanLabel', { name: detailsUnit.rate_plan.name })}
+                        </Text>
+                      )}
+                      {detailsUnit.effective_description && (
+                        <Text size="md" lineClamp={5}>
+                          {detailsUnit.effective_description}
+                        </Text>
+                      )}
+                    </Stack>
+                    <Stack gap={0}>
+                      <Text size="xs" c="dimmed" tt="uppercase" fw={600}>
+                        {t('widgets.booking.pricingSectionTitle')}
+                      </Text>
+                      <MoneyText size="32px">
+                        {formatMoney(breakdown.total, detailsUnit.currency)}
+                      </MoneyText>
+                      <Group gap={6} mt={4}>
+                        <IconCalendar size={16} color="var(--mantine-color-dimmed)" />
+                        <Text size="sm" fw={600}>
+                          {t('widgets.booking.stayDates', {
+                            checkIn: formatDateRu(checkIn!),
+                            checkOut: formatDateRu(checkOut!),
+                          })}
+                        </Text>
+                      </Group>
+                    </Stack>
+                  </Stack>
+                </SimpleGrid>
+
+                {detailsUnit.services.included.length > 0 && (
+                  <>
+                    <Divider
+                      mt="xs"
+                      mb={4}
+                      label={t('widgets.booking.includedServicesTitle')}
+                      labelPosition="left"
+                    />
+                    <Group gap={6} wrap="wrap">
+                      {detailsUnit.services.included.map((service) => (
+                        <Badge
+                          key={service.id}
+                          variant="light"
+                          color="teal"
+                          radius="xl"
+                          size="lg"
+                          leftSection={<IconCircleCheck size={13} />}
+                          style={{ textTransform: 'none', fontWeight: 500 }}
+                        >
+                          {service.name}
+                        </Badge>
+                      ))}
+                    </Group>
+                  </>
                 )}
-                {detailsUnit.effective_description && (
-                  <Text size="sm" c="dimmed" mt={4} lineClamp={3}>
-                    {detailsUnit.effective_description}
-                  </Text>
+
+                {earlyCheckinHoursNeeded && (
+                  <NumberInput
+                    mt="sm"
+                    size="md"
+                    label={t('widgets.booking.earlyCheckinHoursLabel')}
+                    value={earlyCheckinHours}
+                    onChange={(value) => setEarlyCheckinHours(value === '' ? '' : Number(value))}
+                    min={1}
+                    required
+                  />
                 )}
-                <Text size="sm" c="dimmed" mt={4}>
-                  {t('widgets.booking.stayDates', {
-                    checkIn: formatDateRu(checkIn!),
-                    checkOut: formatDateRu(checkOut!),
-                  })}
-                </Text>
-                <MoneyText size="xl" mt={6}>
-                  {formatMoney(breakdown.total, detailsUnit.currency)}
-                </MoneyText>
+                {lateCheckoutHoursNeeded && (
+                  <NumberInput
+                    mt="sm"
+                    size="md"
+                    label={t('widgets.booking.lateCheckoutHoursLabel')}
+                    value={lateCheckoutHours}
+                    onChange={(value) => setLateCheckoutHours(value === '' ? '' : Number(value))}
+                    min={1}
+                    required
+                  />
+                )}
+              </Card>
+
+              <Card shadow="sm" radius="lg" padding="sm">
                 <PriceBreakdownRows breakdown={breakdown} currency={detailsUnit.currency} />
 
                 {detailsUnit.eligible_rate_plans.length > 1 && (
@@ -625,30 +692,11 @@ export function WidgetBookingModal({
                   />
                 )}
 
-                {detailsUnit.services.included.length > 0 && (
-                  <>
-                    <Divider
-                      mt="sm"
-                      mb="xs"
-                      label={t('widgets.booking.includedServicesTitle')}
-                      labelPosition="left"
-                    />
-                    <Stack gap={6}>
-                      {detailsUnit.services.included.map((service) => (
-                        <Group key={service.id} gap={6} wrap="nowrap">
-                          <IconCircleCheck size={16} color="var(--mantine-color-teal-6)" />
-                          <Text size="sm">{service.name}</Text>
-                        </Group>
-                      ))}
-                    </Stack>
-                  </>
-                )}
-
                 {optionalServices.length > 0 && (
                   <>
                     <Divider
-                      mt="sm"
-                      mb="xs"
+                      mt="xs"
+                      mb={4}
                       label={t('widgets.booking.optionalServicesTitle')}
                       labelPosition="left"
                     />
@@ -680,34 +728,16 @@ export function WidgetBookingModal({
                     </Stack>
                   </>
                 )}
-
-                {earlyCheckinHoursNeeded && (
-                  <NumberInput
-                    mt="sm"
-                    size="md"
-                    label={t('widgets.booking.earlyCheckinHoursLabel')}
-                    value={earlyCheckinHours}
-                    onChange={(value) => setEarlyCheckinHours(value === '' ? '' : Number(value))}
-                    min={1}
-                    required
-                  />
-                )}
-                {lateCheckoutHoursNeeded && (
-                  <NumberInput
-                    mt="sm"
-                    size="md"
-                    label={t('widgets.booking.lateCheckoutHoursLabel')}
-                    value={lateCheckoutHours}
-                    onChange={(value) => setLateCheckoutHours(value === '' ? '' : Number(value))}
-                    min={1}
-                    required
-                  />
-                )}
               </Card>
 
-              <Text fw={700} size="md" mt="xs">
-                {t('widgets.booking.contactSectionTitle')}
-              </Text>
+              <Group gap={8}>
+                <ThemeIcon variant="light" color="blue" radius="xl" size={28}>
+                  <IconUser size={16} />
+                </ThemeIcon>
+                <Text fw={700} size="md">
+                  {t('widgets.booking.contactSectionTitle')}
+                </Text>
+              </Group>
               <Group grow>
                 <TextInput
                   size="md"
@@ -724,20 +754,22 @@ export function WidgetBookingModal({
                   required
                 />
               </Group>
-              <TextInput
-                size="md"
-                label={t('widgets.booking.emailLabel')}
-                type="email"
-                value={email}
-                onChange={(event) => setEmail(event.currentTarget.value)}
-                required
-              />
-              <PhoneInput
-                label={t('widgets.booking.phoneLabel')}
-                value={phone}
-                onChange={setPhone}
-                required
-              />
+              <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
+                <TextInput
+                  size="md"
+                  label={t('widgets.booking.emailLabel')}
+                  type="email"
+                  value={email}
+                  onChange={(event) => setEmail(event.currentTarget.value)}
+                  required
+                />
+                <PhoneInput
+                  label={t('widgets.booking.phoneLabel')}
+                  value={phone}
+                  onChange={setPhone}
+                  required
+                />
+              </SimpleGrid>
 
               {detailsError && (
                 <Alert color="red" icon={<IconAlertCircle size={16} />}>
@@ -745,7 +777,7 @@ export function WidgetBookingModal({
                 </Alert>
               )}
 
-              <Stack gap={4} align="center" mt="sm">
+              <Stack gap={4} align="center" mt={4}>
                 {breakdown.serviceFeeAmount > 0 && (
                   <Text size="sm">
                     {t('widgets.booking.payNowLabel')}:{' '}
@@ -756,6 +788,8 @@ export function WidgetBookingModal({
                 )}
                 <Button
                   size="md"
+                  radius="xl"
+                  fw={600}
                   onClick={handleSubmitDetails}
                   loading={createMutation.isPending}
                   disabled={!canSubmitDetails}
@@ -792,6 +826,7 @@ export function WidgetBookingModal({
                   <Button
                     variant="default"
                     size="md"
+                    radius="xl"
                     onClick={() => requestPayment(booking)}
                     loading={payMutation.isPending}
                   >
@@ -802,6 +837,7 @@ export function WidgetBookingModal({
                     <Button
                       variant="default"
                       size="md"
+                      radius="xl"
                       onClick={() => window.open(paymentUrl, '_blank')}
                     >
                       {t('widgets.booking.reopenPaymentButton')}
@@ -814,14 +850,16 @@ export function WidgetBookingModal({
 
           {step === 'canceled' && (
             <Stack gap="md" align="center" ta="center" py="lg">
-              <IconCircleX size={52} color="var(--mantine-color-red-6)" />
+              <ThemeIcon variant="light" color="red" radius="xl" size={84}>
+                <IconCircleX size={44} />
+              </ThemeIcon>
               <Text fw={700} size="xl">
                 {t('widgets.booking.canceledMessage')}
               </Text>
               <Text size="sm" c="dimmed">
                 {t('widgets.booking.canceledHint')}
               </Text>
-              <Button variant="default" size="md" onClick={handleClose} mt="sm">
+              <Button variant="default" size="md" radius="xl" onClick={handleClose} mt="sm">
                 {t('common.close')}
               </Button>
             </Stack>
@@ -829,7 +867,9 @@ export function WidgetBookingModal({
 
           {step === 'created' && booking && breakdown && (
             <Stack gap="md" align="center" ta="center" py="sm">
-              <IconCircleCheck size={52} color="var(--mantine-color-green-6)" />
+              <ThemeIcon variant="light" color="green" radius="xl" size={84}>
+                <IconCircleCheck size={44} />
+              </ThemeIcon>
               <Text fw={700} size="xl">
                 {t('widgets.booking.createdMessage')}
               </Text>
@@ -837,7 +877,7 @@ export function WidgetBookingModal({
                 {t('widgets.booking.bookingNumberLabel')}: {booking.booking_number}
               </Text>
 
-              <Card withBorder radius="md" padding="md" w="100%">
+              <Card shadow="sm" radius="lg" padding="md" w="100%">
                 <MoneyText size="xl">{formatMoney(breakdown.total, booking.currency)}</MoneyText>
                 <PriceBreakdownRows breakdown={breakdown} currency={booking.currency} />
               </Card>
@@ -852,7 +892,7 @@ export function WidgetBookingModal({
                 </Alert>
               )}
 
-              <Button variant="default" size="md" onClick={handleClose} mt="sm">
+              <Button variant="default" size="md" radius="xl" onClick={handleClose} mt="sm">
                 {t('common.close')}
               </Button>
             </Stack>
@@ -889,7 +929,7 @@ function PriceBreakdownRows({
   const { t } = useTranslation()
 
   return (
-    <Stack gap={4} mt={8}>
+    <Stack gap={4} mt={8} p="sm" className="widget-price-panel">
       <Collapse expanded={breakdown.serviceFeeAmount > 0}>
         <Group justify="space-between">
           <Text size="sm" c="dimmed">
@@ -991,13 +1031,18 @@ function BookingUnitCard({
 
   return (
     <>
-      <Card withBorder radius="md" padding="md" pos="relative">
+      <Card
+        radius="lg"
+        padding="md"
+        pos="relative"
+        className="widget-ota-card widget-ota-card-hover"
+      >
         <LoadingOverlay visible={isLoading} overlayProps={{ blur: 2 }} />
         <Box pos="relative">
           <WidgetPhotoCarousel
             images={cardUnit.images}
             alt={cardUnit.name}
-            height={180}
+            height={200}
             onExpand={setLightboxIndex}
           />
           {cardUnit.rate_plan && (
@@ -1064,16 +1109,21 @@ function BookingUnitCard({
             </Text>
 
             {cardUnit.services.included.length > 0 && (
-              <Stack gap={2} mt={8}>
+              <Group gap={6} wrap="wrap" mt={8}>
                 {cardUnit.services.included.map((service) => (
-                  <Group key={service.id} gap={6} wrap="nowrap">
-                    <IconCircleCheck size={14} color="var(--mantine-color-teal-6)" />
-                    <Text size="xs" c="dimmed">
-                      {service.name}
-                    </Text>
-                  </Group>
+                  <Badge
+                    key={service.id}
+                    variant="light"
+                    color="teal"
+                    radius="xl"
+                    size="sm"
+                    leftSection={<IconCircleCheck size={11} />}
+                    style={{ textTransform: 'none', fontWeight: 500 }}
+                  >
+                    {service.name}
+                  </Badge>
                 ))}
-              </Stack>
+              </Group>
             )}
 
             <PriceBreakdownRows breakdown={breakdown} currency={cardUnit.currency} />
@@ -1082,6 +1132,8 @@ function BookingUnitCard({
 
         <Button
           size="md"
+          radius="xl"
+          fw={600}
           mt="md"
           fullWidth
           onClick={() => onSelect(cardUnit, ratePlanId)}

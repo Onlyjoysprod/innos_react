@@ -40,14 +40,14 @@ function createWidgetFormSchema(t: TFunction) {
     search_button_text: z.string().max(50, t('widgets.form.searchButtonTextTooLong')),
     layout: z.string().min(1),
     layout_breakpoint: z.number().int().min(200).max(3000),
-    catalog_columns: z.number().int().min(1).max(6),
-    catalog_rows: z.number().int().min(1).max(10),
+    catalog_cards_per_slide: z.number().int().min(1).max(6),
     theme: z.object({
       container: z.object({
         background_color: z.string().regex(WIDGET_HEX_COLOR_REGEX, hexMessage),
         border_color: z.string().regex(WIDGET_HEX_COLOR_REGEX, hexMessage),
         border_width: z.number().int().min(0).max(10),
         border_radius: z.number().int().min(0).max(100),
+        text_color: z.string().regex(WIDGET_HEX_COLOR_REGEX, hexMessage),
       }),
       button: z.object({
         background_color: z.string().regex(WIDGET_HEX_COLOR_REGEX, hexMessage),
@@ -58,9 +58,6 @@ function createWidgetFormSchema(t: TFunction) {
         border_hover_color: z.string().regex(WIDGET_HEX_COLOR_REGEX, hexMessage),
         border_width: z.number().int().min(0).max(10),
         border_radius: z.number().int().min(0).max(100),
-      }),
-      text: z.object({
-        color: z.string().regex(WIDGET_HEX_COLOR_REGEX, hexMessage),
       }),
     }),
   })
@@ -80,8 +77,7 @@ function toFormValues(widget?: Widget): WidgetFormValues {
     search_button_text: widget?.search_button_text ?? '',
     layout: widget?.layout ?? LayoutEnum.horizontal,
     layout_breakpoint: widget?.layout_breakpoint ?? 768,
-    catalog_columns: widget?.catalog_columns ?? 3,
-    catalog_rows: widget?.catalog_rows ?? 3,
+    catalog_cards_per_slide: widget?.catalog_cards_per_slide ?? 3,
     theme: mergeWidgetTheme(widget?.theme) as WidgetThemeConfig,
   }
 }
@@ -136,8 +132,7 @@ export function WidgetFormModal({ opened, onClose, widget, onSuccess }: WidgetFo
       search_button_text: values.search_button_text,
       layout: values.layout as Widget['layout'],
       layout_breakpoint: values.layout_breakpoint,
-      catalog_columns: values.catalog_columns,
-      catalog_rows: values.catalog_rows,
+      catalog_cards_per_slide: values.catalog_cards_per_slide,
       theme: buildWidgetThemeOverride(values.theme),
     }
 
@@ -268,35 +263,20 @@ export function WidgetFormModal({ opened, onClose, widget, onSuccess }: WidgetFo
                 <>
                   <Divider label={t('widgets.form.catalogGridSectionTitle')} labelPosition="left" mt="sm" />
 
-                  <Group grow>
-                    <Controller
-                      name="catalog_columns"
-                      control={control}
-                      render={({ field }) => (
-                        <NumberInput
-                          label={t('widgets.form.catalogColumnsLabel')}
-                          min={1}
-                          max={6}
-                          value={field.value}
-                          onChange={(value) => field.onChange(typeof value === 'number' ? value : 3)}
-                        />
-                      )}
-                    />
-                    <Controller
-                      name="catalog_rows"
-                      control={control}
-                      render={({ field }) => (
-                        <NumberInput
-                          label={t('widgets.form.catalogRowsLabel')}
-                          description={t('widgets.form.catalogRowsHint')}
-                          min={1}
-                          max={10}
-                          value={field.value}
-                          onChange={(value) => field.onChange(typeof value === 'number' ? value : 3)}
-                        />
-                      )}
-                    />
-                  </Group>
+                  <Controller
+                    name="catalog_cards_per_slide"
+                    control={control}
+                    render={({ field }) => (
+                      <NumberInput
+                        label={t('widgets.form.catalogColumnsLabel')}
+                        description={t('widgets.form.catalogColumnsHint')}
+                        min={1}
+                        max={6}
+                        value={field.value}
+                        onChange={(value) => field.onChange(typeof value === 'number' ? value : 3)}
+                      />
+                    )}
+                  />
                 </>
               )}
             </Stack>
@@ -310,7 +290,7 @@ export function WidgetFormModal({ opened, onClose, widget, onSuccess }: WidgetFo
                 <WidgetThemeSection
                   theme={field.value ?? DEFAULT_WIDGET_THEME}
                   onChange={field.onChange}
-                  showTextSection={widgetTypeField.value === WidgetTypeEnum.catalog}
+                  isCatalog={widgetTypeField.value === WidgetTypeEnum.catalog}
                 />
               )}
             />

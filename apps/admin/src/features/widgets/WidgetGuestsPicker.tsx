@@ -18,6 +18,8 @@ interface WidgetGuestsPickerProps {
   onChildAgesChange: (ages: number[]) => void
   /** Radius of the containing widget shell — the trigger field blends into it, the popup content never does. */
   triggerRadius?: number
+  /** Owner-configurable label color (theme.container.text_color) — undefined leaves the default. */
+  labelColor?: string
 }
 
 export function WidgetGuestsPicker({
@@ -26,6 +28,7 @@ export function WidgetGuestsPicker({
   childAges,
   onChildAgesChange,
   triggerRadius = 4,
+  labelColor,
 }: WidgetGuestsPickerProps) {
   const { t } = useTranslation()
 
@@ -58,7 +61,7 @@ export function WidgetGuestsPicker({
     <Popover width={280} position="bottom-start" withArrow shadow="md">
       <Popover.Target>
         <Box>
-          <Text size="sm" fw={500} mb={4}>
+          <Text size="sm" fw={500} mb={4} style={labelColor != null ? { color: labelColor } : undefined}>
             {t('widgets.preview.guestsLabel')}
           </Text>
           <UnstyledButton

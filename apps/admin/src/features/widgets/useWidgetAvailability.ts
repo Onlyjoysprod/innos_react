@@ -108,7 +108,16 @@ export function useWidgetAvailability(widgetKey: string, scope: WidgetAvailabili
   // (zero/negative-night stay), which the backend isn't asked to police.
   const isAvailable = (date: string) => {
     if (isSelectingCheckout) {
-      if (date <= scope.checkIn!) return false
+      // The check-in date itself stays clickable (not excluded) even though
+      // it's not a real checkout candidate — @mantine/dates' own range logic
+      // (useDatesState.onDateChange) already resets the selection to
+      // [null, null] when the same date is clicked again while picking a
+      // check-out, but only if the day isn't rendered `disabled`. Excluding
+      // it here would silently swallow that click and force the guest to
+      // finish picking a check-out (or close/reopen the field) just to
+      // restart from a different check-in.
+      if (date === scope.checkIn) return true
+      if (date < scope.checkIn!) return false
       return inWindow(date, checkoutDateFrom, checkoutDateTo) && !checkout.dates.has(date)
     }
     return inWindow(date, checkinDateFrom, checkinDateTo) && !checkin.dates.has(date)
