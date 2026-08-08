@@ -1,5 +1,5 @@
 import { ActionIcon, Box, Button, Group, Popover, Select, Stack, Text, UnstyledButton } from '@mantine/core'
-import { IconChevronDown, IconMinus, IconPlus, IconX } from '@tabler/icons-react'
+import { IconChevronDown, IconMinus, IconPlus, IconUsers, IconX } from '@tabler/icons-react'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 
@@ -80,7 +80,10 @@ export function WidgetGuestsPicker({
               backgroundColor: 'var(--mantine-color-body)',
             }}
           >
-            <Text size="sm">{summary}</Text>
+            <Group gap={8} wrap="nowrap">
+              <IconUsers size={16} color="var(--mantine-color-dimmed)" />
+              <Text size="sm">{summary}</Text>
+            </Group>
             <IconChevronDown size={14} />
           </UnstyledButton>
         </Box>

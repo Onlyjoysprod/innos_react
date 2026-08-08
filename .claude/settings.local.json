@@ -60,7 +60,8 @@
       "PowerShell(wsl.exe -e bash -lc 'sleep 2; echo ---BACKEND---; tail -n 20 /tmp/backend.log; echo ---PORTS---; ss -ltnp 2>/dev/null | grep -E \"3000|8000\"')",
       "PowerShell(wsl.exe -e bash -lc 'tail -n 20 /tmp/backend.log')",
       "PowerShell(wsl.exe -e bash -lc 'ps aux | grep -i runserver | grep -v grep; echo ---; ls -la /home/kujaku/projects/innos/venv_innos/bin/python 2>&1; echo ---; cat /tmp/backend.log')",
-      "PowerShell(wsl.exe -e bash -lc 'cd /home/kujaku/projects/innos && setsid nohup /home/kujaku/projects/venv_innos/bin/python manage.py runserver > /tmp/backend.log 2>&1 < /dev/null & disown; sleep 3; cat /tmp/backend.log')"
+      "PowerShell(wsl.exe -e bash -lc 'cd /home/kujaku/projects/innos && setsid nohup /home/kujaku/projects/venv_innos/bin/python manage.py runserver > /tmp/backend.log 2>&1 < /dev/null & disown; sleep 3; cat /tmp/backend.log')",
+      "PowerShell(wsl.exe -e bash -lc 'export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use v22.23.1; cd /home/kujaku/projects/innos_react && setsid nohup pnpm dev:admin > /tmp/frontend.log 2>&1 < /dev/null & disown; cd /home/kujaku/projects/innos && setsid nohup /home/kujaku/projects/venv_innos/bin/python manage.py runserver > /tmp/backend.log 2>&1 < /dev/null & disown; sleep 5; echo ---FRONTEND---; tail -n 20 /tmp/frontend.log; echo ---BACKEND---; tail -n 20 /tmp/backend.log')"
     ]
   }
 }

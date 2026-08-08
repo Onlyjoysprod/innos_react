@@ -1,6 +1,7 @@
 import { Group, Popover, Stack, Switch, TextInput } from '@mantine/core'
 import { DatePicker } from '@mantine/dates'
 import { useMediaQuery } from '@mantine/hooks'
+import { IconCalendar } from '@tabler/icons-react'
 import { useState, type CSSProperties, type ElementType } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatDateRu } from '../../shared/utils/date'
@@ -103,6 +104,7 @@ export function WidgetDateRangeField({
           label={label}
           size={size}
           readOnly
+          leftSection={<IconCalendar size={16} />}
           value={displayValue}
           onClick={() => setOpened((o) => !o)}
           style={style}
