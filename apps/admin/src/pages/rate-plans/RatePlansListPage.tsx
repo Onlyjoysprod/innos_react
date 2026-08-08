@@ -189,7 +189,7 @@ export function RatePlansListPage() {
               </Badge>
               <Text size="sm">{ratePlan.unit_ids?.length ?? 0}</Text>
               <Group gap="xs" justify="flex-end">
-                <ActionIcon variant="subtle" onClick={() => navigate(`/rate-plans/${ratePlan.id}/calendar`)}>
+                <ActionIcon variant="subtle" onClick={() => navigate(`/admin/rate-plans/${ratePlan.id}/calendar`)}>
                   <IconCalendar size={16} />
                 </ActionIcon>
                 <ActionIcon variant="subtle" onClick={() => handleEdit(ratePlan)}>
@@ -224,7 +224,7 @@ export function RatePlansListPage() {
                 </Badge>
               </Group>
               <Group gap="xs" justify="flex-end" mt="xs">
-                <ActionIcon variant="subtle" onClick={() => navigate(`/rate-plans/${ratePlan.id}/calendar`)}>
+                <ActionIcon variant="subtle" onClick={() => navigate(`/admin/rate-plans/${ratePlan.id}/calendar`)}>
                   <IconCalendar size={16} />
                 </ActionIcon>
                 <ActionIcon variant="subtle" onClick={() => handleEdit(ratePlan)}>

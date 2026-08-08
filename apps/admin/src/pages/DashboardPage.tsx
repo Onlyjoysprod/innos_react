@@ -8,7 +8,7 @@ import { DashboardSummary } from '../features/dashboard/DashboardSummary'
 import { NoOwnerSelectedNotice } from '../features/superuser/NoOwnerSelectedNotice'
 import { useActAsStore } from '../features/superuser/store'
 
-const CHESSBOARD_PATH = '/dashboard/chessboard'
+const CHESSBOARD_PATH = '/admin/dashboard/chessboard'
 
 export function DashboardPage() {
   const { t } = useTranslation()
@@ -29,7 +29,7 @@ export function DashboardPage() {
     <Stack gap="md">
       <Title order={2}>{t('dashboard.title')}</Title>
 
-      <Tabs value={activeTab} onChange={(value) => navigate(value === 'chessboard' ? CHESSBOARD_PATH : '/')}>
+      <Tabs value={activeTab} onChange={(value) => navigate(value === 'chessboard' ? CHESSBOARD_PATH : '/admin')}>
         <Tabs.List>
           <Tabs.Tab value="summary" leftSection={<IconLayoutDashboard size={16} />}>
             {t('dashboard.tabs.summary')}

@@ -190,7 +190,7 @@ export function RatePlanCalendarPage() {
   return (
     <Stack gap="md">
       <Group gap="xs">
-        <ActionIcon component={Link} to="/rate-plans" variant="subtle">
+        <ActionIcon component={Link} to="/admin/rate-plans" variant="subtle">
           <IconArrowLeft size={18} />
         </ActionIcon>
         <Title order={2}>

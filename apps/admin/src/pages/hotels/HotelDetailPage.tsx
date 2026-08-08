@@ -165,7 +165,7 @@ export function HotelDetailPage() {
     <Stack gap="md">
       <Group justify="space-between">
         <Group gap="xs">
-          <ActionIcon component={Link} to="/hotels" variant="subtle">
+          <ActionIcon component={Link} to="/admin/hotels" variant="subtle">
             <IconArrowLeft size={18} />
           </ActionIcon>
           <Title order={2}>{hotel.name}</Title>

@@ -169,7 +169,7 @@ export function HotelsListPage() {
               key={hotel.id}
               className="list-grid-row"
               style={{ ...listGridBodyRowStyle, gridTemplateColumns: gridColumns, cursor: 'pointer' }}
-              onClick={() => navigate(`/hotels/${hotel.id}`)}
+              onClick={() => navigate(`/admin/hotels/${hotel.id}`)}
             >
               <Group gap="sm" wrap="nowrap">
                 <Avatar src={hotel.logo_url} radius="sm" size={36} color="blue">
@@ -205,7 +205,7 @@ export function HotelsListPage() {
               withBorder
               padding="sm"
               style={{ cursor: 'pointer' }}
-              onClick={() => navigate(`/hotels/${hotel.id}`)}
+              onClick={() => navigate(`/admin/hotels/${hotel.id}`)}
             >
               <Group justify="space-between" wrap="nowrap" align="flex-start">
                 <Group gap="sm" wrap="nowrap">

@@ -49,7 +49,7 @@ export function LoginPage() {
     try {
       const tokens = await login(values)
       setTokens(tokens)
-      navigate('/', { replace: true })
+      navigate('/admin', { replace: true })
     } catch (error) {
       setServerError(extractErrorMessage(error))
     }

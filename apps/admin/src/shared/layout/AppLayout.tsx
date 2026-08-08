@@ -128,7 +128,7 @@ export function AppLayout() {
                 </UnstyledButton>
               </Menu.Target>
               <Menu.Dropdown>
-                <Menu.Item component={RouterNavLink} to="/profile" leftSection={<IconUser size={16} />}>
+                <Menu.Item component={RouterNavLink} to="/admin/profile" leftSection={<IconUser size={16} />}>
                   {t('nav.profile')}
                 </Menu.Item>
                 <Menu.Divider />
@@ -144,71 +144,71 @@ export function AppLayout() {
       <AppShell.Navbar p="xs">
         <NavLink
           component={RouterNavLink}
-          to="/"
-          active={location.pathname === '/' || location.pathname === '/dashboard/chessboard'}
+          to="/admin"
+          active={location.pathname === '/admin' || location.pathname === '/admin/dashboard/chessboard'}
           label={t('nav.dashboard')}
           leftSection={<IconLayoutDashboard size={18} />}
           onClick={close}
         />
         <NavLink
           component={RouterNavLink}
-          to="/hotels"
+          to="/admin/hotels"
           label={t('nav.hotels')}
           leftSection={<IconBuildingSkyscraper size={18} />}
           onClick={close}
         />
         <NavLink
           component={RouterNavLink}
-          to="/units"
+          to="/admin/units"
           label={t('nav.units')}
           leftSection={<IconDoor size={18} />}
           onClick={close}
         />
         <NavLink
           component={RouterNavLink}
-          to="/services"
+          to="/admin/services"
           label={t('nav.services')}
           leftSection={<IconTag size={18} />}
           onClick={close}
         />
         <NavLink
           component={RouterNavLink}
-          to="/rate-plans"
+          to="/admin/rate-plans"
           label={t('nav.ratePlans')}
           leftSection={<IconReportMoney size={18} />}
           onClick={close}
         />
         <NavLink
           component={RouterNavLink}
-          to="/bookings"
+          to="/admin/bookings"
           label={t('nav.bookings')}
           leftSection={<IconCalendarEvent size={18} />}
           onClick={close}
         />
         <NavLink
           component={RouterNavLink}
-          to="/guests"
+          to="/admin/guests"
           label={t('nav.guests')}
           leftSection={<IconAddressBook size={18} />}
           onClick={close}
         />
         <NavLink
           component={RouterNavLink}
-          to="/payments"
+          to="/admin/payments"
           label={t('nav.payments')}
           leftSection={<IconCreditCard size={18} />}
           onClick={close}
         />
         <NavLink
           component={RouterNavLink}
-          to="/staff"
+          to="/admin/staff"
           label={t('nav.staff')}
           leftSection={<IconUsers size={18} />}
           onClick={close}
         />
         <NavLink
           component={RouterNavLink}
-          to="/widgets"
+          to="/admin/widgets"
           label={t('nav.widgets')}
           leftSection={<IconPuzzle size={18} />}
           onClick={close}

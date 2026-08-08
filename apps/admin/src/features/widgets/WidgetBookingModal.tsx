@@ -1,6 +1,7 @@
 import {
   ActionIcon,
   Alert,
+  Anchor,
   Avatar,
   Badge,
   Box,
@@ -207,6 +208,7 @@ export function WidgetBookingModal({
   const [lastName, setLastName] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
+  const [legalConsent, setLegalConsent] = useState(false)
   const [detailsError, setDetailsError] = useState<string | null>(null)
   const [payError, setPayError] = useState<string | null>(null)
   const [booking, setBooking] = useState<WidgetBookingResult | null>(null)
@@ -329,6 +331,7 @@ export function WidgetBookingModal({
     setLastName('')
     setEmail('')
     setPhone('')
+    setLegalConsent(false)
     setDetailsError(null)
     setPayError(null)
     setBooking(null)
@@ -379,6 +382,7 @@ export function WidgetBookingModal({
 
   const canSubmitDetails =
     Boolean(firstName.trim() && lastName.trim() && email.trim() && phone.trim()) &&
+    legalConsent &&
     (!earlyCheckinHoursNeeded || earlyCheckinHours !== '') &&
     (!lateCheckoutHoursNeeded || lateCheckoutHours !== '')
 
@@ -770,6 +774,23 @@ export function WidgetBookingModal({
                   required
                 />
               </SimpleGrid>
+
+              <Checkbox
+                checked={legalConsent}
+                onChange={(event) => setLegalConsent(event.currentTarget.checked)}
+                label={
+                  <Text size="sm">
+                    {t('widgets.booking.legalConsentPrefix')}{' '}
+                    <Anchor href="/privacy-policy" target="_blank" rel="noopener noreferrer">
+                      {t('widgets.booking.privacyPolicyLinkText')}
+                    </Anchor>{' '}
+                    {t('widgets.booking.legalConsentAnd')}{' '}
+                    <Anchor href="/personal-data-consent" target="_blank" rel="noopener noreferrer">
+                      {t('widgets.booking.personalDataConsentLinkText')}
+                    </Anchor>
+                  </Text>
+                }
+              />
 
               {detailsError && (
                 <Alert color="red" icon={<IconAlertCircle size={16} />}>

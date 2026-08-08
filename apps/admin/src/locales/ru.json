@@ -1036,7 +1036,20 @@
       "optionalServicesTitle": "Дополнительные услуги",
       "additionalServicesFeeLabel": "Доп. услуги",
       "perNight": "{{amount}} / сутки",
-      "bestPriceBadge": "Лучшая цена"
+      "bestPriceBadge": "Лучшая цена",
+      "legalConsentPrefix": "Я ознакомлен с",
+      "legalConsentAnd": "и",
+      "privacyPolicyLinkText": "политикой конфиденциальности",
+      "personalDataConsentLinkText": "даю согласие на обработку персональных данных"
+    }
+  },
+  "legal": {
+    "placeholderNotice": "Текст страницы будет добавлен позже.",
+    "privacyPolicy": {
+      "title": "Политика конфиденциальности"
+    },
+    "personalDataConsent": {
+      "title": "Согласие на обработку персональных данных"
     }
   }
 }
