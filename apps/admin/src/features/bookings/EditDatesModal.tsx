@@ -18,6 +18,8 @@ interface EditDatesModalProps {
   unitId: number
   checkIn: string
   checkOut: string
+  /** Preset from a chessboard drag-resize gesture — takes priority over [checkIn, checkOut] while set. */
+  initialRangeOverride?: [string, string] | null
   currentTotalPrice: string
   currency: string
 }
@@ -29,6 +31,7 @@ export function EditDatesModal({
   unitId,
   checkIn,
   checkOut,
+  initialRangeOverride,
   currentTotalPrice,
   currency,
 }: EditDatesModalProps) {
@@ -80,10 +83,10 @@ export function EditDatesModal({
 
   useEffect(() => {
     if (opened) {
-      setRange([checkIn, checkOut])
+      setRange(initialRangeOverride ?? [checkIn, checkOut])
       setCustomPrice('')
     }
-  }, [opened, checkIn, checkOut])
+  }, [opened, checkIn, checkOut, initialRangeOverride])
 
   // Checkout doesn't consume a night, so a date blocked by a neighboring
   // booking's own check-in can still be picked as this range's END, as long

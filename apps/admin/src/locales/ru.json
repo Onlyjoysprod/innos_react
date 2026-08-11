@@ -75,6 +75,7 @@
       "daysRemaining": "Осталось дней: {{count}}",
       "autoRenewOn": "Автопродление включено",
       "autoRenewOff": "Автопродление выключено",
+      "goToTariffsButton": "Перейти к тарифам",
       "balanceLabel": "Баланс",
       "resourcesTitle": "Объекты",
       "hotelsLabel": "Отели",
@@ -329,6 +330,7 @@
     "companyNameRequired": "Введите название компании",
     "autoRenewLabel": "Автопродление подписки",
     "autoRenewDescription": "При приближении срока окончания подписки автоматически создаётся платёж на продление",
+    "autoRenewInDevelopment": "В разработке",
     "updatedMessage": "Профиль обновлён",
     "childAgeSectionTitle": "Общие настройки детского возраста",
     "childAgeFromHint": "Пусто — дети тарифицируются как взрослые везде, где не задано иное. Младше этого возраста — бесплатно",
@@ -565,6 +567,8 @@
     "editDatesTitle": "Изменить даты брони",
     "editDatesOccupancyHint": "Даты, занятые другими бронями этого юнита, недоступны для выбора",
     "editTotalPriceTitle": "Изменить итоговую цену",
+    "editCommentTitle": "Комментарий к брони",
+    "commentUpdatedMessage": "Комментарий обновлён",
     "editCheckinOptionsTitle": "Ранний заезд / поздний выезд",
     "editCheckinOptionsSuccessMessage": "Условия заезда/выезда обновлены",
     "editCheckinOptionsNoneAvailable": "Недоступно для этих дат",
@@ -621,6 +625,7 @@
     },
     "details": {
       "noGuest": "Без гостя",
+      "noComment": "Без комментария",
       "numberLabel": "Номер брони",
       "cancellationReasonLabel": "Причина отмены",
       "cancellationCommentLabel": "Комментарий к отмене",
@@ -1041,6 +1046,38 @@
       "legalConsentAnd": "и",
       "privacyPolicyLinkText": "политикой конфиденциальности",
       "personalDataConsentLinkText": "даю согласие на обработку персональных данных"
+    }
+  },
+  "tariffs": {
+    "page": {
+      "title": "Тарифы",
+      "description": "Выберите тариф, который подходит вашему бизнесу — оплата продлевает или подключает подписку сразу после оплаты."
+    },
+    "card": {
+      "maxHotels": "Отелей",
+      "maxUnits": "Юнитов",
+      "maxServices": "Услуг",
+      "maxManagers": "Менеджеров",
+      "maxSalesChannels": "Каналов продаж",
+      "maxWidgets": "Виджетов",
+      "limitLine": "{{label}}: {{count}}",
+      "durationDays": "{{count}} дней",
+      "connectButton": "Подключить"
+    },
+    "subscribe": {
+      "title": "Подключить «{{name}}»",
+      "durationLabel": "Срок",
+      "priceLabel": "Стоимость",
+      "activeWarningSamePlan": "У вас уже есть активная подписка на этот тариф. Оплаченный срок будет добавлен к текущему остатку.",
+      "activeWarningOtherPlan": "У вас уже есть активная подписка на другой тариф. При оплате она будет заменена этим тарифом, а остаток текущего периода сгорит — новый срок начнётся с сегодняшнего дня.",
+      "newExpiryPreview": "Новая дата окончания подписки: {{date}}",
+      "providerLabel": "Способ оплаты",
+      "insufficientBalance": "Недостаточно средств",
+      "payButton": "Оплатить",
+      "awaitingPaymentMessage": "Ожидаем подтверждение оплаты...",
+      "reopenPaymentButton": "Открыть страницу оплаты",
+      "successMessage": "Тариф успешно подключён",
+      "paymentFailedMessage": "Оплата не прошла. Попробуйте ещё раз."
     }
   },
   "legal": {

@@ -11,6 +11,7 @@ import { BookingServicesModal } from './BookingServicesModal'
 import { CancelBookingModal } from './CancelBookingModal'
 import { ConfirmBookingModal } from './ConfirmBookingModal'
 import { EditCheckinOptionsModal } from './EditCheckinOptionsModal'
+import { EditCommentModal } from './EditCommentModal'
 import { EditDatesModal } from './EditDatesModal'
 import { EditTotalPriceModal } from './EditTotalPriceModal'
 import { GuestsModal } from './GuestsModal'
@@ -29,6 +30,15 @@ interface BookingDetailsPopoverProps {
   // This reports whether any of those Modals is currently open so the parent
   // can suspend closeOnClickOutside for as long as one is.
   onModalStateChange?: (anyModalOpen: boolean) => void
+  // Set by BookingBlock right after a chessboard drag-resize gesture — opens
+  // EditDatesModal directly with this range preset instead of the booking's
+  // stored one, so the drag becomes "propose a new range" rather than an
+  // instant PATCH (see BookingBlock.tsx for why: a partial {check_in} or
+  // {check_out}-only PATCH skips the backend's own overlap/conflict
+  // validation entirely — sending both dates together, as this modal already
+  // does, sidesteps that regardless of the backend fix).
+  initialDatesRangeOverride?: [string, string] | null
+  onDatesRangeOverrideConsumed?: () => void
 }
 
 // awaiting_payment is deliberately excluded from both — the backend now hard-
@@ -38,18 +48,29 @@ interface BookingDetailsPopoverProps {
 const CONFIRMABLE_STATUSES = new Set(['pending'])
 const CANCELABLE_STATUSES = new Set(['pending', 'confirmed'])
 
-export function BookingDetailsPopover({ bookingId, opened, onModalStateChange }: BookingDetailsPopoverProps) {
+export function BookingDetailsPopover({
+  bookingId,
+  opened,
+  onModalStateChange,
+  initialDatesRangeOverride,
+  onDatesRangeOverrideConsumed,
+}: BookingDetailsPopoverProps) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const { data: booking, isLoading } = useBooking(bookingId, { query: { enabled: opened } })
   const [paymentModalOpened, setPaymentModalOpened] = useState(false)
   const [datesModalOpened, setDatesModalOpened] = useState(false)
+  // Captured locally (not read straight from the prop) so that clearing the
+  // prop right after consuming it — see the effect below — can't race the
+  // still-in-flight render that's about to pass this into EditDatesModal.
+  const [presetDatesRange, setPresetDatesRange] = useState<[string, string] | null>(null)
   const [guestsModalOpened, setGuestsModalOpened] = useState(false)
   const [servicesModalOpened, setServicesModalOpened] = useState(false)
   const [cancelModalOpened, setCancelModalOpened] = useState(false)
   const [confirmModalOpened, setConfirmModalOpened] = useState(false)
   const [totalPriceModalOpened, setTotalPriceModalOpened] = useState(false)
   const [checkinOptionsModalOpened, setCheckinOptionsModalOpened] = useState(false)
+  const [commentModalOpened, setCommentModalOpened] = useState(false)
   const refetchBooking = () => queryClient.invalidateQueries({ queryKey: bookingQueryKey(bookingId) })
   const checkInMutation = useCheckIn(bookingId)
   const checkOutMutation = useCheckOut(bookingId)
@@ -64,7 +85,8 @@ export function BookingDetailsPopover({ bookingId, opened, onModalStateChange }:
         cancelModalOpened ||
         confirmModalOpened ||
         totalPriceModalOpened ||
-        checkinOptionsModalOpened,
+        checkinOptionsModalOpened ||
+        commentModalOpened,
     )
   }, [
     paymentModalOpened,
@@ -75,12 +97,21 @@ export function BookingDetailsPopover({ bookingId, opened, onModalStateChange }:
     confirmModalOpened,
     totalPriceModalOpened,
     checkinOptionsModalOpened,
+    commentModalOpened,
     onModalStateChange,
   ])
 
   const { data: ratePlan } = useV1RatePlansRetrieve(booking?.rate_plan ?? 0, {
     query: { enabled: opened && booking?.rate_plan != null },
   })
+
+  useEffect(() => {
+    if (initialDatesRangeOverride && opened) {
+      setPresetDatesRange(initialDatesRangeOverride)
+      setDatesModalOpened(true)
+      onDatesRangeOverrideConsumed?.()
+    }
+  }, [initialDatesRangeOverride, opened, onDatesRangeOverrideConsumed])
 
   if (isLoading || !booking) {
     return (
@@ -460,17 +491,25 @@ export function BookingDetailsPopover({ bookingId, opened, onModalStateChange }:
         </>
       )}
 
-      {booking.comment && (
-        <>
-          {!booking.guarantee_notice?.required && <Divider />}
-          <Text size="xs" fw={500}>
-            {t('bookings.form.commentLabel')}
-          </Text>
-          <Text size="xs" c="dimmed">
-            {booking.comment}
-          </Text>
-        </>
-      )}
+      {!booking.guarantee_notice?.required && <Divider />}
+      <Group justify="space-between" wrap="nowrap" gap={4}>
+        <Text size="xs" fw={500}>
+          {t('bookings.form.commentLabel')}
+        </Text>
+        {canEdit && (
+          <ActionIcon
+            size="xs"
+            variant="subtle"
+            onClick={() => setCommentModalOpened(true)}
+            aria-label={t('bookings.editCommentTitle')}
+          >
+            <IconPencil size={12} />
+          </ActionIcon>
+        )}
+      </Group>
+      <Text size="xs" c="dimmed">
+        {booking.comment || t('bookings.details.noComment')}
+      </Text>
 
       {booking.status === 'awaiting_payment' && (
         <Text size="xs" c="dimmed" fs="italic">
@@ -515,13 +554,23 @@ export function BookingDetailsPopover({ bookingId, opened, onModalStateChange }:
       />
       <EditDatesModal
         opened={datesModalOpened}
-        onClose={() => setDatesModalOpened(false)}
+        onClose={() => {
+          setDatesModalOpened(false)
+          setPresetDatesRange(null)
+        }}
         bookingId={bookingId}
         unitId={booking.unit}
         checkIn={booking.check_in}
         checkOut={booking.check_out}
+        initialRangeOverride={presetDatesRange}
         currentTotalPrice={booking.total_price ?? '0'}
         currency={booking.currency}
+      />
+      <EditCommentModal
+        opened={commentModalOpened}
+        onClose={() => setCommentModalOpened(false)}
+        bookingId={bookingId}
+        currentComment={booking.comment ?? ''}
       />
       <EditTotalPriceModal
         opened={totalPriceModalOpened}

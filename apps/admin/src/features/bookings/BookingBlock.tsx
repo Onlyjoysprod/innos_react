@@ -1,72 +1,100 @@
 import { Box, Popover, Text } from '@mantine/core'
-import { notifications } from '@mantine/notifications'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { extractErrorMessage } from '../../shared/api/error'
 import { getBookingStatusBackground, getBookingStatusColorName } from '../../shared/utils/bookingStatus'
 import { currencySymbol, formatNumber } from '../../shared/utils/currency'
 import { addDays, daysBetween } from '../../shared/utils/date'
 import type { BookingBlock as BookingBlockData } from '../../shared/utils/bookingBlocks'
-import { useResizeBooking } from './api'
 import { BookingDetailsPopover } from './BookingDetailsPopover'
 
 interface BookingBlockProps {
   block: BookingBlockData
   cellWidth: number
-  onResized?: () => void
+  // Adjacent bookings in the same unit row (already sorted by position —
+  // see DashboardChessboard's blocks.map), used to stop a drag right at the
+  // edge of what a real booking creation would ever accept, instead of
+  // letting the user drag into an overlap and only finding out once
+  // EditDatesModal/the backend rejects it. Undefined at either end of the row.
+  neighborBefore?: BookingBlockData
+  neighborAfter?: BookingBlockData
 }
 
 const RESIZE_HANDLE_WIDTH = 10
 
 type DragState = { edge: 'start' | 'end'; deltaDays: number } | null
 
-export function BookingBlock({ block, cellWidth, onResized }: BookingBlockProps) {
+export function BookingBlock({ block, cellWidth, neighborBefore, neighborAfter }: BookingBlockProps) {
   const { t } = useTranslation()
   const [opened, setOpened] = useState(false)
   const [childModalOpen, setChildModalOpen] = useState(false)
   const [drag, setDrag] = useState<DragState>(null)
-  const resizeMutation = useResizeBooking(block.bookingId)
+  // Set on drag release, consumed once by BookingDetailsPopover (opens
+  // EditDatesModal pre-filled with this range instead of the booking's
+  // stored one — see its own prop doc comment for why dragging no longer
+  // PATCHes directly).
+  const [pendingDatesRange, setPendingDatesRange] = useState<[string, string] | null>(null)
   const canResize = block.status !== 'completed' && block.status !== 'canceled'
+
+  // Mirrors bookings/utils.py is_available_for_dates' own turnover-day rule:
+  // a same-day turnover is fine UNLESS the neighbor holding that boundary day
+  // has an approved early check-in (arriving neighbor) / late checkout
+  // (departing neighbor) — in which case the room is genuinely still/already
+  // occupied that whole day. arrivalCutoff/departureCutoff already encode
+  // exactly this (see bookingBlocks.ts) — false means "full cell", i.e. the
+  // neighbor holds that entire day. Real (non-turnover) night overlap is
+  // always blocked regardless, which falls out of the same bound.
+  const clampDeltaDays = (rawDelta: number, edge: 'start' | 'end'): number => {
+    if (edge === 'start') {
+      if (rawDelta >= 0 || !neighborBefore) return rawDelta
+      const earliestCheckIn = neighborBefore.departureCutoff
+        ? neighborBefore.checkOut
+        : addDays(neighborBefore.checkOut, 1)
+      const minDelta = Math.min(daysBetween(block.checkIn, earliestCheckIn), 0)
+      return Math.max(rawDelta, minDelta)
+    }
+    if (rawDelta <= 0 || !neighborAfter) return rawDelta
+    const latestCheckOut = neighborAfter.arrivalCutoff ? neighborAfter.checkIn : addDays(neighborAfter.checkIn, -1)
+    const maxDelta = Math.max(daysBetween(block.checkOut, latestCheckOut), 0)
+    return Math.min(rawDelta, maxDelta)
+  }
 
   const handlePointerDown = (edge: 'start' | 'end') => (event: React.PointerEvent) => {
     event.stopPropagation()
     const startX = event.clientX
 
     const onMove = (moveEvent: PointerEvent) => {
-      const deltaDays = Math.round((moveEvent.clientX - startX) / cellWidth)
+      const deltaDays = clampDeltaDays(Math.round((moveEvent.clientX - startX) / cellWidth), edge)
       setDrag({ edge, deltaDays })
     }
 
     const onUp = (upEvent: PointerEvent) => {
       document.removeEventListener('pointermove', onMove)
       document.removeEventListener('pointerup', onUp)
-      const deltaDays = Math.round((upEvent.clientX - startX) / cellWidth)
+      const deltaDays = clampDeltaDays(Math.round((upEvent.clientX - startX) / cellWidth), edge)
       setDrag(null)
+
+      // A mouseup always synthesizes a "click" on whatever element is under
+      // the cursor at that moment — this pointerdown's own stopPropagation
+      // doesn't touch that separate, later event at all. Without this, that
+      // click reaches whatever's under the cursor at release: this same
+      // block's own onClick (instantly re-toggling the popover we're about
+      // to open below, or closing it), a completely different booking's, or
+      // an empty cell's — one swallowed click, capture phase so it can't
+      // reach ANY handler, is the standard fix for this class of bug.
+      const suppressNextClick = (clickEvent: MouseEvent) => {
+        clickEvent.stopPropagation()
+        clickEvent.preventDefault()
+      }
+      document.addEventListener('click', suppressNextClick, { capture: true, once: true })
+
       if (deltaDays === 0) return
 
-      const submit =
-        edge === 'start'
-          ? (() => {
-              const nextCheckIn = addDays(block.checkIn, deltaDays)
-              if (daysBetween(nextCheckIn, block.checkOut) < 1) return null
-              return { check_in: nextCheckIn }
-            })()
-          : (() => {
-              const nextCheckOut = addDays(block.checkOut, deltaDays)
-              if (daysBetween(block.checkIn, nextCheckOut) < 1) return null
-              return { check_out: nextCheckOut }
-            })()
+      const nextCheckIn = edge === 'start' ? addDays(block.checkIn, deltaDays) : block.checkIn
+      const nextCheckOut = edge === 'end' ? addDays(block.checkOut, deltaDays) : block.checkOut
+      if (daysBetween(nextCheckIn, nextCheckOut) < 1) return
 
-      if (!submit) return
-      resizeMutation
-        .mutateAsync(submit)
-        .then(() => {
-          notifications.show({ color: 'green', message: t('bookings.resizeSuccessMessage') })
-          onResized?.()
-        })
-        .catch((error: unknown) => {
-          notifications.show({ color: 'red', message: extractErrorMessage(error) })
-        })
+      setPendingDatesRange([nextCheckIn, nextCheckOut])
+      setOpened(true)
     }
 
     document.addEventListener('pointermove', onMove)
@@ -227,7 +255,13 @@ export function BookingBlock({ block, cellWidth, onResized }: BookingBlockProps)
         </Box>
       </Popover.Target>
       <Popover.Dropdown>
-        <BookingDetailsPopover bookingId={block.bookingId} opened={opened} onModalStateChange={setChildModalOpen} />
+        <BookingDetailsPopover
+          bookingId={block.bookingId}
+          opened={opened}
+          onModalStateChange={setChildModalOpen}
+          initialDatesRangeOverride={pendingDatesRange}
+          onDatesRangeOverrideConsumed={() => setPendingDatesRange(null)}
+        />
       </Popover.Dropdown>
     </Popover>
   )

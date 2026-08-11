@@ -192,6 +192,18 @@ export function useUpdateTotalPrice(bookingId: number) {
   }
 }
 
+// comment is a plain writable field on Booking (bookings/serializers.py) —
+// not read_only, not price-relevant, no recalculation side effects to worry
+// about, unlike total_price/dates above.
+export function useUpdateComment(bookingId: number) {
+  const invalidate = useBookingActionInvalidation(bookingId)
+  const mutation = useV1BookingsPartialUpdate({ mutation: { onSuccess: invalidate } })
+  return {
+    ...mutation,
+    mutateAsync: (comment: string) => mutation.mutateAsync({ id: bookingId, data: { comment } }),
+  }
+}
+
 // Same PRICE_RELEVANT_FIELDS auto-recalculation as useResizeBooking — the
 // backend recomputes early_checkin_fee/late_checkout_fee (and total_price)
 // from these on PATCH, no total_price needs to be sent alongside.

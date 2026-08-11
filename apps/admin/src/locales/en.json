@@ -75,6 +75,7 @@
       "daysRemaining": "Days remaining: {{count}}",
       "autoRenewOn": "Auto-renew enabled",
       "autoRenewOff": "Auto-renew disabled",
+      "goToTariffsButton": "Go to tariffs",
       "balanceLabel": "Balance",
       "resourcesTitle": "Resources",
       "hotelsLabel": "Hotels",
@@ -329,6 +330,7 @@
     "companyNameRequired": "Enter a company name",
     "autoRenewLabel": "Auto-renew subscription",
     "autoRenewDescription": "When the subscription is about to expire, a renewal payment is created automatically",
+    "autoRenewInDevelopment": "In development",
     "updatedMessage": "Profile updated",
     "childAgeSectionTitle": "Default child age settings",
     "childAgeFromHint": "Empty — children are priced as adults everywhere unless overridden. Younger than this age — free",
@@ -565,6 +567,8 @@
     "editDatesTitle": "Edit booking dates",
     "editDatesOccupancyHint": "Dates already taken by other bookings of this unit can't be selected",
     "editTotalPriceTitle": "Edit total price",
+    "editCommentTitle": "Booking comment",
+    "commentUpdatedMessage": "Comment updated",
     "editCheckinOptionsTitle": "Early check-in / late checkout",
     "editCheckinOptionsSuccessMessage": "Check-in/checkout terms updated",
     "editCheckinOptionsNoneAvailable": "Not available for these dates",
@@ -621,6 +625,7 @@
     },
     "details": {
       "noGuest": "No guest",
+      "noComment": "No comment",
       "numberLabel": "Booking number",
       "cancellationReasonLabel": "Cancellation reason",
       "cancellationCommentLabel": "Cancellation comment",
@@ -1035,6 +1040,38 @@
       "legalConsentAnd": "and",
       "privacyPolicyLinkText": "privacy policy",
       "personalDataConsentLinkText": "give consent to the processing of my personal data"
+    }
+  },
+  "tariffs": {
+    "page": {
+      "title": "Tariffs",
+      "description": "Choose the tariff that fits your business — payment activates or extends your subscription immediately."
+    },
+    "card": {
+      "maxHotels": "Hotels",
+      "maxUnits": "Units",
+      "maxServices": "Services",
+      "maxManagers": "Managers",
+      "maxSalesChannels": "Sales channels",
+      "maxWidgets": "Widgets",
+      "limitLine": "{{label}}: {{count}}",
+      "durationDays": "{{count}} days",
+      "connectButton": "Connect"
+    },
+    "subscribe": {
+      "title": "Connect \"{{name}}\"",
+      "durationLabel": "Duration",
+      "priceLabel": "Price",
+      "activeWarningSamePlan": "You already have an active subscription to this tariff. The paid period will be added to your current remaining time.",
+      "activeWarningOtherPlan": "You already have an active subscription to a different tariff. Paying will switch you to this tariff immediately — the remaining time on your current period will be lost, and the new period starts today.",
+      "newExpiryPreview": "New subscription end date: {{date}}",
+      "providerLabel": "Payment method",
+      "insufficientBalance": "Insufficient balance",
+      "payButton": "Pay",
+      "awaitingPaymentMessage": "Waiting for payment confirmation...",
+      "reopenPaymentButton": "Reopen payment page",
+      "successMessage": "Tariff connected successfully",
+      "paymentFailedMessage": "Payment failed. Please try again."
     }
   },
   "legal": {

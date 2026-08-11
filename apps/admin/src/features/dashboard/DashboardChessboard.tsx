@@ -159,8 +159,14 @@ export function DashboardChessboard({ me, blockedForSuperuser }: DashboardChessb
               const blocks = groupBookingBlocks(occupancy?.[rowKey] ?? {}, dayKeys)
               return (
                 <>
-                  {blocks.map((block) => (
-                    <BookingBlock key={`${block.bookingId}-${block.startIndex}`} block={block} cellWidth={cellWidth} />
+                  {blocks.map((block, index) => (
+                    <BookingBlock
+                      key={`${block.bookingId}-${block.startIndex}`}
+                      block={block}
+                      cellWidth={cellWidth}
+                      neighborBefore={blocks[index - 1]}
+                      neighborAfter={blocks[index + 1]}
+                    />
                   ))}
                 </>
               )

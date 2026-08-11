@@ -22,6 +22,7 @@ import {
   CurrencyEnum,
   LanguageEnum,
   getV1UsersMeRetrieveQueryKey,
+  useV1TariffsRetrieve,
   useV1UsersMeAvatarCreate,
   useV1UsersMeAvatarDestroy,
   useV1UsersMeChangePasswordCreate,
@@ -170,6 +171,15 @@ function ProfileForm() {
   const { t } = useTranslation()
   const { data: user } = useV1UsersMeRetrieve()
   const updateMutation = useV1UsersMeUpdatePartialUpdate()
+  // Auto-renew is only ever meaningful on a paid tariff (a trial can't
+  // renew itself — see accounts/serializers.py's own validation rejecting
+  // auto_renew=True while tariff.is_trial). Fetched separately since
+  // User.tariff is just an id, not the full Tariff object. is_trial now
+  // lives on the nested plan (Tariff/TariffPlan split), not on Tariff itself.
+  const tariffQuery = useV1TariffsRetrieve(user?.tariff ?? 0, {
+    query: { enabled: user?.tariff != null },
+  })
+  const isTrialTariff = tariffQuery.data?.plan.is_trial ?? true
 
   const {
     register,
@@ -246,18 +256,21 @@ function ProfileForm() {
               {...register('company_name')}
             />
 
-            <Controller
-              name="auto_renew"
-              control={control}
-              render={({ field }) => (
-                <Switch
-                  label={t('profile.autoRenewLabel')}
-                  description={t('profile.autoRenewDescription')}
-                  checked={field.value}
-                  onChange={(event) => field.onChange(event.currentTarget.checked)}
-                />
-              )}
-            />
+            {!isTrialTariff && (
+              <Controller
+                name="auto_renew"
+                control={control}
+                render={({ field }) => (
+                  <Switch
+                    label={t('profile.autoRenewLabel')}
+                    description={t('profile.autoRenewInDevelopment')}
+                    disabled
+                    checked={field.value}
+                    onChange={(event) => field.onChange(event.currentTarget.checked)}
+                  />
+                )}
+              />
+            )}
 
             <Group justify="flex-end">
               <Button type="submit" loading={isSubmitting}>

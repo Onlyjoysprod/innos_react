@@ -2,6 +2,7 @@ import {
   ActionIcon,
   AppShell,
   Avatar,
+  Box,
   Burger,
   Group,
   Menu,
@@ -10,7 +11,7 @@ import {
   Title,
   UnstyledButton,
 } from '@mantine/core'
-import { useDisclosure } from '@mantine/hooks'
+import { useDisclosure, useMediaQuery } from '@mantine/hooks'
 import {
   IconAddressBook,
   IconBuildingSkyscraper,
@@ -27,19 +28,23 @@ import {
   IconUsers,
   IconWorld,
 } from '@tabler/icons-react'
-import { ApiError, useV1UsersMeRetrieve } from '@innos/api'
+import { ApiError, useV1DashboardStatsRetrieve, useV1UsersMeRetrieve } from '@innos/api'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { NavLink as RouterNavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { setLanguage } from '../../app/i18n'
 import { logoutRequest } from '../../features/auth/api'
 import { useAuthStore } from '../../features/auth/store'
-import { HeaderSubscriptionSummary } from '../../features/dashboard/HeaderSubscriptionSummary'
+import { HeaderSubscriptionSummary, SubscriptionSummaryDetails } from '../../features/dashboard/HeaderSubscriptionSummary'
 import { OwnerSwitcher } from '../../features/superuser/OwnerSwitcher'
 import { useActAsStore } from '../../features/superuser/store'
 
 export function AppLayout() {
   const [opened, { toggle, close }] = useDisclosure()
+  // Same 48em breakpoint as the rest of the app — below it the profile
+  // menu also carries the subscription details block (see Menu.Dropdown
+  // below), which needs more room than the plain desktop menu items do.
+  const isMobile = useMediaQuery('(max-width: 48em)')
   const navigate = useNavigate()
   const location = useLocation()
   const clear = useAuthStore((state) => state.clear)
@@ -47,6 +52,12 @@ export function AppLayout() {
   const { t, i18n } = useTranslation()
   const actAsUserId = useActAsStore((state) => state.actAsUserId)
   const blockedForSuperuser = Boolean(user?.is_superuser) && !actAsUserId
+  // Fetched once here (not inside HeaderSubscriptionSummary) so the same
+  // data can also feed the mobile profile-menu block below — same
+  // query key either way, so this isn't a duplicate network request.
+  const { data: dashboardStats } = useV1DashboardStatsRetrieve(undefined, {
+    query: { enabled: !blockedForSuperuser },
+  })
 
   useEffect(() => {
     // A broken/expired session should never render an empty shell — if the
@@ -89,7 +100,7 @@ export function AppLayout() {
           <Group gap="sm" wrap="nowrap">
             {user?.is_superuser && <OwnerSwitcher />}
 
-            <HeaderSubscriptionSummary blockedForSuperuser={blockedForSuperuser} />
+            <HeaderSubscriptionSummary stats={dashboardStats} />
 
             <Menu position="bottom-end" shadow="md" width={160}>
               <Menu.Target>
@@ -113,7 +124,7 @@ export function AppLayout() {
               </Menu.Dropdown>
             </Menu>
 
-            <Menu position="bottom-end" shadow="md" width={200}>
+            <Menu position="bottom-end" shadow="md" width={isMobile ? 300 : 200}>
               <Menu.Target>
                 <UnstyledButton>
                   <Group gap={6} wrap="nowrap">
@@ -128,6 +139,14 @@ export function AppLayout() {
                 </UnstyledButton>
               </Menu.Target>
               <Menu.Dropdown>
+                {dashboardStats && (
+                  <>
+                    <Box hiddenFrom="sm" px="sm" py={4}>
+                      <SubscriptionSummaryDetails stats={dashboardStats} />
+                    </Box>
+                    <Menu.Divider hiddenFrom="sm" />
+                  </>
+                )}
                 <Menu.Item component={RouterNavLink} to="/admin/profile" leftSection={<IconUser size={16} />}>
                   {t('nav.profile')}
                 </Menu.Item>

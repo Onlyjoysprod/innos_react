@@ -63,7 +63,15 @@
       "PowerShell(wsl.exe -e bash -lc 'cd /home/kujaku/projects/innos && setsid nohup /home/kujaku/projects/venv_innos/bin/python manage.py runserver > /tmp/backend.log 2>&1 < /dev/null & disown; sleep 3; cat /tmp/backend.log')",
       "PowerShell(wsl.exe -e bash -lc 'export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use v22.23.1; cd /home/kujaku/projects/innos_react && setsid nohup pnpm dev:admin > /tmp/frontend.log 2>&1 < /dev/null & disown; cd /home/kujaku/projects/innos && setsid nohup /home/kujaku/projects/venv_innos/bin/python manage.py runserver > /tmp/backend.log 2>&1 < /dev/null & disown; sleep 5; echo ---FRONTEND---; tail -n 20 /tmp/frontend.log; echo ---BACKEND---; tail -n 20 /tmp/backend.log')",
       "Bash(cd \"\\\\\\\\wsl.localhost\\\\Ubuntu\\\\home\\\\kujaku\\\\projects\\\\innos_react\\\\apps\\\\admin\\\\src\\\\pages\")",
-      "Bash(cd \"\\\\\\\\wsl.localhost\\\\Ubuntu\\\\home\\\\kujaku\\\\projects\\\\innos_react\\\\apps\\\\admin\\\\src\")"
+      "Bash(cd \"\\\\\\\\wsl.localhost\\\\Ubuntu\\\\home\\\\kujaku\\\\projects\\\\innos_react\\\\apps\\\\admin\\\\src\")",
+      "PowerShell(wsl.exe -e bash -lc \"cd /home/kujaku/projects/innos_react && git log --oneline -8 && echo ---STATUS--- && git status\")",
+      "Bash(xargs grep -l \"is_trial\\\\|tariff\")",
+      "Read(///wsl.localhost/Ubuntu/home/kujaku/projects/innos/\\\\*/**)",
+      "Read(///wsl.localhost/Ubuntu/home/kujaku/projects/innos_react/packages/api/generated/models/**)",
+      "Read(///wsl.localhost/Ubuntu/home/kujaku/projects/innos_react/packages/api/generated/endpoints/v1/**)",
+      "Read(///wsl.localhost/Ubuntu/home/kujaku/projects/innos_react/apps/admin/src/shared/utils/**)",
+      "Read(///wsl.localhost/Ubuntu/home/kujaku/projects/innos_react/apps/admin/src/shared/layout/**)",
+      "Read(///wsl.localhost/Ubuntu/home/kujaku/projects/innos_react/packages/api/**)"
     ]
   }
 }
