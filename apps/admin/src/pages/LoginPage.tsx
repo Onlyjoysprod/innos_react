@@ -15,7 +15,7 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { z } from 'zod'
 import { extractErrorMessage } from '../shared/api/error'
 import { login } from '../features/auth/api'
@@ -88,6 +88,13 @@ export function LoginPage() {
             <Button type="submit" fullWidth mt="xs" loading={isSubmitting}>
               {t('auth.loginButton')}
             </Button>
+
+            <Text ta="center" size="sm">
+              {t('auth.noAccountPrompt')}{' '}
+              <Text component={Link} to="/register" c="accent.6" inherit>
+                {t('auth.registerLinkText')}
+              </Text>
+            </Text>
           </Stack>
         </form>
       </Paper>

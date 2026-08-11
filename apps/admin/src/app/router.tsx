@@ -1,7 +1,9 @@
-import { createBrowserRouter, Navigate } from 'react-router'
+import { createBrowserRouter } from 'react-router'
 import { RequireAuth } from '../features/auth/RequireAuth'
 import { BookingsListPage } from '../pages/bookings/BookingsListPage'
+import { ConfirmEmailPage } from '../pages/ConfirmEmailPage'
 import { DashboardPage } from '../pages/DashboardPage'
+import { LandingPage } from '../pages/LandingPage'
 import { GuestsListPage } from '../pages/guests/GuestsListPage'
 import { HotelDetailPage } from '../pages/hotels/HotelDetailPage'
 import { HotelsListPage } from '../pages/hotels/HotelsListPage'
@@ -10,6 +12,7 @@ import { PrivacyPolicyPage } from '../pages/legal/PrivacyPolicyPage'
 import { LoginPage } from '../pages/LoginPage'
 import { PaymentsListPage } from '../pages/payments/PaymentsListPage'
 import { ProfilePage } from '../pages/ProfilePage'
+import { RegisterPage } from '../pages/RegisterPage'
 import { RatePlanCalendarPage } from '../pages/rate-plans/RatePlanCalendarPage'
 import { RatePlansListPage } from '../pages/rate-plans/RatePlansListPage'
 import { ServicesListPage } from '../pages/services/ServicesListPage'
@@ -21,15 +24,20 @@ import { AppLayout } from '../shared/layout/AppLayout'
 
 export const router = createBrowserRouter([
   {
-    // Temporary stand-in until a real public landing page exists — the
-    // index route used to be the dashboard, so a bare "/" would otherwise
-    // 404 for anyone with an old bookmark/link.
     path: '/',
-    element: <Navigate to="/admin" replace />,
+    element: <LandingPage />,
   },
   {
     path: '/login',
     element: <LoginPage />,
+  },
+  {
+    path: '/register',
+    element: <RegisterPage />,
+  },
+  {
+    path: '/confirm-email/:token',
+    element: <ConfirmEmailPage />,
   },
   {
     path: '/privacy-policy',

@@ -64,7 +64,11 @@ export function SubscribeTariffModal({
   // tariff outside the public catalog) defaults to "different plan": the
   // worse case here is a spurious reset warning, not a hidden real one.
   const isSamePlan = currentTariffQuery.data?.plan.id === tariff?.plan.id
+  // Trial time has no monetary value — warning about losing it only
+  // discourages the upgrade, so it's suppressed entirely while on trial.
+  const leavingTrial = currentTariffQuery.data?.plan.is_trial ?? false
 
+  const hasPrice = Number(tariff?.price ?? 0) > 0
   const hasSufficientBalance = tariff != null && Number(balance) >= Number(tariff.price ?? 0)
   const balanceProvider = providers.find((provider) => provider.slug === 'balance')
   const otherProviders = providers.filter((provider) => provider.slug !== 'balance')
@@ -74,15 +78,29 @@ export function SubscribeTariffModal({
     setStep('form')
     setPayment(null)
     setErrorMessage(null)
-    if (hasSufficientBalance && balanceProvider) {
-      setProviderId(balanceProvider.id)
-    } else {
-      setProviderId(otherProviders[0]?.id ?? null)
-    }
-    // Only re-run when the modal opens for a (possibly new) tariff — provider
-    // list/balance changing while it's open shouldn't yank the user's pick.
+    // Reset to "no pick yet" here — the effect below fills in a default as
+    // soon as providers are available. Two effects because the auto-open
+    // flow (landing page -> ?tariff=) opens the modal the instant the page
+    // mounts, often before the separate payment-providers query resolves;
+    // a single effect keyed on [opened, tariff?.id] would fire too early
+    // and never get another chance to pick a default once data arrives.
+    setProviderId(null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [opened, tariff?.id])
+
+  useEffect(() => {
+    if (!opened || providerId != null || providers.length === 0) return
+    if (hasSufficientBalance && balanceProvider) {
+      setProviderId(balanceProvider.id)
+    } else if (otherProviders[0]) {
+      setProviderId(otherProviders[0].id)
+    }
+    // providers.length (not the array/objects by reference) is what actually
+    // needs to retrigger this once the list finishes loading — the
+    // providerId!=null guard is what stops a later refetch from yanking an
+    // already-made selection back out.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [opened, providerId, hasSufficientBalance, providers.length])
 
   const pollingQuery = useV1PaymentsRetrieve(payment?.id ?? 0, {
     query: {
@@ -107,7 +125,7 @@ export function SubscribeTariffModal({
 
   if (!tariff) return null
 
-  const showActiveWarning = subscription.is_active && Boolean(subscription.expires_at)
+  const showActiveWarning = subscription.is_active && Boolean(subscription.expires_at) && !leavingTrial
   const newExpiryPreview =
     showActiveWarning && tariff.duration_days != null
       ? formatDateRu(
@@ -121,9 +139,12 @@ export function SubscribeTariffModal({
   const handleSubmit = async () => {
     setErrorMessage(null)
     try {
+      // Free tariffs skip provider choice entirely — go straight to Balance
+      // (0 is always "affordable"), no payment step for the user to see.
+      const chosenProviderId = hasPrice ? providerId : (balanceProvider?.id ?? null)
       const result = await subscribeMutation.mutateAsync({
         id: tariff.id,
-        data: providerId != null ? { provider_id: providerId } : undefined,
+        data: chosenProviderId != null ? { provider_id: chosenProviderId } : undefined,
       })
       setPayment(result)
       if (result.status === PaymentStatusEnum.paid) {
@@ -162,7 +183,7 @@ export function SubscribeTariffModal({
               {t('tariffs.subscribe.priceLabel')}
             </Text>
             <Text size="sm" fw={700}>
-              {formatMoney(tariff.price, 'RUB')}
+              {hasPrice ? formatMoney(tariff.price, 'RUB') : t('tariffs.subscribe.freeLabel')}
             </Text>
           </Group>
 
@@ -179,44 +200,52 @@ export function SubscribeTariffModal({
             </Alert>
           )}
 
-          <Divider label={t('tariffs.subscribe.providerLabel')} labelPosition="left" />
+          {hasPrice && (
+            <>
+              <Divider label={t('tariffs.subscribe.providerLabel')} labelPosition="left" />
 
-          <Radio.Group
-            value={providerId != null ? String(providerId) : ''}
-            onChange={(value) => setProviderId(Number(value))}
-          >
-            <Stack gap="xs">
-              {balanceProvider && (
-                <Radio
-                  value={String(balanceProvider.id)}
-                  disabled={!hasSufficientBalance}
-                  label={
-                    <Group gap={6}>
-                      <Text size="sm">{balanceProvider.name}</Text>
-                      <Text size="xs" c="dimmed">
-                        ({formatMoney(balance, 'RUB')})
-                      </Text>
-                      {!hasSufficientBalance && (
-                        <Badge size="xs" color="red" variant="light">
-                          {t('tariffs.subscribe.insufficientBalance')}
-                        </Badge>
-                      )}
-                    </Group>
-                  }
-                />
-              )}
-              {otherProviders.map((provider) => (
-                <Radio key={provider.id} value={String(provider.id)} label={provider.name} />
-              ))}
-            </Stack>
-          </Radio.Group>
+              <Radio.Group
+                value={providerId != null ? String(providerId) : ''}
+                onChange={(value) => setProviderId(Number(value))}
+              >
+                <Stack gap="xs">
+                  {balanceProvider && (
+                    <Radio
+                      value={String(balanceProvider.id)}
+                      disabled={!hasSufficientBalance}
+                      label={
+                        <Group gap={6}>
+                          <Text size="sm">{balanceProvider.name}</Text>
+                          <Text size="xs" c="dimmed">
+                            ({formatMoney(balance, 'RUB')})
+                          </Text>
+                          {!hasSufficientBalance && (
+                            <Badge size="xs" color="red" variant="light">
+                              {t('tariffs.subscribe.insufficientBalance')}
+                            </Badge>
+                          )}
+                        </Group>
+                      }
+                    />
+                  )}
+                  {otherProviders.map((provider) => (
+                    <Radio key={provider.id} value={String(provider.id)} label={provider.name} />
+                  ))}
+                </Stack>
+              </Radio.Group>
+            </>
+          )}
 
           <Group justify="flex-end" mt="xs">
             <Button variant="default" onClick={onClose}>
               {t('common.cancel')}
             </Button>
-            <Button onClick={handleSubmit} loading={subscribeMutation.isPending} disabled={providerId == null}>
-              {t('tariffs.subscribe.payButton')}
+            <Button
+              onClick={handleSubmit}
+              loading={subscribeMutation.isPending}
+              disabled={hasPrice && providerId == null}
+            >
+              {hasPrice ? t('tariffs.subscribe.payButton') : t('tariffs.subscribe.activateFreeButton')}
             </Button>
           </Group>
         </Stack>

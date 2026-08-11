@@ -4,6 +4,12 @@ body,
   height: 100%;
 }
 
+/* Smooth in-page anchor jumps (landing page's "Смотреть тарифы" -> #pricing)
+   — harmless site-wide, nothing else in the app does anchor navigation. */
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   margin: 0;
 }
@@ -139,6 +145,70 @@ body {
 
 :root[data-mantine-color-scheme='dark'] .widget-ota-card-hover:hover {
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+}
+
+/* Landing page (LandingPage.tsx) — scroll-reveal via FadeInSection. Starts
+   offset/invisible, transitions to resting state once IntersectionObserver
+   flips the -visible class; transitionDelay for stagger is set inline
+   per-instance (index * Nms), not here. */
+.landing-fade-in {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 700ms ease,
+    transform 700ms ease;
+}
+
+.landing-fade-in-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Landing page buttons — color-only hover (brighten), deliberately no
+   transform/position shift. A moving button under the cursor is a bad
+   target to hit, especially right on top of a pricing card (see below). */
+.landing-hover-lift {
+  transition: filter 180ms ease;
+}
+
+.landing-hover-lift:hover {
+  filter: brightness(1.12);
+}
+
+/* Landing pricing cards (LandingPricingCard) — glow/highlight only, no
+   transform. An earlier translateY lift moved the card (and its "Выбрать
+   тариф" button) out from under the cursor mid-hover — bad UX, so this
+   stays purely a shadow/border change instead. The highlighted card keeps
+   its resting scale(1.04) (set on .landing-pricing-card-highlighted itself,
+   not touched here) — hover only brightens its glow, doesn't rescale it. */
+.landing-pricing-card {
+  transition: box-shadow 250ms ease;
+}
+
+.landing-pricing-card:hover {
+  box-shadow:
+    0 0 0 2px var(--mantine-color-accent-4),
+    0 20px 45px rgba(0, 100, 102, 0.18);
+}
+
+.landing-pricing-card.landing-pricing-card-highlighted {
+  transform: scale(1.04);
+}
+
+.landing-pricing-card.landing-pricing-card-highlighted:hover {
+  box-shadow:
+    0 0 0 2px rgba(255, 255, 255, 0.7),
+    0 28px 56px rgba(0, 100, 102, 0.35);
+}
+
+/* Landing feature items (LandingPage's Features section) — subtle icon
+   scale on hovering the whole item, not just the icon itself. */
+.landing-feature-item:hover .landing-feature-icon {
+  transform: scale(1.08);
+}
+
+.landing-feature-icon {
+  transition: transform 200ms ease;
 }
 
 /* Soft tinted panel for the price-breakdown rows (WidgetBookingModal) —

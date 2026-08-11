@@ -71,7 +71,8 @@
       "Read(///wsl.localhost/Ubuntu/home/kujaku/projects/innos_react/packages/api/generated/endpoints/v1/**)",
       "Read(///wsl.localhost/Ubuntu/home/kujaku/projects/innos_react/apps/admin/src/shared/utils/**)",
       "Read(///wsl.localhost/Ubuntu/home/kujaku/projects/innos_react/apps/admin/src/shared/layout/**)",
-      "Read(///wsl.localhost/Ubuntu/home/kujaku/projects/innos_react/packages/api/**)"
+      "Read(///wsl.localhost/Ubuntu/home/kujaku/projects/innos_react/packages/api/**)",
+      "Read(///wsl.localhost/Ubuntu/home/kujaku/projects/innos_react/apps/admin/src/locales/**)"
     ]
   }
 }

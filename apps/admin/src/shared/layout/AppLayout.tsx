@@ -31,12 +31,13 @@ import {
 import { ApiError, useV1DashboardStatsRetrieve, useV1UsersMeRetrieve } from '@innos/api'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { NavLink as RouterNavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { Link, NavLink as RouterNavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { setLanguage } from '../../app/i18n'
 import { logoutRequest } from '../../features/auth/api'
 import { useAuthStore } from '../../features/auth/store'
 import { HeaderSubscriptionSummary, SubscriptionSummaryDetails } from '../../features/dashboard/HeaderSubscriptionSummary'
 import { OwnerSwitcher } from '../../features/superuser/OwnerSwitcher'
+import { PostRegistrationTariffPrompt } from '../../features/tariffs/PostRegistrationTariffPrompt'
 import { useActAsStore } from '../../features/superuser/store'
 
 export function AppLayout() {
@@ -92,9 +93,11 @@ export function AppLayout() {
         <Group h="100%" px="md" justify="space-between" wrap="nowrap">
           <Group gap="xs" wrap="nowrap">
             <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" />
-            <Title order={4}>
-              inn<Text component="span" fw={700} c="accent.6" inherit>OS</Text>
-            </Title>
+            <UnstyledButton component={Link} to="/">
+              <Title order={4}>
+                inn<Text component="span" fw={700} c="accent.6" inherit>OS</Text>
+              </Title>
+            </UnstyledButton>
           </Group>
 
           <Group gap="sm" wrap="nowrap">
@@ -237,6 +240,8 @@ export function AppLayout() {
       <AppShell.Main>
         <Outlet />
       </AppShell.Main>
+
+      {!blockedForSuperuser && <PostRegistrationTariffPrompt />}
     </AppShell>
   )
 }

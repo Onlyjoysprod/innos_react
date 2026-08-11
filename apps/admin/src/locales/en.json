@@ -109,7 +109,27 @@
     "usernameRequired": "Enter your username or email",
     "passwordLabel": "Password",
     "passwordRequired": "Enter your password",
-    "loginButton": "Sign in"
+    "loginButton": "Sign in",
+    "noAccountPrompt": "Don't have an account?",
+    "registerLinkText": "Sign up",
+    "registerTitlePrefix": "Sign up for ",
+    "registerSubtitle": "Create an account to get started",
+    "requiredSectionTitle": "Basic information",
+    "optionalSectionTitle": "Optional",
+    "optionalSectionHint": "Optional — you can always change these later in your profile",
+    "registerUsernameLabel": "Username",
+    "registerUsernameRequired": "Enter a username",
+    "usernameInvalid": "Letters, digits, and @/./+/-/_ only",
+    "registerButton": "Sign up",
+    "haveAccountPrompt": "Already have an account?",
+    "loginLinkText": "Sign in",
+    "registerSuccessTitle": "Check your email",
+    "registerSuccessMessage": "We sent a confirmation link to {{email}}. Follow it to finish registration.",
+    "backToLoginButton": "Back to sign in",
+    "confirmEmailSuccessTitle": "Email confirmed",
+    "confirmEmailSuccessMessage": "Registration complete — you can sign in now.",
+    "confirmEmailErrorTitle": "Couldn't confirm your email",
+    "goToLoginButton": "Go to sign in"
   },
   "hotels": {
     "list": {
@@ -1056,22 +1076,31 @@
       "maxWidgets": "Widgets",
       "limitLine": "{{label}}: {{count}}",
       "durationDays": "{{count}} days",
-      "connectButton": "Connect"
+      "connectButton": "Connect",
+      "currentBadge": "Current",
+      "stayOnTrialButton": "Stay on trial"
     },
     "subscribe": {
       "title": "Connect \"{{name}}\"",
       "durationLabel": "Duration",
       "priceLabel": "Price",
+      "freeLabel": "Free",
       "activeWarningSamePlan": "You already have an active subscription to this tariff. The paid period will be added to your current remaining time.",
       "activeWarningOtherPlan": "You already have an active subscription to a different tariff. Paying will switch you to this tariff immediately — the remaining time on your current period will be lost, and the new period starts today.",
       "newExpiryPreview": "New subscription end date: {{date}}",
       "providerLabel": "Payment method",
       "insufficientBalance": "Insufficient balance",
       "payButton": "Pay",
+      "activateFreeButton": "Activate for free",
       "awaitingPaymentMessage": "Waiting for payment confirmation...",
       "reopenPaymentButton": "Reopen payment page",
       "successMessage": "Tariff connected successfully",
       "paymentFailedMessage": "Payment failed. Please try again."
+    },
+    "welcome": {
+      "title": "Choose a tariff",
+      "description": "Your account is confirmed. Choose a tariff to continue — the trial is already active, you can keep it or switch to a paid plan right away.",
+      "viewAllButton": "View other tariffs"
     }
   },
   "legal": {
@@ -1081,6 +1110,67 @@
     },
     "personalDataConsent": {
       "title": "Personal Data Consent"
+    }
+  },
+  "landing": {
+    "header": {
+      "dashboardButton": "Dashboard",
+      "loginButton": "Sign in",
+      "registerButton": "Sign up"
+    },
+    "hero": {
+      "eyebrow": "Property management system",
+      "title": "Everything for managing bookings — in one place",
+      "subtitle": "An occupancy chessboard, online payments, a booking widget for your site, and channel connections — no more juggling tabs and spreadsheets.",
+      "primaryCta": "Start for free",
+      "secondaryCta": "See pricing"
+    },
+    "features": {
+      "title": "What innOS can do",
+      "subtitle": "Core tools for running a hotel or a set of apartments",
+      "items": [
+        {
+          "title": "Booking chessboard",
+          "description": "A clear occupancy calendar across all units, with drag-and-drop date changes."
+        },
+        {
+          "title": "Multiple properties, one account",
+          "description": "Hotels and standalone apartments under a single login, each with its own settings."
+        },
+        {
+          "title": "Booking widget",
+          "description": "A ready-made widget to embed on your site — guests book and pay directly."
+        },
+        {
+          "title": "Online service fee payment",
+          "description": "Guests pay the service fee by card right when booking through the widget — the stay itself is settled directly between you and the guest."
+        },
+        {
+          "title": "Staff management",
+          "description": "Managers scoped to specific hotels or units, with no excess access."
+        },
+        {
+          "title": "Rate plans and pricing",
+          "description": "Flexible rate plans with duration limits, early check-in and late check-out."
+        }
+      ]
+    },
+    "pricing": {
+      "title": "Pricing",
+      "subtitle": "Pick a plan that fits — or start with a free trial",
+      "popularBadge": "Popular",
+      "buyButton": "Choose plan",
+      "unavailable": "Pricing is temporarily unavailable, please try again later."
+    },
+    "ctaBanner": {
+      "title": "Ready to start?",
+      "subtitle": "Sign up and try everything on a free trial period.",
+      "button": "Create an account"
+    },
+    "footer": {
+      "privacyPolicy": "Privacy Policy",
+      "personalDataConsent": "Personal Data Consent",
+      "copyright": "© {{year}} innOS. All rights reserved."
     }
   }
 }
