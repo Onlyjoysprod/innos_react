@@ -74,11 +74,22 @@ export function UnitCategoryFormModal({
     register,
     handleSubmit,
     control,
+    reset,
     formState: { errors, isSubmitting },
   } = useForm<CategoryFormValues>({
     resolver: zodResolver(createCategoryFormSchema(t)),
     values: toFormValues(category),
   })
+
+  // Cancel/X/Escape/backdrop-click all funnel through this — the `values`
+  // option above only re-syncs the form when `category` itself changes, so
+  // without an explicit reset() here, unsaved edits from a dismissed form
+  // would still be sitting in RHF's state the next time this same category
+  // is reopened for editing.
+  const handleClose = () => {
+    reset(toFormValues(category))
+    onClose()
+  }
 
   const createMutation = useV1UnitCategoriesCreate()
   const updateMutation = useV1UnitCategoriesUpdate()
@@ -103,7 +114,7 @@ export function UnitCategoryFormModal({
   return (
     <Modal
       opened={opened}
-      onClose={onClose}
+      onClose={handleClose}
       title={isEdit ? t('categories.form.titleEdit') : t('categories.form.titleCreate')}
     >
       <form onSubmit={handleSubmit(onSubmit)} noValidate>
@@ -206,7 +217,7 @@ export function UnitCategoryFormModal({
           )}
 
           <Group justify="flex-end" mt="sm">
-            <Button variant="default" onClick={onClose}>
+            <Button variant="default" onClick={handleClose}>
               {t('common.cancel')}
             </Button>
             <Button type="submit" loading={isSubmitting}>

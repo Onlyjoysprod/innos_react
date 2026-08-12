@@ -44,11 +44,22 @@ export function ServiceFormModal({ opened, onClose, service, onSuccess }: Servic
     register,
     handleSubmit,
     control,
+    reset,
     formState: { errors, isSubmitting },
   } = useForm<ServiceFormValues>({
     resolver: zodResolver(createServiceFormSchema(t)),
     values: toFormValues(service),
   })
+
+  // Cancel/X/Escape/backdrop-click all funnel through this — the `values`
+  // option above only re-syncs the form when `service` itself changes, so
+  // without an explicit reset() here, unsaved edits from a dismissed form
+  // would still be sitting in RHF's state the next time this same service
+  // is reopened for editing.
+  const handleClose = () => {
+    reset(toFormValues(service))
+    onClose()
+  }
 
   const createMutation = useV1ServicesCreate()
   const updateMutation = useV1ServicesUpdate()
@@ -79,7 +90,7 @@ export function ServiceFormModal({ opened, onClose, service, onSuccess }: Servic
   return (
     <Modal
       opened={opened}
-      onClose={onClose}
+      onClose={handleClose}
       title={isEdit ? t('services.form.titleEdit') : t('services.form.titleCreate')}
       size="md"
     >
@@ -127,7 +138,7 @@ export function ServiceFormModal({ opened, onClose, service, onSuccess }: Servic
           />
 
           <Group justify="flex-end" mt="md">
-            <Button variant="default" onClick={onClose}>
+            <Button variant="default" onClick={handleClose}>
               {t('common.cancel')}
             </Button>
             <Button type="submit" loading={isSubmitting}>

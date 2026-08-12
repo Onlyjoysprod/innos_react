@@ -105,11 +105,22 @@ export function WidgetFormModal({ opened, onClose, widget, onSuccess }: WidgetFo
     register,
     handleSubmit,
     control,
+    reset,
     formState: { errors, isSubmitting },
   } = useForm<WidgetFormValues>({
     resolver: zodResolver(createWidgetFormSchema(t)),
     values: toFormValues(widget),
   })
+
+  // Cancel/X/Escape/backdrop-click all funnel through this — the `values`
+  // option above only re-syncs the form when `widget` itself changes, so
+  // without an explicit reset() here, unsaved edits from a dismissed form
+  // would still be sitting in RHF's state the next time this same widget is
+  // reopened for editing.
+  const handleClose = () => {
+    reset(toFormValues(widget))
+    onClose()
+  }
 
   const hotelsField = useController({ name: 'hotels', control }).field
   const unitsField = useController({ name: 'units', control }).field
@@ -154,7 +165,7 @@ export function WidgetFormModal({ opened, onClose, widget, onSuccess }: WidgetFo
   return (
     <Modal
       opened={opened}
-      onClose={onClose}
+      onClose={handleClose}
       title={isEdit ? t('widgets.form.titleEdit') : t('widgets.form.titleCreate')}
       size="xl"
     >
@@ -310,7 +321,7 @@ export function WidgetFormModal({ opened, onClose, widget, onSuccess }: WidgetFo
         </Tabs>
 
         <Group justify="flex-end" mt="lg">
-          <Button variant="default" onClick={onClose}>
+          <Button variant="default" onClick={handleClose}>
             {t('common.cancel')}
           </Button>
           <Button type="submit" loading={isSubmitting}>

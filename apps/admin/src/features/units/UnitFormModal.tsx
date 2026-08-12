@@ -161,11 +161,22 @@ export function UnitFormModal({
     handleSubmit,
     control,
     setValue,
+    reset,
     formState: { errors, isSubmitting },
   } = useForm<UnitFormValues>({
     resolver: zodResolver(createUnitFormSchema(t)),
     values: toFormValues(unit, defaultHotelId),
   })
+
+  // Cancel/X/Escape/backdrop-click all funnel through this — the `values`
+  // option above only re-syncs the form when `unit` itself changes, so
+  // without an explicit reset() here, unsaved edits from a dismissed form
+  // would still be sitting in RHF's state the next time this same unit is
+  // reopened for editing.
+  const handleClose = () => {
+    reset(toFormValues(unit, defaultHotelId))
+    onClose()
+  }
 
   const type = useWatch({ control, name: 'type' })
   const selectedHotelId = useWatch({ control, name: 'hotel' })
@@ -249,7 +260,7 @@ export function UnitFormModal({
   return (
     <Modal
       opened={opened}
-      onClose={onClose}
+      onClose={handleClose}
       title={isEdit ? t('units.form.titleEdit') : t('units.form.titleCreate')}
       size="lg"
     >
@@ -646,7 +657,7 @@ export function UnitFormModal({
           )}
 
           <Group justify="flex-end" mt="sm">
-            <Button variant="default" onClick={onClose}>
+            <Button variant="default" onClick={handleClose}>
               {t('common.cancel')}
             </Button>
             <Button type="submit" loading={isSubmitting}>

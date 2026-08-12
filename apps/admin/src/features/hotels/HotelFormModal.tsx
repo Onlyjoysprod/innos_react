@@ -124,11 +124,22 @@ export function HotelFormModal({ opened, onClose, hotel, onSuccess }: HotelFormM
     register,
     handleSubmit,
     control,
+    reset,
     formState: { errors, isSubmitting },
   } = useForm<HotelFormValues>({
     resolver: zodResolver(createHotelFormSchema(t)),
     values: toFormValues(hotel),
   })
+
+  // Cancel/X/Escape/backdrop-click all funnel through this — the `values`
+  // option above only re-syncs the form when `hotel` itself changes, so
+  // without an explicit reset() here, unsaved edits from a dismissed form
+  // would still be sitting in RHF's state the next time this same hotel is
+  // reopened for editing.
+  const handleClose = () => {
+    reset(toFormValues(hotel))
+    onClose()
+  }
 
   const createMutation = useV1HotelsCreate()
   const updateMutation = useV1HotelsUpdate()
@@ -170,7 +181,7 @@ export function HotelFormModal({ opened, onClose, hotel, onSuccess }: HotelFormM
   return (
     <Modal
       opened={opened}
-      onClose={onClose}
+      onClose={handleClose}
       title={isEdit ? t('hotels.form.titleEdit') : t('hotels.form.titleCreate')}
       size="lg"
     >
@@ -472,7 +483,7 @@ export function HotelFormModal({ opened, onClose, hotel, onSuccess }: HotelFormM
           </Collapse>
 
           <Group justify="flex-end" mt="sm">
-            <Button variant="default" onClick={onClose}>
+            <Button variant="default" onClick={handleClose}>
               {t('common.cancel')}
             </Button>
             <Button type="submit" loading={isSubmitting}>

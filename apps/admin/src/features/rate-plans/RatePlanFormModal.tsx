@@ -187,11 +187,22 @@ export function RatePlanFormModal({ opened, onClose, ratePlan, onSuccess }: Rate
     register,
     handleSubmit,
     control,
+    reset,
     formState: { errors, isSubmitting },
   } = useForm<RatePlanFormValues>({
     resolver: zodResolver(createRatePlanFormSchema(t)),
     values: toFormValues(ratePlan),
   })
+
+  // Cancel/X/Escape/backdrop-click all funnel through this — the `values`
+  // option above only re-syncs the form when `ratePlan` itself changes, so
+  // without an explicit reset() here, unsaved edits from a dismissed form
+  // would still be sitting in RHF's state the next time this same rate plan
+  // is reopened for editing.
+  const handleClose = () => {
+    reset(toFormValues(ratePlan))
+    onClose()
+  }
 
   const pricingMode = useWatch({ control, name: 'pricing_mode' })
   const priceMode = useWatch({ control, name: 'price_mode' })
@@ -324,7 +335,7 @@ export function RatePlanFormModal({ opened, onClose, ratePlan, onSuccess }: Rate
   return (
     <Modal
       opened={opened}
-      onClose={onClose}
+      onClose={handleClose}
       title={isEdit ? t('ratePlans.form.titleEdit') : t('ratePlans.form.titleCreate')}
       size="xl"
     >
@@ -1063,7 +1074,7 @@ export function RatePlanFormModal({ opened, onClose, ratePlan, onSuccess }: Rate
           </Collapse>
 
           <Group justify="flex-end" mt="md">
-            <Button variant="default" onClick={onClose}>
+            <Button variant="default" onClick={handleClose}>
               {t('common.cancel')}
             </Button>
             <Button type="submit" loading={isSubmitting}>
