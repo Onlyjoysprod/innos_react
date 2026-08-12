@@ -1,11 +1,12 @@
-import { Box, Popover, Text } from '@mantine/core'
+import { Box, Text } from '@mantine/core'
+import { useMediaQuery } from '@mantine/hooks'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getBookingStatusBackground, getBookingStatusColorName } from '../../shared/utils/bookingStatus'
 import { currencySymbol, formatNumber } from '../../shared/utils/currency'
 import { addDays, daysBetween } from '../../shared/utils/date'
 import type { BookingBlock as BookingBlockData } from '../../shared/utils/bookingBlocks'
-import { BookingDetailsPopover } from './BookingDetailsPopover'
+import { BookingDetailsOverlay } from './BookingDetailsOverlay'
 
 interface BookingBlockProps {
   block: BookingBlockData
@@ -25,15 +26,19 @@ type DragState = { edge: 'start' | 'end'; deltaDays: number } | null
 
 export function BookingBlock({ block, cellWidth, neighborBefore, neighborAfter }: BookingBlockProps) {
   const { t } = useTranslation()
+  const isMobile = useMediaQuery('(max-width: 48em)')
   const [opened, setOpened] = useState(false)
-  const [childModalOpen, setChildModalOpen] = useState(false)
   const [drag, setDrag] = useState<DragState>(null)
   // Set on drag release, consumed once by BookingDetailsPopover (opens
   // EditDatesModal pre-filled with this range instead of the booking's
   // stored one — see its own prop doc comment for why dragging no longer
   // PATCHes directly).
   const [pendingDatesRange, setPendingDatesRange] = useState<[string, string] | null>(null)
-  const canResize = block.status !== 'completed' && block.status !== 'canceled'
+  // Edge-resize drag relies on precise mouse deltas and a 10px hit target —
+  // unusable on a touchscreen (fights scrolling, no way to grab 10px
+  // accurately) — mobile users change dates via the booking details view
+  // instead (EditDatesModal's pencil icon).
+  const canResize = block.status !== 'completed' && block.status !== 'canceled' && !isMobile
 
   // Mirrors bookings/utils.py is_available_for_dates' own turnover-day rule:
   // a same-day turnover is fine UNLESS the neighbor holding that boundary day
@@ -132,28 +137,13 @@ export function BookingBlock({ block, cellWidth, neighborBefore, neighborAfter }
         : `${formatNumber(paidAmount)}/${formatNumber(block.totalPrice)}${symbol ? ` ${symbol}` : ''}`
 
   return (
-    <Popover
+    <BookingDetailsOverlay
+      bookingId={block.bookingId}
       opened={opened}
-      onChange={setOpened}
-      withArrow
-      position="bottom-start"
-      shadow="md"
-      trapFocus
-      // Closes on outside click as normal, EXCEPT while a nested Modal
-      // (payment/dates/guest-data) is open — those portal outside this
-      // Popover's own DOM subtree, so a click inside one would otherwise
-      // read as "outside" and close this popover out from under the user.
-      closeOnClickOutside={!childModalOpen}
-      // Mantine's own defaults put Popover (300) *above* Modal (200) — fine
-      // normally, but this popover hosts action buttons that open Modals
-      // (payment/dates/guest-data) which then need to sit on top of it, not
-      // under it. Dropping below Modal's default instead of bumping every
-      // nested Modal's zIndex keeps those Modals' own internal popovers
-      // (Select/DateInput dropdowns, still at the default 300) correctly
-      // stacked above their own Modal.
-      zIndex={150}
-    >
-      <Popover.Target>
+      onOpenedChange={setOpened}
+      initialDatesRangeOverride={pendingDatesRange}
+      onDatesRangeOverrideConsumed={() => setPendingDatesRange(null)}
+      target={
         <Box
           onClick={() => setOpened((v) => !v)}
           style={{
@@ -253,16 +243,7 @@ export function BookingBlock({ block, cellWidth, neighborBefore, neighborAfter }
             </Box>
           )}
         </Box>
-      </Popover.Target>
-      <Popover.Dropdown>
-        <BookingDetailsPopover
-          bookingId={block.bookingId}
-          opened={opened}
-          onModalStateChange={setChildModalOpen}
-          initialDatesRangeOverride={pendingDatesRange}
-          onDatesRangeOverrideConsumed={() => setPendingDatesRange(null)}
-        />
-      </Popover.Dropdown>
-    </Popover>
+      }
+    />
   )
 }

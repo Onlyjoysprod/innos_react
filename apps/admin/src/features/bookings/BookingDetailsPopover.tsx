@@ -39,6 +39,10 @@ interface BookingDetailsPopoverProps {
   // does, sidesteps that regardless of the backend fix).
   initialDatesRangeOverride?: [string, string] | null
   onDatesRangeOverrideConsumed?: () => void
+  // Set by BookingDetailsOverlay on mobile, where this renders inside a
+  // full-width Modal instead of a fixed-width Popover.Dropdown — the
+  // miw/maw below exist only to size the popover case sensibly.
+  fullWidth?: boolean
 }
 
 // awaiting_payment is deliberately excluded from both — the backend now hard-
@@ -54,6 +58,7 @@ export function BookingDetailsPopover({
   onModalStateChange,
   initialDatesRangeOverride,
   onDatesRangeOverrideConsumed,
+  fullWidth,
 }: BookingDetailsPopoverProps) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
@@ -115,7 +120,7 @@ export function BookingDetailsPopover({
 
   if (isLoading || !booking) {
     return (
-      <Group justify="center" p="md" miw={260}>
+      <Group justify="center" p="md" miw={fullWidth ? undefined : 260}>
         <Loader size="sm" />
       </Group>
     )
@@ -203,7 +208,7 @@ export function BookingDetailsPopover({
   }
 
   return (
-    <Stack gap={6} miw={280} maw={340}>
+    <Stack gap={6} miw={fullWidth ? undefined : 280} maw={fullWidth ? undefined : 340} w={fullWidth ? '100%' : undefined}>
       <Group justify="space-between" wrap="nowrap">
         <Text fw={600} truncate>
           {mainGuest?.full_name ?? t('bookings.details.noGuest')}

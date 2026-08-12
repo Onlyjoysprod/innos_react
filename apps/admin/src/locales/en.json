@@ -670,6 +670,7 @@
       "checkedOut": "Checked out"
     },
     "details": {
+      "title": "Booking",
       "noGuest": "No guest",
       "noComment": "No comment",
       "numberLabel": "Booking number",

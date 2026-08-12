@@ -670,6 +670,7 @@
       "checkedOut": "Выехал"
     },
     "details": {
+      "title": "Бронь",
       "noGuest": "Без гостя",
       "noComment": "Без комментария",
       "numberLabel": "Номер брони",

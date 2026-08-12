@@ -173,6 +173,7 @@ export function AppLayout() {
         <NavLink
           component={RouterNavLink}
           to="/admin"
+          end
           active={location.pathname === '/admin' || location.pathname === '/admin/dashboard/chessboard'}
           label={t('nav.dashboard')}
           leftSection={<IconLayoutDashboard size={18} />}
@@ -181,6 +182,7 @@ export function AppLayout() {
         <NavLink
           component={RouterNavLink}
           to="/admin/hotels"
+          active={location.pathname.startsWith('/admin/hotels')}
           label={t('nav.hotels')}
           leftSection={<IconBuildingSkyscraper size={18} />}
           onClick={close}
@@ -188,6 +190,7 @@ export function AppLayout() {
         <NavLink
           component={RouterNavLink}
           to="/admin/units"
+          active={location.pathname === '/admin/units'}
           label={t('nav.units')}
           leftSection={<IconDoor size={18} />}
           onClick={close}
@@ -195,6 +198,7 @@ export function AppLayout() {
         <NavLink
           component={RouterNavLink}
           to="/admin/services"
+          active={location.pathname === '/admin/services'}
           label={t('nav.services')}
           leftSection={<IconTag size={18} />}
           onClick={close}
@@ -202,6 +206,7 @@ export function AppLayout() {
         <NavLink
           component={RouterNavLink}
           to="/admin/rate-plans"
+          active={location.pathname.startsWith('/admin/rate-plans')}
           label={t('nav.ratePlans')}
           leftSection={<IconReportMoney size={18} />}
           onClick={close}
@@ -209,6 +214,7 @@ export function AppLayout() {
         <NavLink
           component={RouterNavLink}
           to="/admin/bookings"
+          active={location.pathname === '/admin/bookings'}
           label={t('nav.bookings')}
           leftSection={<IconCalendarEvent size={18} />}
           onClick={close}
@@ -216,6 +222,7 @@ export function AppLayout() {
         <NavLink
           component={RouterNavLink}
           to="/admin/guests"
+          active={location.pathname === '/admin/guests'}
           label={t('nav.guests')}
           leftSection={<IconAddressBook size={18} />}
           onClick={close}
@@ -223,6 +230,7 @@ export function AppLayout() {
         <NavLink
           component={RouterNavLink}
           to="/admin/payments"
+          active={location.pathname === '/admin/payments'}
           label={t('nav.payments')}
           leftSection={<IconCreditCard size={18} />}
           onClick={close}
@@ -230,6 +238,7 @@ export function AppLayout() {
         <NavLink
           component={RouterNavLink}
           to="/admin/staff"
+          active={location.pathname === '/admin/staff'}
           label={t('nav.staff')}
           leftSection={<IconUsers size={18} />}
           onClick={close}
@@ -237,6 +246,7 @@ export function AppLayout() {
         <NavLink
           component={RouterNavLink}
           to="/admin/widgets"
+          active={location.pathname === '/admin/widgets'}
           label={t('nav.widgets')}
           leftSection={<IconPuzzle size={18} />}
           onClick={close}
