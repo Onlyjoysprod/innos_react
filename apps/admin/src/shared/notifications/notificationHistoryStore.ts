@@ -1,3 +1,4 @@
+import { randomId } from '@mantine/hooks'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
@@ -27,12 +28,15 @@ export const useNotificationHistoryStore = create<NotificationHistoryState>()(
     (set) => ({
       entries: [],
       pulseToken: 0,
+      // randomId() (Mantine's own Math.random-based generator, same one
+      // notifications.show() itself uses) — not crypto.randomUUID(), which
+      // is undefined outside a secure context (HTTPS or localhost) and would
+      // throw on any plain-HTTP staging/QA deploy. A local, ephemeral toast-
+      // history id has no uniqueness/security requirement that needs real
+      // crypto randomness anyway.
       add: (entry) =>
         set((state) => ({
-          entries: [
-            { ...entry, id: crypto.randomUUID(), createdAt: Date.now() },
-            ...state.entries,
-          ].slice(0, MAX_ENTRIES),
+          entries: [{ ...entry, id: randomId(), createdAt: Date.now() }, ...state.entries].slice(0, MAX_ENTRIES),
         })),
       triggerPulse: () => set((state) => ({ pulseToken: state.pulseToken + 1 })),
       clear: () => set({ entries: [] }),
