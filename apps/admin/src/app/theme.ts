@@ -1,4 +1,4 @@
-import { createTheme, type MantineColorsTuple } from '@mantine/core'
+import { createTheme, Switch, type MantineColorsTuple } from '@mantine/core'
 
 const accent: MantineColorsTuple = [
   '#E3FCFC',
@@ -19,4 +19,15 @@ export const theme = createTheme({
   primaryColor: 'blue',
   defaultRadius: 'md',
   colors: { accent },
+  components: {
+    // Switch's root has no width of its own — inside a Stack (flex column,
+    // default align-items: stretch) it silently expands to the Stack's full
+    // width, so clicking the empty space next to the visually small track
+    // toggles it. Constraining it to its own content width fixes every
+    // Switch in the app at once; it's a no-op wherever a Switch already sits
+    // in a row (Group) that never stretched it in the first place.
+    Switch: Switch.extend({
+      styles: { root: { width: 'fit-content' } },
+    }),
+  },
 })
