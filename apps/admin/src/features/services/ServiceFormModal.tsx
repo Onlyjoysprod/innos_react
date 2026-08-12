@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Button, Group, Modal, NumberInput, Stack, Switch, Textarea, TextInput } from '@mantine/core'
-import { notifications } from '@mantine/notifications'
+import { notifications } from '../../shared/notifications/notify'
 import { useV1ServicesCreate, useV1ServicesUpdate, type Service } from '@innos/api'
 import type { TFunction } from 'i18next'
 import { Controller, useForm } from 'react-hook-form'

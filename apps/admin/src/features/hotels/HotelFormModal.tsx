@@ -14,7 +14,7 @@ import {
 } from '@mantine/core'
 import { TimeInput } from '@mantine/dates'
 import { useDisclosure } from '@mantine/hooks'
-import { notifications } from '@mantine/notifications'
+import { notifications } from '../../shared/notifications/notify'
 import { LanguageEnum, PropertyTypeEnum, useV1HotelsCreate, useV1HotelsUpdate, type Hotel } from '@innos/api'
 import { IconChevronDown, IconChevronUp } from '@tabler/icons-react'
 import type { TFunction } from 'i18next'

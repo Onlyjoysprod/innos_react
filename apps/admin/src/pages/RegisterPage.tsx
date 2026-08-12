@@ -25,6 +25,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
 import { z } from 'zod'
 import { extractErrorMessage } from '../shared/api/error'
+import { ResendConfirmationButton } from '../features/auth/ResendConfirmationButton'
 import { markJustRegistered } from '../features/tariffs/pendingTariffStorage'
 import {
   accountDefaultsSchema,
@@ -158,6 +159,7 @@ export function RegisterPage() {
               <Button component={Link} to="/login">
                 {t('auth.backToLoginButton')}
               </Button>
+              <ResendConfirmationButton email={registeredEmail} />
             </Stack>
           </Paper>
         </Center>

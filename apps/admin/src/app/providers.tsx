@@ -1,7 +1,7 @@
 import { MantineProvider } from '@mantine/core'
 import { DatesProvider } from '@mantine/dates'
 import { ModalsProvider } from '@mantine/modals'
-import { Notifications, notifications } from '@mantine/notifications'
+import { Notifications, notifications } from '../shared/notifications/notify'
 import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ApiError } from '@innos/api'
 import 'dayjs/locale/ru'

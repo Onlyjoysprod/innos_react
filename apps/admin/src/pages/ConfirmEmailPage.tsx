@@ -1,9 +1,14 @@
-import { Box, Button, Center, Loader, Paper, Stack, Text, Title } from '@mantine/core'
+import { Box, Button, Center, Loader, Paper, Stack, Text, TextInput, Title } from '@mantine/core'
 import { useV1ConfirmEmailRetrieve } from '@innos/api'
 import { IconCircleCheck, IconCircleX } from '@tabler/icons-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
+import { z } from 'zod'
+import { ResendConfirmationButton } from '../features/auth/ResendConfirmationButton'
 import { extractErrorMessage } from '../shared/api/error'
+
+const emailSchema = z.string().email()
 
 export function ConfirmEmailPage() {
   const { t } = useTranslation()
@@ -11,6 +16,9 @@ export function ConfirmEmailPage() {
   const query = useV1ConfirmEmailRetrieve(token ?? '', {
     query: { enabled: Boolean(token), retry: false },
   })
+  const [showResendForm, setShowResendForm] = useState(false)
+  const [resendEmail, setResendEmail] = useState('')
+  const resendEmailValid = emailSchema.safeParse(resendEmail).success
 
   return (
     <Box mih="100vh" bg="gray.0" py="xl">
@@ -42,6 +50,24 @@ export function ConfirmEmailPage() {
                 <Button component={Link} to="/login" variant="default">
                   {t('auth.goToLoginButton')}
                 </Button>
+
+                {!showResendForm && (
+                  <Button variant="subtle" size="sm" onClick={() => setShowResendForm(true)}>
+                    {t('auth.resendConfirmationLinkText')}
+                  </Button>
+                )}
+
+                {showResendForm && (
+                  <Stack gap="xs" w="100%">
+                    <TextInput
+                      placeholder={t('profile.emailLabel')}
+                      value={resendEmail}
+                      onChange={(event) => setResendEmail(event.currentTarget.value)}
+                      autoFocus
+                    />
+                    {resendEmailValid && <ResendConfirmationButton email={resendEmail} />}
+                  </Stack>
+                )}
               </>
             )}
           </Stack>

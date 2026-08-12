@@ -16,7 +16,7 @@ import {
 } from '@mantine/core'
 import { TimeInput } from '@mantine/dates'
 import { useDisclosure } from '@mantine/hooks'
-import { notifications } from '@mantine/notifications'
+import { notifications } from '../../shared/notifications/notify'
 import {
   LanguageEnum,
   useV1HotelsList,

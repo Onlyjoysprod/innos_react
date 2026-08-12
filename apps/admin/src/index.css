@@ -82,6 +82,25 @@ body {
   animation: widget-carousel-fade-in 220ms ease;
 }
 
+/* Header notification-history bell (NotificationHistoryButton) — brief pulse
+   when a toast closes and gets archived into the local history. */
+@keyframes notification-bell-pulse {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.35);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.notification-bell-pulse {
+  animation: notification-bell-pulse 500ms ease;
+  color: var(--mantine-color-accent-6);
+}
+
 /* Widget carousel/lightbox icon buttons (prev/next/expand/close) — plain
    :hover, can't be expressed via inline style. --widget-icon-base-transform
    carries each button's own positioning transform (e.g. translateY(-50%) for

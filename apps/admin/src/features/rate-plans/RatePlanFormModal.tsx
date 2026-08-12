@@ -19,7 +19,7 @@ import {
   Title,
 } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
-import { notifications } from '@mantine/notifications'
+import { notifications } from '../../shared/notifications/notify'
 import {
   CancellationPenaltyTypeEnum,
   EarlyLateModeEnum,

@@ -15,7 +15,7 @@ import {
   useCombobox,
 } from '@mantine/core'
 import { DatePickerInput } from '@mantine/dates'
-import { notifications } from '@mantine/notifications'
+import { notifications } from '../../shared/notifications/notify'
 import {
   EarlyLateModeEnum,
   GuaranteePrepaymentTypeEnum,

@@ -90,6 +90,12 @@ export function LoginPage() {
             </Button>
 
             <Text ta="center" size="sm">
+              <Text component={Link} to="/forgot-password" c="accent.6" inherit>
+                {t('auth.forgotPasswordLinkText')}
+              </Text>
+            </Text>
+
+            <Text ta="center" size="sm">
               {t('auth.noAccountPrompt')}{' '}
               <Text component={Link} to="/register" c="accent.6" inherit>
                 {t('auth.registerLinkText')}

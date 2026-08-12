@@ -1,7 +1,7 @@
 import { ActionIcon, Button, Group, Select, Stack, Text, TextInput } from '@mantine/core'
 import { DateInput } from '@mantine/dates'
 import { modals } from '@mantine/modals'
-import { notifications } from '@mantine/notifications'
+import { notifications } from '../../shared/notifications/notify'
 import { GenderEnum, DocumentTypeEnum, type Guest } from '@innos/api'
 import { IconTrash } from '@tabler/icons-react'
 import { useState } from 'react'

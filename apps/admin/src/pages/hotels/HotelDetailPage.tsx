@@ -15,7 +15,7 @@ import {
 } from '@mantine/core'
 import { useDisclosure, useElementSize } from '@mantine/hooks'
 import { modals } from '@mantine/modals'
-import { notifications } from '@mantine/notifications'
+import { notifications } from '../../shared/notifications/notify'
 import {
   useV1HotelsRetrieve,
   useV1UnitCategoriesDestroy,

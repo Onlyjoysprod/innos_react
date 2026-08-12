@@ -1,5 +1,5 @@
 import { ActionIcon, Box, FileButton, LoadingOverlay, Text } from '@mantine/core'
-import { notifications } from '@mantine/notifications'
+import { notifications } from '../../shared/notifications/notify'
 import { IconPlus, IconTrash } from '@tabler/icons-react'
 import type { MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'

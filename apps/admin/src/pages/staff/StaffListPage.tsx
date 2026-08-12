@@ -1,7 +1,7 @@
 import { ActionIcon, Badge, Box, Button, Card, Group, LoadingOverlay, Pagination, Stack, Text, Title } from '@mantine/core'
 import { useDisclosure, useElementSize } from '@mantine/hooks'
 import { modals } from '@mantine/modals'
-import { notifications } from '@mantine/notifications'
+import { notifications } from '../../shared/notifications/notify'
 import { useV1UsersMeRetrieve, type Staff } from '@innos/api'
 import { IconPencil, IconPlus, IconTrash } from '@tabler/icons-react'
 import { keepPreviousData } from '@tanstack/react-query'

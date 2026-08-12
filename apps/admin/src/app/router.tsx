@@ -3,6 +3,7 @@ import { RequireAuth } from '../features/auth/RequireAuth'
 import { BookingsListPage } from '../pages/bookings/BookingsListPage'
 import { ConfirmEmailPage } from '../pages/ConfirmEmailPage'
 import { DashboardPage } from '../pages/DashboardPage'
+import { ForgotPasswordPage } from '../pages/ForgotPasswordPage'
 import { LandingPage } from '../pages/LandingPage'
 import { GuestsListPage } from '../pages/guests/GuestsListPage'
 import { HotelDetailPage } from '../pages/hotels/HotelDetailPage'
@@ -13,6 +14,7 @@ import { LoginPage } from '../pages/LoginPage'
 import { PaymentsListPage } from '../pages/payments/PaymentsListPage'
 import { ProfilePage } from '../pages/ProfilePage'
 import { RegisterPage } from '../pages/RegisterPage'
+import { ResetPasswordPage } from '../pages/ResetPasswordPage'
 import { RatePlanCalendarPage } from '../pages/rate-plans/RatePlanCalendarPage'
 import { RatePlansListPage } from '../pages/rate-plans/RatePlansListPage'
 import { ServicesListPage } from '../pages/services/ServicesListPage'
@@ -38,6 +40,14 @@ export const router = createBrowserRouter([
   {
     path: '/confirm-email/:token',
     element: <ConfirmEmailPage />,
+  },
+  {
+    path: '/forgot-password',
+    element: <ForgotPasswordPage />,
+  },
+  {
+    path: '/reset-password/:uidb64/:token',
+    element: <ResetPasswordPage />,
   },
   {
     path: '/privacy-policy',

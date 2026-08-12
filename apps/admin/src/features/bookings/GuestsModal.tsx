@@ -1,5 +1,5 @@
 import { Button, Divider, Group, Modal, Select, Stack, Text } from '@mantine/core'
-import { notifications } from '@mantine/notifications'
+import { notifications } from '../../shared/notifications/notify'
 import { useV1HotelsList, useV1UnitCategoriesList, useV1UnitsList, useV1UsersMeRetrieve, type Booking } from '@innos/api'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'

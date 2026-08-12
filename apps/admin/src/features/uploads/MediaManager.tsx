@@ -1,6 +1,6 @@
 import { ActionIcon, Box, FileButton, LoadingOverlay, SimpleGrid, Text, Tooltip } from '@mantine/core'
 import { modals } from '@mantine/modals'
-import { notifications } from '@mantine/notifications'
+import { notifications } from '../../shared/notifications/notify'
 import { IconPlus, IconStar, IconStarFilled, IconTrash } from '@tabler/icons-react'
 import type { Upload } from '@innos/api'
 import { useTranslation } from 'react-i18next'

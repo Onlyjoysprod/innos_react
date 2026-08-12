@@ -36,7 +36,9 @@ import { setLanguage } from '../../app/i18n'
 import { logoutRequest } from '../../features/auth/api'
 import { useAuthStore } from '../../features/auth/store'
 import { HeaderSubscriptionSummary, SubscriptionSummaryDetails } from '../../features/dashboard/HeaderSubscriptionSummary'
+import { NotificationCenterButton } from '../../features/notifications/NotificationCenterButton'
 import { OwnerSwitcher } from '../../features/superuser/OwnerSwitcher'
+import { NotificationHistoryButton } from '../notifications/NotificationHistoryButton'
 import { PostRegistrationTariffPrompt } from '../../features/tariffs/PostRegistrationTariffPrompt'
 import { useActAsStore } from '../../features/superuser/store'
 
@@ -104,6 +106,10 @@ export function AppLayout() {
             {user?.is_superuser && <OwnerSwitcher />}
 
             <HeaderSubscriptionSummary stats={dashboardStats} />
+
+            <NotificationCenterButton enabled={!blockedForSuperuser} />
+
+            <NotificationHistoryButton />
 
             <Menu position="bottom-end" shadow="md" width={160}>
               <Menu.Target>

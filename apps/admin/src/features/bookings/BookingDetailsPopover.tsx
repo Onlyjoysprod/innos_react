@@ -1,5 +1,5 @@
 import { ActionIcon, Badge, Button, Divider, Group, Loader, Menu, Stack, Text } from '@mantine/core'
-import { notifications } from '@mantine/notifications'
+import { notifications } from '../../shared/notifications/notify'
 import { useV1RatePlansRetrieve } from '@innos/api'
 import { IconPencil } from '@tabler/icons-react'
 import { useEffect, useState } from 'react'

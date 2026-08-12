@@ -1,7 +1,7 @@
 import { ActionIcon, Box, Button, Card, Group, LoadingOverlay, Pagination, Stack, Text, TextInput, Title } from '@mantine/core'
 import { useDebouncedValue, useDisclosure, useElementSize } from '@mantine/hooks'
 import { modals } from '@mantine/modals'
-import { notifications } from '@mantine/notifications'
+import { notifications } from '../../shared/notifications/notify'
 import { type Guest } from '@innos/api'
 import { IconPencil, IconPlus, IconSearch, IconTrash } from '@tabler/icons-react'
 import { keepPreviousData } from '@tanstack/react-query'

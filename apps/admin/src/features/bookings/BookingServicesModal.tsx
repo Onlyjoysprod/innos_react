@@ -1,6 +1,6 @@
 import { ActionIcon, Button, Group, Modal, NumberInput, Select, Stack, Text } from '@mantine/core'
 import { modals } from '@mantine/modals'
-import { notifications } from '@mantine/notifications'
+import { notifications } from '../../shared/notifications/notify'
 import { IconTrash } from '@tabler/icons-react'
 import { useV1ServicesList, type Booking } from '@innos/api'
 import { useState } from 'react'

@@ -10,6 +10,7 @@ import {
   Pagination,
   Select,
   Stack,
+  Tabs,
   Text,
   TextInput,
   Title,
@@ -18,7 +19,7 @@ import {
 import { DatePickerInput } from '@mantine/dates'
 import { useDebouncedValue, useDisclosure, useElementSize } from '@mantine/hooks'
 import { modals } from '@mantine/modals'
-import { notifications } from '@mantine/notifications'
+import { notifications } from '../../shared/notifications/notify'
 import {
   BookingStatusEnum,
   PaymentStatusEnum,
@@ -47,6 +48,7 @@ import {
   useRequestRefundPayment,
   useRetryPayment,
 } from '../../features/payments/api'
+import { BalanceTransactionsTab } from '../../features/payments/BalanceTransactionsTab'
 import { NoOwnerSelectedNotice } from '../../features/superuser/NoOwnerSelectedNotice'
 import { useActAsStore } from '../../features/superuser/store'
 import { extractErrorMessage } from '../../shared/api/error'
@@ -79,6 +81,7 @@ const STATUS_COLORS: Record<string, string> = {
 export function PaymentsListPage() {
   const { t } = useTranslation()
 
+  const [activeTab, setActiveTab] = useState<string | null>('payments')
   const [page, setPage] = useState(1)
   const [paymentType, setPaymentType] = useState<string | null>(null)
   const [status, setStatus] = useState<string | null>(null)
@@ -87,6 +90,7 @@ export function PaymentsListPage() {
   const [dateRange, setDateRange] = useState<[string | null, string | null]>([null, null])
 
   const [filtersOpened, { open: openFilters, close: closeFilters }] = useDisclosure(false)
+  const { ref: tabsListRef, height: tabsListHeight } = useElementSize()
   const { ref: toolbarRef, height: toolbarHeight } = useElementSize()
 
   const { data: me } = useV1UsersMeRetrieve()
@@ -321,70 +325,86 @@ export function PaymentsListPage() {
 
   return (
     <Stack gap="md">
-      <Box
-        ref={toolbarRef}
-        style={{
-          position: 'sticky',
-          top: 'var(--app-shell-header-height)',
-          zIndex: 10,
-          backgroundColor: 'var(--mantine-color-body)',
-          borderBottom: '1px solid var(--mantine-color-default-border)',
-        }}
-      >
-        <Stack gap="sm" pt="md" pb="sm">
-          <Group justify="space-between">
-            <Title order={2}>{t('nav.payments')}</Title>
-            <Group gap="xs">
-              <ActionIcon
-                variant="default"
-                size="lg"
-                hiddenFrom="sm"
-                onClick={openFilters}
-                aria-label={t('payments.list.filtersButton')}
-              >
-                <IconFilter size={16} />
-              </ActionIcon>
-              <Button
-                variant="default"
-                leftSection={<IconDownload size={16} />}
-                onClick={handleExport}
-                disabled={blockedForSuperuser}
-              >
-                {t('payments.list.exportButton')}
-              </Button>
-            </Group>
-          </Group>
+      <Title order={2}>{t('nav.payments')}</Title>
 
-          <Group visibleFrom="sm">{filterFields}</Group>
-        </Stack>
-      </Box>
+      <Tabs value={activeTab} onChange={setActiveTab}>
+        <Tabs.List
+          ref={tabsListRef}
+          style={{
+            position: 'sticky',
+            top: 'var(--app-shell-header-height)',
+            zIndex: 11,
+            backgroundColor: 'var(--mantine-color-body)',
+          }}
+        >
+          <Tabs.Tab value="payments">{t('payments.tabs.payments')}</Tabs.Tab>
+          <Tabs.Tab value="balance">{t('payments.tabs.balance')}</Tabs.Tab>
+        </Tabs.List>
 
-      <Drawer
-        opened={filtersOpened}
-        onClose={closeFilters}
-        position="right"
-        title={t('payments.list.filtersButton')}
-        hiddenFrom="sm"
-        size="85%"
-      >
-        <Stack>
-          {filterFields}
-          <Button onClick={closeFilters}>{t('common.apply')}</Button>
-        </Stack>
-      </Drawer>
+        <Tabs.Panel value="payments" pt="md">
+          <Box
+            ref={toolbarRef}
+            style={{
+              position: 'sticky',
+              top: `calc(var(--app-shell-header-height) + ${tabsListHeight}px)`,
+              zIndex: 10,
+              backgroundColor: 'var(--mantine-color-body)',
+              borderBottom: '1px solid var(--mantine-color-default-border)',
+            }}
+          >
+            <Stack gap="sm" pb="sm">
+              <Group justify="flex-end">
+                <Group gap="xs">
+                  <ActionIcon
+                    variant="default"
+                    size="lg"
+                    hiddenFrom="sm"
+                    onClick={openFilters}
+                    aria-label={t('payments.list.filtersButton')}
+                  >
+                    <IconFilter size={16} />
+                  </ActionIcon>
+                  <Button
+                    variant="default"
+                    leftSection={<IconDownload size={16} />}
+                    onClick={handleExport}
+                    disabled={blockedForSuperuser}
+                  >
+                    {t('payments.list.exportButton')}
+                  </Button>
+                </Group>
+              </Group>
 
-      <Box pos="relative">
-        {blockedForSuperuser && <NoOwnerSelectedNotice />}
+              <Group visibleFrom="sm">{filterFields}</Group>
+            </Stack>
+          </Box>
 
-        {!blockedForSuperuser && (
-          <>
-            <LoadingOverlay visible={isFetching} zIndex={100} overlayProps={{ blur: 1 }} />
+          <Drawer
+            opened={filtersOpened}
+            onClose={closeFilters}
+            position="right"
+            title={t('payments.list.filtersButton')}
+            hiddenFrom="sm"
+            size="85%"
+          >
+            <Stack>
+              {filterFields}
+              <Button onClick={closeFilters}>{t('common.apply')}</Button>
+            </Stack>
+          </Drawer>
+
+          <Box pos="relative">
+            {blockedForSuperuser && <NoOwnerSelectedNotice />}
+
+            {!blockedForSuperuser && (
+              <>
+                <LoadingOverlay visible={isFetching} zIndex={100} overlayProps={{ blur: 1 }} />
 
             {/* Desktop/tablet: grid "table" with a sticky header row */}
             <Box visibleFrom="sm">
               <Box
                 style={{
-                  ...stickyListHeaderStyle(toolbarHeight),
+                  ...stickyListHeaderStyle(tabsListHeight + toolbarHeight),
                   display: 'grid',
                   gridTemplateColumns: gridColumns,
                 }}
@@ -505,9 +525,15 @@ export function PaymentsListPage() {
                 <Pagination value={page} onChange={setPage} total={totalPages} />
               </Group>
             )}
-          </>
-        )}
-      </Box>
+              </>
+            )}
+          </Box>
+        </Tabs.Panel>
+
+        <Tabs.Panel value="balance" pt="md">
+          <BalanceTransactionsTab stickyTop={tabsListHeight} blockedForSuperuser={blockedForSuperuser} />
+        </Tabs.Panel>
+      </Tabs>
     </Stack>
   )
 }

@@ -1,6 +1,6 @@
 import { Alert, Box, Button, Code, CopyButton, Group, Text } from '@mantine/core'
 import { modals } from '@mantine/modals'
-import { notifications } from '@mantine/notifications'
+import { notifications } from '../../shared/notifications/notify'
 import type { Widget } from '@innos/api'
 import { IconAlertCircle, IconCheck, IconCopy, IconRefresh } from '@tabler/icons-react'
 import { useTranslation } from 'react-i18next'

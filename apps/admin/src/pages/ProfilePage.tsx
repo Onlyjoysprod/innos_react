@@ -17,7 +17,7 @@ import {
   Title,
 } from '@mantine/core'
 import { TimeInput } from '@mantine/dates'
-import { notifications } from '@mantine/notifications'
+import { notifications } from '../shared/notifications/notify'
 import {
   CurrencyEnum,
   LanguageEnum,

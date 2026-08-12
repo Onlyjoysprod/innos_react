@@ -16,12 +16,23 @@ export function configureHttpClient(next: HttpClientConfig): void {
 export class ApiError extends Error {
   status: number
   body: unknown
+  // Seconds from a `Retry-After` response header (DRF sets this automatically
+  // for throttled/429 responses) — undefined when the response didn't send one.
+  retryAfterSeconds?: number
 
-  constructor(status: number, body: unknown) {
+  constructor(status: number, body: unknown, retryAfterSeconds?: number) {
     super(`API request failed with status ${status}`)
     this.status = status
     this.body = body
+    this.retryAfterSeconds = retryAfterSeconds
   }
+}
+
+function parseRetryAfter(response: Response): number | undefined {
+  const header = response.headers.get('Retry-After')
+  if (!header) return undefined
+  const seconds = Number(header)
+  return Number.isFinite(seconds) ? seconds : undefined
 }
 
 async function performRequest(url: string, options: RequestInit): Promise<Response> {
@@ -69,7 +80,7 @@ export async function httpClient<T>(url: string, options: RequestInit = {}): Pro
 
   if (!response.ok) {
     const body = await response.json().catch(() => undefined)
-    throw new ApiError(response.status, body)
+    throw new ApiError(response.status, body, parseRetryAfter(response))
   }
 
   if (response.status === 204) {
@@ -87,7 +98,7 @@ export async function httpClientBlob(url: string, options: RequestInit = {}): Pr
 
   if (!response.ok) {
     const body = await response.json().catch(() => undefined)
-    throw new ApiError(response.status, body)
+    throw new ApiError(response.status, body, parseRetryAfter(response))
   }
 
   return response.blob()

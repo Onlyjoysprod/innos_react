@@ -12,7 +12,7 @@ import {
   Divider,
   NumberInput,
 } from '@mantine/core'
-import { notifications } from '@mantine/notifications'
+import { notifications } from '../../shared/notifications/notify'
 import { LayoutEnum, WidgetTypeEnum, type Widget } from '@innos/api'
 import type { TFunction } from 'i18next'
 import { Controller, useController, useForm } from 'react-hook-form'

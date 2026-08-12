@@ -1,5 +1,5 @@
 import { ActionIcon, Button, Divider, Group, Popover, Stack, Switch, Text, Tooltip } from '@mantine/core'
-import { notifications } from '@mantine/notifications'
+import { notifications } from '../../shared/notifications/notify'
 import type { V1RatePlansCalendarRetrieve200 } from '@innos/api'
 import { IconBan, IconPencil } from '@tabler/icons-react'
 import { useState } from 'react'

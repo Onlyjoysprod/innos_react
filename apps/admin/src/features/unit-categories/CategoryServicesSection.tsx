@@ -1,5 +1,5 @@
 import { ActionIcon, Button, Group, Select, Stack, Switch, Text } from '@mantine/core'
-import { notifications } from '@mantine/notifications'
+import { notifications } from '../../shared/notifications/notify'
 import { useV1ServicesList } from '@innos/api'
 import { IconTrash } from '@tabler/icons-react'
 import { useState } from 'react'

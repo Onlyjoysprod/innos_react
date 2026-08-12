@@ -13,7 +13,7 @@ import {
 } from '@mantine/core'
 import { useDisclosure, useElementSize } from '@mantine/hooks'
 import { modals } from '@mantine/modals'
-import { notifications } from '@mantine/notifications'
+import { notifications } from '../../shared/notifications/notify'
 import { useV1ServicesDestroy, useV1ServicesList, useV1UsersMeRetrieve, type Service } from '@innos/api'
 import { IconPencil, IconPlus, IconTrash } from '@tabler/icons-react'
 import { keepPreviousData, useQueryClient } from '@tanstack/react-query'

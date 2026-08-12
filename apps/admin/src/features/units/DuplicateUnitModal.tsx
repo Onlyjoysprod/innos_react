@@ -1,5 +1,5 @@
 import { Button, Group, Modal, Stack, TextInput } from '@mantine/core'
-import { notifications } from '@mantine/notifications'
+import { notifications } from '../../shared/notifications/notify'
 import type { Unit } from '@innos/api'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'

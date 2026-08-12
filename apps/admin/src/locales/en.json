@@ -32,6 +32,16 @@
     "copied": "Copied",
     "close": "Close"
   },
+  "notificationHistory": {
+    "title": "Action history",
+    "empty": "Nothing yet",
+    "clearButton": "Clear"
+  },
+  "notificationCenter": {
+    "title": "Notifications",
+    "empty": "No notifications yet",
+    "markAllReadButton": "Mark all read"
+  },
   "nav": {
     "dashboard": "Dashboard",
     "hotels": "Hotels",
@@ -129,7 +139,23 @@
     "confirmEmailSuccessTitle": "Email confirmed",
     "confirmEmailSuccessMessage": "Registration complete — you can sign in now.",
     "confirmEmailErrorTitle": "Couldn't confirm your email",
-    "goToLoginButton": "Go to sign in"
+    "goToLoginButton": "Go to sign in",
+    "forgotPasswordLinkText": "Forgot password?",
+    "forgotPasswordTitle": "Reset password",
+    "forgotPasswordSubtitle": "Enter the email you registered with — we'll send a reset link",
+    "forgotPasswordButton": "Send reset link",
+    "forgotPasswordSuccessTitle": "Check your email",
+    "forgotPasswordSuccessMessage": "If an account with {{email}} exists, a password reset link was sent to it.",
+    "resetPasswordTitle": "New password",
+    "resetPasswordButton": "Save password",
+    "resetPasswordInvalidTitle": "Link is invalid",
+    "resetPasswordRequestNewLink": "Request a new link",
+    "resetPasswordSuccessTitle": "Password changed",
+    "resetPasswordSuccessMessage": "You can now sign in with your new password.",
+    "resendConfirmationLinkText": "Didn't get the email?",
+    "resendConfirmationButton": "Resend email",
+    "resendConfirmationSuccessMessage": "Email resent",
+    "resendConfirmationCooldown": "You can resend in {{seconds}}s"
   },
   "hotels": {
     "list": {
@@ -838,6 +864,25 @@
       "requestRefundConfirmBody": "The platform handles service fee refunds, not you — we'll send a request to support for manual processing. Sending it again won't change anything.",
       "requestRefundSuccessMessage": "Refund request sent",
       "requestRefundAlreadySent": "Already requested on {{date}}"
+    },
+    "tabs": {
+      "payments": "Payments",
+      "balance": "Balance"
+    },
+    "balance": {
+      "currentBalanceLabel": "Current balance",
+      "columnType": "Type",
+      "columnAmount": "Amount",
+      "columnDescription": "Description",
+      "columnDate": "Date",
+      "empty": "No transactions yet",
+      "type": {
+        "deposit": "Top-up",
+        "withdrawal": "Withdrawal",
+        "subscription": "Subscription payment",
+        "refund": "Refund",
+        "commission": "Platform commission"
+      }
     }
   },
   "guests": {

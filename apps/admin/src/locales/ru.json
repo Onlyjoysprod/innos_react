@@ -32,6 +32,16 @@
     "copied": "Скопировано",
     "close": "Закрыть"
   },
+  "notificationHistory": {
+    "title": "История действий",
+    "empty": "Пока пусто",
+    "clearButton": "Очистить"
+  },
+  "notificationCenter": {
+    "title": "Уведомления",
+    "empty": "Уведомлений пока нет",
+    "markAllReadButton": "Прочитать все"
+  },
   "nav": {
     "dashboard": "Дашборд",
     "hotels": "Отели",
@@ -129,7 +139,23 @@
     "confirmEmailSuccessTitle": "Email подтверждён",
     "confirmEmailSuccessMessage": "Регистрация завершена, теперь можно войти в аккаунт.",
     "confirmEmailErrorTitle": "Не удалось подтвердить email",
-    "goToLoginButton": "К странице входа"
+    "goToLoginButton": "К странице входа",
+    "forgotPasswordLinkText": "Забыли пароль?",
+    "forgotPasswordTitle": "Восстановление пароля",
+    "forgotPasswordSubtitle": "Укажите email, с которым вы регистрировались — вышлем ссылку для сброса пароля",
+    "forgotPasswordButton": "Отправить ссылку",
+    "forgotPasswordSuccessTitle": "Проверьте почту",
+    "forgotPasswordSuccessMessage": "Если аккаунт с адресом {{email}} существует, на него отправлена ссылка для сброса пароля.",
+    "resetPasswordTitle": "Новый пароль",
+    "resetPasswordButton": "Сохранить пароль",
+    "resetPasswordInvalidTitle": "Ссылка недействительна",
+    "resetPasswordRequestNewLink": "Запросить новую ссылку",
+    "resetPasswordSuccessTitle": "Пароль изменён",
+    "resetPasswordSuccessMessage": "Теперь можно войти с новым паролем.",
+    "resendConfirmationLinkText": "Не пришло письмо?",
+    "resendConfirmationButton": "Отправить письмо ещё раз",
+    "resendConfirmationSuccessMessage": "Письмо отправлено повторно",
+    "resendConfirmationCooldown": "Повторная отправка будет доступна через {{seconds}} сек."
   },
   "hotels": {
     "list": {
@@ -838,6 +864,25 @@
       "requestRefundConfirmBody": "Возврат сервисного сбора выполняет платформа, а не вы — мы отправим заявку в поддержку на ручную обработку. Повторная отправка ничего не изменит.",
       "requestRefundSuccessMessage": "Заявка на возврат отправлена",
       "requestRefundAlreadySent": "Заявка уже отправлена {{date}}"
+    },
+    "tabs": {
+      "payments": "Платежи",
+      "balance": "Баланс"
+    },
+    "balance": {
+      "currentBalanceLabel": "Текущий баланс",
+      "columnType": "Тип",
+      "columnAmount": "Сумма",
+      "columnDescription": "Описание",
+      "columnDate": "Дата",
+      "empty": "Операций пока нет",
+      "type": {
+        "deposit": "Пополнение",
+        "withdrawal": "Списание",
+        "subscription": "Оплата тарифа",
+        "refund": "Возврат",
+        "commission": "Комиссия платформы"
+      }
     }
   },
   "guests": {

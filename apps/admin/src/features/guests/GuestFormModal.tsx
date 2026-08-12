@@ -1,6 +1,6 @@
 import { Button, Group, Modal, Select, Stack, TextInput } from '@mantine/core'
 import { DateInput } from '@mantine/dates'
-import { notifications } from '@mantine/notifications'
+import { notifications } from '../../shared/notifications/notify'
 import { GenderEnum, DocumentTypeEnum, type Guest } from '@innos/api'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
