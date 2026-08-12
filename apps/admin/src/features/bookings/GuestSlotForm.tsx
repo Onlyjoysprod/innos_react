@@ -1,13 +1,12 @@
-import { ActionIcon, Button, Group, Select, Stack, Text, TextInput } from '@mantine/core'
-import { DateInput } from '@mantine/dates'
+import { ActionIcon, Button, Group, Stack, Text } from '@mantine/core'
 import { modals } from '@mantine/modals'
 import { notifications } from '../../shared/notifications/notify'
-import { GenderEnum, DocumentTypeEnum, type Guest } from '@innos/api'
+import { DocumentTypeEnum, type Guest } from '@innos/api'
 import { IconTrash } from '@tabler/icons-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { extractErrorMessage } from '../../shared/api/error'
-import { PhoneInput } from '../../shared/ui/PhoneInput'
+import { GuestFormFields } from '../guests/GuestFormFields'
 import { useV1GuestsCreate, useV1GuestsPartialUpdate } from '@innos/api'
 import { useAddGuest, useRemoveGuest } from './api'
 
@@ -141,81 +140,31 @@ export function GuestSlotForm({
           )}
         </Group>
       )}
-      <Group grow>
-        <TextInput
-          label={t('bookings.guestData.lastNameLabel')}
-          value={lastName}
-          onChange={(e) => setLastName(e.currentTarget.value)}
-          required
-        />
-        <TextInput
-          label={t('bookings.guestData.firstNameLabel')}
-          value={firstName}
-          onChange={(e) => setFirstName(e.currentTarget.value)}
-          required
-        />
-        <TextInput
-          label={t('bookings.guestData.middleNameLabel')}
-          value={middleName}
-          onChange={(e) => setMiddleName(e.currentTarget.value)}
-        />
-      </Group>
-      <Group grow>
-        <TextInput
-          label={t('bookings.guestData.emailLabel')}
-          value={email}
-          onChange={(e) => setEmail(e.currentTarget.value)}
-          required
-        />
-        <PhoneInput label={t('bookings.guestData.phoneLabel')} value={phone} onChange={setPhone} required />
-      </Group>
-      <Group grow>
-        <DateInput
-          label={t('bookings.guestData.dateOfBirthLabel')}
-          value={dateOfBirth}
-          onChange={setDateOfBirth}
-          maxDate={new Date()}
-          valueFormat="DD.MM.YYYY"
-          clearable
-        />
-        <Select
-          label={t('bookings.guestData.genderLabel')}
-          data={[
-            { value: GenderEnum.male, label: t('bookings.guestData.genderMale') },
-            { value: GenderEnum.female, label: t('bookings.guestData.genderFemale') },
-          ]}
-          value={gender}
-          onChange={setGender}
-          clearable
-        />
-        <TextInput
-          label={t('bookings.guestData.citizenshipLabel')}
-          value={citizenship}
-          onChange={(e) => setCitizenship(e.currentTarget.value)}
-        />
-      </Group>
-      <Group grow>
-        <Select
-          label={t('bookings.guestData.documentTypeLabel')}
-          data={documentTypeOptions}
-          value={documentType}
-          onChange={setDocumentType}
-          clearable
-        />
-        <TextInput
-          label={t('bookings.guestData.documentNumberLabel')}
-          value={documentNumber}
-          onChange={(e) => setDocumentNumber(e.currentTarget.value)}
-        />
-        <DateInput
-          label={t('bookings.guestData.documentIssueDateLabel')}
-          value={documentIssueDate}
-          onChange={setDocumentIssueDate}
-          maxDate={new Date()}
-          valueFormat="DD.MM.YYYY"
-          clearable
-        />
-      </Group>
+      <GuestFormFields
+        lastName={lastName}
+        setLastName={setLastName}
+        firstName={firstName}
+        setFirstName={setFirstName}
+        middleName={middleName}
+        setMiddleName={setMiddleName}
+        email={email}
+        setEmail={setEmail}
+        phone={phone}
+        setPhone={setPhone}
+        dateOfBirth={dateOfBirth}
+        setDateOfBirth={setDateOfBirth}
+        gender={gender}
+        setGender={setGender}
+        citizenship={citizenship}
+        setCitizenship={setCitizenship}
+        documentType={documentType}
+        setDocumentType={setDocumentType}
+        documentTypeOptions={documentTypeOptions}
+        documentNumber={documentNumber}
+        setDocumentNumber={setDocumentNumber}
+        documentIssueDate={documentIssueDate}
+        setDocumentIssueDate={setDocumentIssueDate}
+      />
       <Group justify="flex-end">
         <Button size="xs" onClick={handleSubmit} disabled={!isValid} loading={isPending}>
           {saved ? t('common.save') + ' ✓' : t('common.save')}
