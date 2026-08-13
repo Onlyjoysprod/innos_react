@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
+import { API_BASE_URL } from '../../app/apiBaseUrl'
 import { useAuthStore } from '../auth/store'
 import { useActAsStore } from '../superuser/store'
 
@@ -11,8 +12,7 @@ import { useActAsStore } from '../superuser/store'
 // act_as travels the same way for the same reason (mirrors the REST
 // X-Act-As-User header, backend relay 2026-08-12).
 function wsUrl(accessToken: string, actAsUserId: number | null): string {
-  const httpBase: string = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000'
-  const wsBase = httpBase.replace(/^http/, 'ws')
+  const wsBase = API_BASE_URL.replace(/^http/, 'ws')
   const params = new URLSearchParams({ token: accessToken })
   if (actAsUserId) params.set('act_as', String(actAsUserId))
   return `${wsBase}/ws/notifications/?${params.toString()}`

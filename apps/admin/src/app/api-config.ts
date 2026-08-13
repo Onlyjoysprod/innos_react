@@ -2,10 +2,11 @@ import { configureHttpClient } from '@innos/api'
 import { refreshTokenRequest } from '../features/auth/api'
 import { useAuthStore } from '../features/auth/store'
 import { useActAsStore } from '../features/superuser/store'
+import { API_BASE_URL } from './apiBaseUrl'
 import i18n from './i18n'
 
 configureHttpClient({
-  baseUrl: import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000',
+  baseUrl: API_BASE_URL,
   getAccessToken: () => useAuthStore.getState().accessToken,
   getLanguage: () => i18n.language,
   getActAsUserId: () => useActAsStore.getState().actAsUserId,

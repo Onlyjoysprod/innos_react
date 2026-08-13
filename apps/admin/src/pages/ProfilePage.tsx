@@ -10,6 +10,7 @@ import {
   NumberInput,
   PasswordInput,
   Select,
+  SimpleGrid,
   Stack,
   Switch,
   Text,
@@ -197,7 +198,7 @@ function ProfileForm() {
 
         <form onSubmit={handleSubmit(onSubmit)} noValidate>
           <Stack gap="sm">
-            <Group grow>
+            <SimpleGrid cols={{ base: 1, sm: 2 }}>
               <TextInput
                 label={t('profile.emailLabel')}
                 withAsterisk
@@ -217,7 +218,7 @@ function ProfileForm() {
                   />
                 )}
               />
-            </Group>
+            </SimpleGrid>
 
             <TextInput
               label={t('profile.companyNameLabel')}

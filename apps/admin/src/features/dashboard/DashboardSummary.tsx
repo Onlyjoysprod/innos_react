@@ -27,16 +27,24 @@ function UpcomingBookingRow({ booking, date }: UpcomingBookingRowProps) {
       <Group
         justify="space-between"
         wrap="nowrap"
-        py={4}
+        py={8}
         px={6}
         className="list-grid-row"
-        style={{ borderRadius: 'var(--mantine-radius-sm)' }}
+        style={{
+          borderRadius: 'var(--mantine-radius-sm)',
+          borderBottom: '1px solid var(--mantine-color-default-border)',
+        }}
       >
         <div>
           <Text size="sm">{upcomingGuestName(booking)}</Text>
-          <Text size="xs" c="dimmed">
-            {booking.unit_data?.name ?? '—'} · {formatDateRu(date)}
-          </Text>
+          <Group gap={6} wrap="nowrap">
+            <Text size="xs" c="blue">
+              {booking.unit_data?.name ?? '—'}
+            </Text>
+            <Text size="sm" c="dimmed">
+              {formatDateRu(date)}
+            </Text>
+          </Group>
         </div>
         <Badge color={getBookingStatusColorName(booking.status, booking.amount_due)} variant="light">
           {t(`bookings.status.${booking.status}`)}
