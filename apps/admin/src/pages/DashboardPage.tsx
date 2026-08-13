@@ -1,6 +1,7 @@
-import { Stack, Tabs, Title } from '@mantine/core'
+import { Button, Group, Stack, Tabs, Title } from '@mantine/core'
 import { useV1UsersMeRetrieve } from '@innos/api'
-import { IconCalendar, IconLayoutDashboard } from '@tabler/icons-react'
+import { IconCalendar, IconLayoutDashboard, IconPlus } from '@tabler/icons-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router'
 import { DashboardChessboard } from '../features/dashboard/DashboardChessboard'
@@ -19,6 +20,13 @@ export function DashboardPage() {
   const actAsUserId = useActAsStore((state) => state.actAsUserId)
   const blockedForSuperuser = Boolean(me?.is_superuser) && !actAsUserId
 
+  // Owned here (not inside DashboardChessboard) so the mobile "Добавить
+  // бронирование" button below — next to the page title, freeing up the
+  // chessboard's own header row for a full-width month switcher — can open
+  // the same modal as the desktop button that still lives in
+  // DashboardChessboard's own header.
+  const [bookingModalOpened, setBookingModalOpened] = useState(false)
+
   if (blockedForSuperuser) {
     return <NoOwnerSelectedNotice />
   }
@@ -27,7 +35,19 @@ export function DashboardPage() {
 
   return (
     <Stack gap="md">
-      <Title order={2}>{t('dashboard.title')}</Title>
+      <Group justify="space-between" wrap="nowrap">
+        <Title order={2}>{t('dashboard.title')}</Title>
+        {activeTab === 'chessboard' && (
+          <Button
+            hiddenFrom="sm"
+            size="xs"
+            leftSection={<IconPlus size={14} />}
+            onClick={() => setBookingModalOpened(true)}
+          >
+            {t('bookings.addBookingButton')}
+          </Button>
+        )}
+      </Group>
 
       <Tabs value={activeTab} onChange={(value) => navigate(value === 'chessboard' ? CHESSBOARD_PATH : '/admin')}>
         <Tabs.List>
@@ -44,7 +64,12 @@ export function DashboardPage() {
         </Tabs.Panel>
 
         <Tabs.Panel value="chessboard" pt="md">
-          <DashboardChessboard me={me} blockedForSuperuser={blockedForSuperuser} />
+          <DashboardChessboard
+            me={me}
+            blockedForSuperuser={blockedForSuperuser}
+            bookingModalOpened={bookingModalOpened}
+            onBookingModalOpenedChange={setBookingModalOpened}
+          />
         </Tabs.Panel>
       </Tabs>
     </Stack>

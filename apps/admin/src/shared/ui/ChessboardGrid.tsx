@@ -65,6 +65,7 @@ export function ChessboardGrid({
 
   return (
     <Box
+      data-chessboard-scroll
       style={{
         overflow: 'auto',
         maxHeight,
@@ -112,6 +113,7 @@ export function ChessboardGrid({
           {columns.map((col, index) => (
             <Box
               key={col.key}
+              data-column-key={col.key}
               style={{
                 padding: 4,
                 textAlign: 'center',
@@ -156,6 +158,7 @@ export function ChessboardGrid({
           ) : (
             <Box
               key={row.key}
+              data-row-key={row.key}
               style={{
                 position: 'relative',
                 display: 'grid',

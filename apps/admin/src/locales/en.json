@@ -614,7 +614,10 @@
       "payment_failed": "Auto-canceled — payment failed"
     },
     "resizeSuccessMessage": "Booking updated",
+    "moveSuccessMessage": "Booking moved",
     "editDatesTitle": "Edit booking dates",
+    "moveBookingTitle": "Move booking",
+    "newUnitLabel": "New unit: {{name}}",
     "editDatesOccupancyHint": "Dates already taken by other bookings of this unit can't be selected",
     "editTotalPriceTitle": "Edit total price",
     "editCommentTitle": "Booking comment",

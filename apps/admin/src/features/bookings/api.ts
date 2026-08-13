@@ -69,12 +69,16 @@ export function useResizeBooking(bookingId: number) {
     // date change (bookings/serializers.py BookingSerializer.update()) — so
     // sending it alongside check_in/check_out is how the owner locks in a
     // custom price instead of the automatic one; omitting it lets the price
-    // recalculate as usual.
+    // recalculate as usual. `unit` (chessboard top-drag, moving the booking to
+    // a different unit) is likewise optional and goes through the exact same
+    // PATCH — unit is now in PRICE_RELEVANT_FIELDS too, so omitting
+    // total_price alongside a unit change also lets it recalculate for the
+    // new unit's pricing.
     mutateAsync: (
       data:
-        | { check_in: string; total_price?: string }
-        | { check_out: string; total_price?: string }
-        | { check_in: string; check_out: string; total_price?: string },
+        | { check_in: string; total_price?: string; unit?: number }
+        | { check_out: string; total_price?: string; unit?: number }
+        | { check_in: string; check_out: string; total_price?: string; unit?: number },
     ) => mutation.mutateAsync({ id: bookingId, data }),
   }
 }

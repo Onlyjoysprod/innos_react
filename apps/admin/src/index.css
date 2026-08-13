@@ -113,6 +113,24 @@ body {
   color: var(--mantine-color-accent-6);
 }
 
+/* Chessboard month-nav chevrons (DashboardChessboard) — glows while a
+   booking drag is active, hinting that holding on either one flips the
+   visible month. Loops for as long as the class is applied (the whole
+   drag), not just once. */
+@keyframes chessboard-month-nav-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 2px var(--mantine-color-blue-3);
+  }
+  50% {
+    box-shadow: 0 0 0 5px var(--mantine-color-blue-3);
+  }
+}
+
+.chessboard-month-nav-glow {
+  animation: chessboard-month-nav-glow 1400ms ease-in-out infinite;
+}
+
 /* Widget carousel/lightbox icon buttons (prev/next/expand/close) — plain
    :hover, can't be expressed via inline style. --widget-icon-base-transform
    carries each button's own positioning transform (e.g. translateY(-50%) for

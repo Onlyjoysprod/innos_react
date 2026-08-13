@@ -1,4 +1,4 @@
-import { Button, Group, Modal, NumberInput, Stack } from '@mantine/core'
+import { Button, Group, Modal, NumberInput, Stack, Text } from '@mantine/core'
 import { DatePickerInput } from '@mantine/dates'
 import { notifications } from '../../shared/notifications/notify'
 import { useV1BookingsOccupancyRetrieve } from '@innos/api'
@@ -21,6 +21,8 @@ interface EditDatesModalProps {
   checkOut: string
   /** Preset from a chessboard drag-resize gesture — takes priority over [checkIn, checkOut] while set. */
   initialRangeOverride?: [string, string] | null
+  /** Preset from a chessboard top-drag (move to a different unit) — takes priority over `unitId` while set. */
+  initialUnitOverride?: { unitId: number; unitName: string } | null
   currentTotalPrice: string
   currency: string
 }
@@ -33,13 +35,26 @@ export function EditDatesModal({
   checkIn,
   checkOut,
   initialRangeOverride,
+  initialUnitOverride,
   currentTotalPrice,
   currency,
 }: EditDatesModalProps) {
   const { t } = useTranslation()
-  const [range, setRange] = useState<[string | null, string | null]>([checkIn, checkOut])
+  // Lazy initializer (not just [checkIn, checkOut]) so a fresh mount already
+  // reflects a preset override from the start — this modal is now sometimes
+  // mounted fresh with the override already set (ChessboardMoveConfirmModal,
+  // after a chessboard drag), where useSyncEffect's own "trust the initial
+  // state, don't fire on mount" rule would otherwise silently ignore it: its
+  // deps snapshot itself on that same first render, so it never sees a
+  // "change" to sync.
+  const [range, setRange] = useState<[string | null, string | null]>(() => initialRangeOverride ?? [checkIn, checkOut])
   const [customPrice, setCustomPrice] = useState<number | ''>('')
   const mutation = useResizeBooking(bookingId)
+
+  // A pending unit move (chessboard top-drag) checks availability against
+  // the TARGET unit, not the booking's current one — that's the unit these
+  // dates would actually land in if saved.
+  const effectiveUnitId = initialUnitOverride?.unitId ?? unitId
 
   const todayIso = useMemo(() => toIsoDate(new Date()), [])
   // Resizing can also move a booking's dates into the past (backdating a
@@ -47,7 +62,7 @@ export function EditDatesModal({
   // "free" just because they were never fetched.
   const { data: occupancy } = useV1BookingsOccupancyRetrieve(
     {
-      unit_ids: String(unitId),
+      unit_ids: String(effectiveUnitId),
       start_date: addDays(todayIso, -RESIZE_HORIZON_DAYS),
       end_date: addDays(todayIso, RESIZE_HORIZON_DAYS),
     },
@@ -55,14 +70,15 @@ export function EditDatesModal({
   )
   // Own dates show up as occupied too (this booking still holds them) —
   // excluded by booking_id so resizing within/around the current range isn't
-  // blocked by the booking itself.
+  // blocked by the booking itself. Irrelevant (nothing to exclude) once the
+  // unit itself is changing, since this booking never held any days there.
   const occupiedDates = useMemo(() => {
     const dates = new Set<string>()
-    for (const [date, info] of Object.entries(occupancy?.[String(unitId)] ?? {})) {
+    for (const [date, info] of Object.entries(occupancy?.[String(effectiveUnitId)] ?? {})) {
       if (info != null && info.booking_id !== bookingId) dates.add(date)
     }
     return dates
-  }, [occupancy, unitId, bookingId])
+  }, [occupancy, effectiveUnitId, bookingId])
   // get_occupancy_by_unit deliberately does NOT add an extra day for
   // requested_early_checkin (unlike late_checkout, which adds check_out) —
   // the conflict falls on the neighbor's own check_in day, which is always
@@ -74,13 +90,13 @@ export function EditDatesModal({
   // approved there).
   const earlyCheckinArrivalDates = useMemo(() => {
     const dates = new Set<string>()
-    for (const [date, info] of Object.entries(occupancy?.[String(unitId)] ?? {})) {
+    for (const [date, info] of Object.entries(occupancy?.[String(effectiveUnitId)] ?? {})) {
       if (info != null && info.booking_id !== bookingId && info.check_in === date && info.requested_early_checkin) {
         dates.add(date)
       }
     }
     return dates
-  }, [occupancy, unitId, bookingId])
+  }, [occupancy, effectiveUnitId, bookingId])
 
   useSyncEffect([opened, checkIn, checkOut, initialRangeOverride], () => {
     if (opened) {
@@ -111,9 +127,13 @@ export function EditDatesModal({
       await mutation.mutateAsync({
         check_in: range[0],
         check_out: range[1],
+        ...(initialUnitOverride ? { unit: initialUnitOverride.unitId } : {}),
         ...(customPrice !== '' ? { total_price: String(customPrice) } : {}),
       })
-      notifications.show({ color: 'green', message: t('bookings.resizeSuccessMessage') })
+      notifications.show({
+        color: 'green',
+        message: t(initialUnitOverride ? 'bookings.moveSuccessMessage' : 'bookings.resizeSuccessMessage'),
+      })
       onClose()
     } catch (error) {
       notifications.show({ color: 'red', message: extractErrorMessage(error) })
@@ -121,8 +141,17 @@ export function EditDatesModal({
   }
 
   return (
-    <Modal opened={opened} onClose={onClose} title={t('bookings.editDatesTitle')}>
+    <Modal
+      opened={opened}
+      onClose={onClose}
+      title={t(initialUnitOverride ? 'bookings.moveBookingTitle' : 'bookings.editDatesTitle')}
+    >
       <Stack gap="sm">
+        {initialUnitOverride && (
+          <Text size="sm" c="blue">
+            {t('bookings.newUnitLabel', { name: initialUnitOverride.unitName })}
+          </Text>
+        )}
         <DatePickerInput
           type="range"
           valueFormat="DD.MM.YYYY"
@@ -131,6 +160,13 @@ export function EditDatesModal({
           value={range}
           onChange={setRange}
           excludeDate={excludeDate}
+          // Without this the popup calendar opens on today's month regardless
+          // of `value` — harmless when editing a booking in the current
+          // month, but after a chessboard drag lands a preset range in a
+          // DIFFERENT month (initialRangeOverride), the text field shows the
+          // right dates while the calendar itself would still open on the
+          // wrong month, so it wouldn't even highlight the selected range.
+          defaultDate={range[0] ?? undefined}
         />
         <NumberInput
           label={t('bookings.customPriceLabel')}

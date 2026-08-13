@@ -614,7 +614,10 @@
       "payment_failed": "Автоматически — платёж не прошёл"
     },
     "resizeSuccessMessage": "Бронь обновлена",
+    "moveSuccessMessage": "Бронь перенесена",
     "editDatesTitle": "Изменить даты брони",
+    "moveBookingTitle": "Перенос брони",
+    "newUnitLabel": "Новый юнит: {{name}}",
     "editDatesOccupancyHint": "Даты, занятые другими бронями этого юнита, недоступны для выбора",
     "editTotalPriceTitle": "Изменить итоговую цену",
     "editCommentTitle": "Комментарий к брони",

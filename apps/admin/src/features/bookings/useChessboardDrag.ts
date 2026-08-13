@@ -1,0 +1,410 @@
+import { useCallback, useState } from 'react'
+import type { BookingBlock as BookingBlockData } from '../../shared/utils/bookingBlocks'
+import { addDays, daysBetween } from '../../shared/utils/date'
+import type { ChessboardDragState, DragGestureStart } from './chessboardDragTypes'
+
+// How close to the scroll container's edge the pointer has to sit to
+// auto-scroll it (revealing more of the CURRENT month — this no longer
+// switches months, see MonthNavHoldRing/checkMonthNavHold below for that).
+const EDGE_MARGIN_PX = 24
+const EDGE_SCROLL_STEP_PX = 8
+const TICK_INTERVAL_MS = 50
+// How long the pointer has to sit on a month-nav chevron, while a drag is
+// active, before it fires — "hold to confirm" (à la "hold X to skip"),
+// deliberately separate from the accidental edge-of-screen skimming that
+// auto-scroll-triggered flipping used to cause.
+const MONTH_HOLD_DURATION_MS = 500
+// A pointer that briefly leaves the chevron (jitter, an imprecise finger on
+// touch) and returns within this window doesn't lose progress — only a
+// genuinely sustained move-away resets the ring.
+const REHOVER_GRACE_MS = 150
+
+export interface PendingBookingMove {
+  bookingId: number
+  datesOverride: [string, string]
+  unitOverride: { unitId: number; unitName: string } | null
+}
+
+// Rendered as a filling ring over whichever chevron is currently being held
+// — direction/rect say which button and where to anchor it, progress is
+// 0..1 for the fill fraction.
+export interface MonthNavHoldState {
+  direction: 1 | -1
+  progress: number
+  rect: DOMRect
+}
+
+interface UseChessboardDragOptions {
+  onNavigateMonth: (direction: 1 | -1) => void
+  resolveUnitName: (unitId: number) => string
+  // Best-effort local overlap check against already-loaded occupancy data
+  // (the currently visible month, whichever unit) — lets a drag that's
+  // already known to collide skip the confirmation modal and just revert,
+  // instead of opening it only for the backend to reject it a moment later.
+  // Returns true when there's no data to check against (e.g. the drop
+  // landed outside the currently-fetched date range after an auto month
+  // switch) — that's "can't tell, let the backend decide", not "known safe".
+  isRangeAvailable: (unitId: number, checkIn: string, checkOut: string, excludeBookingId: number) => boolean
+}
+
+function clampResizeDeltaDays(
+  rawDelta: number,
+  edge: 'start' | 'end',
+  block: BookingBlockData,
+  neighborBefore: BookingBlockData | undefined,
+  neighborAfter: BookingBlockData | undefined,
+): number {
+  if (edge === 'start') {
+    if (rawDelta >= 0 || !neighborBefore) return rawDelta
+    const earliestCheckIn = neighborBefore.departureCutoff
+      ? neighborBefore.checkOut
+      : addDays(neighborBefore.checkOut, 1)
+    const minDelta = Math.min(daysBetween(block.checkIn, earliestCheckIn), 0)
+    return Math.max(rawDelta, minDelta)
+  }
+  if (rawDelta <= 0 || !neighborAfter) return rawDelta
+  const latestCheckOut = neighborAfter.arrivalCutoff ? neighborAfter.checkIn : addDays(neighborAfter.checkIn, -1)
+  const maxDelta = Math.max(daysBetween(block.checkOut, latestCheckOut), 0)
+  return Math.min(rawDelta, maxDelta)
+}
+
+// Row heights aren't uniform (group-header rows break up the item rows), so
+// which unit the pointer is over has to be read from real DOM rects
+// (data-row-key, stamped by ChessboardGrid) rather than a fixed row index/step.
+function resolveTargetRow(clientY: number): { unitId: number; rect: DOMRect } | null {
+  const rows = document.querySelectorAll<HTMLElement>('[data-row-key]')
+  for (const rowEl of rows) {
+    const rect = rowEl.getBoundingClientRect()
+    if (clientY >= rect.top && clientY <= rect.bottom) {
+      const key = rowEl.dataset.rowKey
+      if (key != null) return { unitId: Number(key), rect }
+    }
+  }
+  return null
+}
+
+// Reads which calendar date is actually rendered under a given screen x
+// position (data-column-key, stamped on the header cells by ChessboardGrid)
+// — the date math below is built entirely on this rather than on
+// accumulated pixel deltas, specifically because a delta tracked relative to
+// a fixed reference point (e.g. the month-nav chevron, used to trigger a
+// switch) stops meaning anything once the columns underneath have been
+// replaced by a completely different month: the chevron isn't positioned
+// over any date column at all, so "N pixels from the chevron" doesn't
+// correspond to "N days from wherever you started" once you're back over
+// the grid. Reading the real rendered date directly is immune to that by
+// construction, and as a bonus no longer needs any scroll-position
+// compensation either — getBoundingClientRect() already reflects whatever's
+// currently scrolled into view.
+function resolveTargetColumn(clientX: number): { dateKey: string; rect: DOMRect } | null {
+  const cols = document.querySelectorAll<HTMLElement>('[data-column-key]')
+  for (const colEl of cols) {
+    const rect = colEl.getBoundingClientRect()
+    if (clientX >= rect.left && clientX <= rect.right) {
+      const key = colEl.dataset.columnKey
+      if (key) return { dateKey: key, rect }
+    }
+  }
+  return null
+}
+
+function rectContainsPoint(rect: DOMRect, x: number, y: number): boolean {
+  return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom
+}
+
+// Owns the whole chessboard booking-drag lifecycle (resize an edge, or
+// top-drag the whole booking to new dates/a new unit) at the
+// DashboardChessboard level rather than inside the individual BookingBlock
+// — dragging can cross a month boundary (via the hold-on-chevron gesture,
+// which auto-flips the visible month), which refetches occupancy and can
+// un-render the very BookingBlock instance that started the gesture.
+// Keeping the live state here means it survives that regardless of which
+// row/month is currently on screen.
+export function useChessboardDrag({ onNavigateMonth, resolveUnitName, isRangeAvailable }: UseChessboardDragOptions) {
+  const [drag, setDrag] = useState<ChessboardDragState | null>(null)
+  const [pendingMove, setPendingMove] = useState<PendingBookingMove | null>(null)
+  const [monthNavHold, setMonthNavHold] = useState<MonthNavHoldState | null>(null)
+
+  const startDrag = useCallback(
+    (gesture: DragGestureStart) => {
+      const { kind, edge, block, unitId, neighborBefore, neighborAfter, originRect, startClientX, startClientY, cellWidth } =
+        gesture
+
+      const container = document.querySelector<HTMLElement>('[data-chessboard-scroll]')
+      let lastClientX = startClientX
+      let lastClientY = startClientY
+      let holdDirection: 1 | -1 | null = null
+      let holdStartedAt = 0
+      // Set the moment the pointer leaves the chevron while a hold is in
+      // progress — null while genuinely hovering (or idle). Used to grant a
+      // short grace window before actually resetting the ring, so a brief
+      // jitter off the button doesn't discard progress.
+      let hoverLostAt: number | null = null
+      // Direction that already fired a switch during the CURRENT hover
+      // session — blocks the ring from immediately restarting and
+      // auto-repeating every MONTH_HOLD_DURATION_MS while still hovering.
+      // Cleared only once the pointer genuinely leaves (past the grace
+      // window) and comes back, which is what re-arms a new hold.
+      let consumedDirection: 1 | -1 | null = null
+      // The date column actually under the pointer at gesture start — the
+      // fixed reference every later delta is measured against, in real
+      // calendar days (see resolveTargetColumn above for why this replaced
+      // pixel-delta tracking).
+      const startColumn = resolveTargetColumn(startClientX)
+      // Whatever the last successfully resolved column-based delta was —
+      // reused verbatim while the pointer is outside all date columns
+      // (over the sticky row-label strip, the chevrons, off the grid
+      // entirely) so the pending target doesn't jump around meaninglessly;
+      // the user is expected to come back over the grid before releasing.
+      let lastValidDeltaDays = 0
+
+      const computeState = (clientX: number, clientY: number): ChessboardDragState => {
+        const targetColumn = resolveTargetColumn(clientX)
+        if (startColumn && targetColumn) {
+          lastValidDeltaDays = daysBetween(startColumn.dateKey, targetColumn.dateKey)
+        }
+        const rawDeltaDays = lastValidDeltaDays
+        const dyPx = clientY - startClientY
+
+        if (kind === 'resize') {
+          const deltaDays = clampResizeDeltaDays(rawDeltaDays, edge as 'start' | 'end', block, neighborBefore, neighborAfter)
+          const deltaPx = deltaDays * cellWidth
+          const leftPx = edge === 'start' ? originRect.left + deltaPx : originRect.left
+          const widthPx = edge === 'start' ? originRect.width - deltaPx : originRect.width + deltaPx
+          return {
+            ...gesture,
+            deltaDays,
+            targetUnitId: unitId,
+            leftPx,
+            topPx: originRect.top,
+            widthPx,
+            heightPx: originRect.height,
+          }
+        }
+
+        const targetRow = resolveTargetRow(clientY)
+        const targetUnitId = targetRow?.unitId ?? unitId
+        // Unclamped even within the origin unit — same as a cross-unit
+        // move, isRangeAvailable at drop is the sole guard. Clamping here
+        // used to stop the drag dead at the first same-row neighbor,
+        // forcing a detour through another row to move a booking past one
+        // (visually "crashing into" it) even when the actual destination,
+        // beyond that neighbor, was perfectly free.
+        const deltaDays = rawDeltaDays
+
+        // The VISUAL preview always follows the raw pointer position 1:1,
+        // deliberately decoupled from deltaDays (which is date-column-based
+        // for the DATE math the eventual save uses). A day-snapped visual
+        // position looked right only as long as nothing scrolled/switched
+        // months — once either did, deltaDays could jump independently of
+        // the pointer's own on-screen movement, dragging the preview
+        // visibly away from the actual finger/cursor.
+        const leftPx = originRect.left + (clientX - startClientX)
+        // Vertical position still snaps to the hovered row's center once
+        // over a real row — falls back to raw 1:1 tracking between rows/over
+        // the sticky header/outside the grid entirely.
+        const topPx = targetRow
+          ? targetRow.rect.top + (targetRow.rect.height - originRect.height) / 2
+          : originRect.top + dyPx
+        return {
+          ...gesture,
+          deltaDays,
+          targetUnitId,
+          leftPx,
+          topPx,
+          widthPx: originRect.width,
+          heightPx: originRect.height,
+        }
+      }
+
+      // Plain reveal-more-of-this-month scrolling — no month change, and no
+      // extra bookkeeping needed for the date math either now: the next
+      // resolveTargetColumn call just reads whatever's actually on screen
+      // after the scroll. Returns whether it actually scrolled, so the
+      // caller only needs to recompute the drag preview when something moved.
+      const runEdgeScroll = (clientX: number, clientY: number): boolean => {
+        if (!container) return false
+        const rect = container.getBoundingClientRect()
+        // Checking clientX against the container's left/right alone isn't
+        // enough — on mobile the month-nav chevrons sit directly above the
+        // grid and can land within EDGE_MARGIN_PX of its left edge
+        // horizontally despite being a separate row entirely. Requiring the
+        // pointer to also be within the container's own vertical bounds is
+        // what keeps hovering the chevron from also triggering a scroll.
+        if (clientY < rect.top || clientY > rect.bottom) return false
+        if (clientX < rect.left + EDGE_MARGIN_PX && container.scrollLeft > 0) {
+          container.scrollLeft = Math.max(0, container.scrollLeft - EDGE_SCROLL_STEP_PX)
+          return true
+        }
+        if (clientX > rect.right - EDGE_MARGIN_PX && container.scrollLeft + container.clientWidth < container.scrollWidth) {
+          container.scrollLeft = Math.min(container.scrollWidth, container.scrollLeft + EDGE_SCROLL_STEP_PX)
+          return true
+        }
+        return false
+      }
+
+      // Deliberate "hold to confirm" month switch — the pointer has to sit
+      // on the chevron itself (not just anywhere near the screen edge) for
+      // MONTH_HOLD_DURATION_MS. Losing the chevron only resets progress
+      // after REHOVER_GRACE_MS of being away (a quick jitter off the button
+      // and back doesn't cost anything); a sustained move-away resets it.
+      // Firing a switch does NOT restart the ring on its own — continuing to
+      // hover afterwards keeps it empty/idle rather than auto-repeating
+      // every MONTH_HOLD_DURATION_MS, which felt like months flying by
+      // uncontrollably. Triggering again requires actually leaving the
+      // chevron (past the grace window) and coming back. The switch itself
+      // needs no date-math bookkeeping — it just swaps which columns are
+      // rendered, and resolveTargetColumn picks that up on its own.
+      const checkMonthNavHold = (clientX: number, clientY: number) => {
+        const prevBtn = document.querySelector<HTMLElement>('[data-month-nav="prev"]')
+        const nextBtn = document.querySelector<HTMLElement>('[data-month-nav="next"]')
+        let hovered: { direction: 1 | -1; rect: DOMRect } | null = null
+        if (prevBtn) {
+          const rect = prevBtn.getBoundingClientRect()
+          if (rectContainsPoint(rect, clientX, clientY)) hovered = { direction: -1, rect }
+        }
+        if (!hovered && nextBtn) {
+          const rect = nextBtn.getBoundingClientRect()
+          if (rectContainsPoint(rect, clientX, clientY)) hovered = { direction: 1, rect }
+        }
+
+        if (!hovered) {
+          if (holdDirection !== null) {
+            if (hoverLostAt === null) {
+              hoverLostAt = Date.now()
+            } else if (Date.now() - hoverLostAt > REHOVER_GRACE_MS) {
+              holdDirection = null
+              hoverLostAt = null
+              consumedDirection = null
+              setMonthNavHold(null)
+            }
+            // else: still within the grace window — leave everything as is,
+            // including the ring's last displayed progress.
+          }
+          return
+        }
+
+        hoverLostAt = null
+        // Already fired for this exact hover session — stay idle (no ring)
+        // until the pointer actually leaves and this gets cleared above.
+        if (consumedDirection === hovered.direction) return
+
+        if (holdDirection !== hovered.direction) {
+          holdDirection = hovered.direction
+          holdStartedAt = Date.now()
+        }
+        const elapsed = Date.now() - holdStartedAt
+        if (elapsed >= MONTH_HOLD_DURATION_MS) {
+          onNavigateMonth(hovered.direction)
+          consumedDirection = hovered.direction
+          setMonthNavHold(null)
+          return
+        }
+        setMonthNavHold({ direction: hovered.direction, progress: elapsed / MONTH_HOLD_DURATION_MS, rect: hovered.rect })
+      }
+
+      setDrag(computeState(startClientX, startClientY))
+
+      const onMove = (moveEvent: PointerEvent) => {
+        lastClientX = moveEvent.clientX
+        lastClientY = moveEvent.clientY
+        setDrag(computeState(moveEvent.clientX, moveEvent.clientY))
+      }
+
+      // A stationary hold (edge auto-scroll, or the month-nav chevron) has
+      // to keep progressing without any further pointermove — a plain
+      // pointermove listener alone would never fire again once the pointer
+      // stops moving.
+      const tick = () => {
+        const scrolled = runEdgeScroll(lastClientX, lastClientY)
+        checkMonthNavHold(lastClientX, lastClientY)
+        if (scrolled) setDrag(computeState(lastClientX, lastClientY))
+      }
+      const tickInterval = setInterval(tick, TICK_INTERVAL_MS)
+
+      const finishDrag = (finalClientX: number, finalClientY: number) => {
+        document.removeEventListener('pointermove', onMove)
+        document.removeEventListener('pointerup', onUp)
+        document.removeEventListener('pointercancel', onUp)
+        clearInterval(tickInterval)
+        setMonthNavHold(null)
+
+        const finalState = computeState(finalClientX, finalClientY)
+
+        // A pointerup always synthesizes a "click" on whatever element is
+        // under the cursor at that moment — this pointerdown's own
+        // stopPropagation doesn't touch that separate, later event at all.
+        // Without this, that click reaches whatever's under the cursor at
+        // release: this same block's own onClick, a completely different
+        // booking's, or an empty cell's — swallowing one click in the
+        // capture phase, so it can't reach ANY handler, is the standard fix.
+        const suppressNextClick = (clickEvent: MouseEvent) => {
+          clickEvent.stopPropagation()
+          clickEvent.preventDefault()
+        }
+        document.addEventListener('click', suppressNextClick, { capture: true, once: true })
+
+        if (finalState.deltaDays === 0 && finalState.targetUnitId === unitId) {
+          setDrag(null)
+          return
+        }
+
+        if (kind === 'resize') {
+          const nextCheckIn = edge === 'start' ? addDays(block.checkIn, finalState.deltaDays) : block.checkIn
+          const nextCheckOut = edge === 'end' ? addDays(block.checkOut, finalState.deltaDays) : block.checkOut
+          if (
+            daysBetween(nextCheckIn, nextCheckOut) < 1 ||
+            !isRangeAvailable(unitId, nextCheckIn, nextCheckOut, block.bookingId)
+          ) {
+            setDrag(null)
+            return
+          }
+          // Held (not cleared) — the visual preview stays in place while the
+          // confirmation modal is open, cleared only via closeConfirm(). See
+          // the bug this fixes: previously drag state reset on pointerup,
+          // so the block visibly snapped back the instant the modal opened.
+          setDrag(finalState)
+          setPendingMove({ bookingId: block.bookingId, datesOverride: [nextCheckIn, nextCheckOut], unitOverride: null })
+          return
+        }
+
+        const nextCheckIn = addDays(block.checkIn, finalState.deltaDays)
+        const nextCheckOut = addDays(block.checkOut, finalState.deltaDays)
+        if (!isRangeAvailable(finalState.targetUnitId, nextCheckIn, nextCheckOut, block.bookingId)) {
+          setDrag(null)
+          return
+        }
+        setDrag(finalState)
+        setPendingMove({
+          bookingId: block.bookingId,
+          datesOverride: [nextCheckIn, nextCheckOut],
+          unitOverride:
+            finalState.targetUnitId === unitId
+              ? null
+              : { unitId: finalState.targetUnitId, unitName: resolveUnitName(finalState.targetUnitId) },
+        })
+      }
+
+      // pointercancel (touch interrupted by a system gesture, browser tab
+      // switch mid-drag, etc.) ends the gesture the same way pointerup does
+      // — otherwise these listeners can outlive the actual mouse/touch
+      // press, and the NEXT unrelated pointer activity gets misread as a
+      // continuation of this drag. Combined with setPointerCapture on the
+      // handle itself (BookingBlock.tsx), pointerup/pointercancel are
+      // guaranteed to fire even if the release happens off the element or
+      // outside the window.
+      const onUp = (upEvent: PointerEvent) => finishDrag(upEvent.clientX, upEvent.clientY)
+      document.addEventListener('pointermove', onMove)
+      document.addEventListener('pointerup', onUp, { once: true })
+      document.addEventListener('pointercancel', onUp, { once: true })
+    },
+    [resolveUnitName, onNavigateMonth, isRangeAvailable],
+  )
+
+  const closeConfirm = useCallback(() => {
+    setPendingMove(null)
+    setDrag(null)
+  }, [])
+
+  return { drag, pendingMove, startDrag, closeConfirm, monthNavHold }
+}

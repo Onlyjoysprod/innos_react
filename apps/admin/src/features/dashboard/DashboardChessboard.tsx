@@ -1,4 +1,5 @@
 import { ActionIcon, Box, Button, Group, LoadingOverlay, Stack, Text, Title } from '@mantine/core'
+import { useMediaQuery, useViewportSize } from '@mantine/hooks'
 import {
   useV1BookingsOccupancyRetrieve,
   useV1BookingsPricingAvailabilityRetrieve,
@@ -8,10 +9,16 @@ import {
   type User,
 } from '@innos/api'
 import { IconChevronLeft, IconChevronRight, IconPlus } from '@tabler/icons-react'
-import { useMemo, useState } from 'react'
+import { keepPreviousData } from '@tanstack/react-query'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSearchParams } from 'react-router'
 import { BookingBlock } from '../bookings/BookingBlock'
 import { BookingFormModal } from '../bookings/BookingFormModal'
+import { ChessboardDragPreview } from '../bookings/ChessboardDragPreview'
+import { ChessboardMoveConfirmModal } from '../bookings/ChessboardMoveConfirmModal'
+import { MonthNavHoldRing } from '../bookings/MonthNavHoldRing'
+import { useChessboardDrag } from '../bookings/useChessboardDrag'
 import { extractErrorMessage } from '../../shared/api/error'
 import { ChessboardGrid, type ChessboardColumn } from '../../shared/ui/ChessboardGrid'
 import { QueryErrorState } from '../../shared/ui/QueryErrorState'
@@ -19,6 +26,7 @@ import { TimezoneSelect } from '../../shared/ui/TimezoneSelect'
 import { groupBookingBlocks } from '../../shared/utils/bookingBlocks'
 import { buildUnitGroupRows } from '../../shared/utils/unitGroups'
 import {
+  addDays,
   addMonths,
   formatDayOfMonth,
   formatMonthYear,
@@ -31,12 +39,35 @@ import {
 interface DashboardChessboardProps {
   me: User | undefined
   blockedForSuperuser: boolean
+  // Owned by DashboardPage (not here) so the mobile "Добавить бронирование"
+  // button — moved up next to the page title, see DashboardPage.tsx — can
+  // open the same modal as this component's own desktop-only button.
+  bookingModalOpened: boolean
+  onBookingModalOpenedChange: (opened: boolean) => void
 }
 
-export function DashboardChessboard({ me, blockedForSuperuser }: DashboardChessboardProps) {
+export function DashboardChessboard({
+  me,
+  blockedForSuperuser,
+  bookingModalOpened,
+  onBookingModalOpenedChange,
+}: DashboardChessboardProps) {
   const { t } = useTranslation()
+  const isMobile = useMediaQuery('(max-width: 48em)')
 
+  const [searchParams, setSearchParams] = useSearchParams()
+  // Persisted as ?month=YYYY-MM (1-indexed, unlike the internal 0-indexed
+  // month field below) so a page refresh — or sharing/bookmarking the URL —
+  // keeps whichever month was being looked at instead of always snapping
+  // back to the current one.
   const [cursor, setCursor] = useState(() => {
+    const monthParam = searchParams.get('month')
+    const match = monthParam ? /^(\d{4})-(\d{2})$/.exec(monthParam) : null
+    if (match) {
+      const year = Number(match[1])
+      const month = Number(match[2]) - 1
+      if (month >= 0 && month <= 11) return { year, month }
+    }
     const now = new Date()
     return { year: now.getFullYear(), month: now.getMonth() }
   })
@@ -58,7 +89,7 @@ export function DashboardChessboard({ me, blockedForSuperuser }: DashboardChessb
   const [selectedTimezone, setSelectedTimezone] = useState<string | undefined>(undefined)
   const timeZone = selectedTimezone ?? me?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone
 
-  const allUnits = unitsData?.results ?? []
+  const allUnits = useMemo(() => unitsData?.results ?? [], [unitsData])
   const rows = buildUnitGroupRows(allUnits, categoriesData?.results ?? [], hotelsData?.results ?? [], {
     standalone: t('ratePlans.calendar.standaloneGroupLabel'),
     noCategory: t('ratePlans.calendar.noCategoryGroupLabel'),
@@ -84,7 +115,10 @@ export function DashboardChessboard({ me, blockedForSuperuser }: DashboardChessb
     refetch: refetchOccupancy,
   } = useV1BookingsOccupancyRetrieve(
     { start_date: startDate, end_date: endDate },
-    { query: { enabled: !blockedForSuperuser } },
+    // keepPreviousData matters here specifically for drag-across-month —
+    // without it, the grid would blank out mid-drag every time the auto
+    // month-switch refetches, instead of just quietly swapping in place.
+    { query: { enabled: !blockedForSuperuser, placeholderData: keepPreviousData } },
   )
 
   const { data: pricingAvailability } = useV1BookingsPricingAvailabilityRetrieve(
@@ -92,24 +126,136 @@ export function DashboardChessboard({ me, blockedForSuperuser }: DashboardChessb
     { query: { enabled: !blockedForSuperuser } },
   )
 
-  const handleGoPrevMonth = () => setCursor((c) => addMonths(c.year, c.month, -1))
-  const handleGoNextMonth = () => setCursor((c) => addMonths(c.year, c.month, 1))
+  // Functional update — this same closure is captured ONCE by a chessboard
+  // drag gesture (useChessboardDrag reads it via onNavigateMonth) and can
+  // fire repeatedly from a single gesture (holding on a chevron keeps
+  // flipping months without releasing the pointer in between). Reading
+  // `cursor` directly here would repeat off the value from whenever the
+  // drag started rather than wherever it's actually gotten to since —
+  // every repeat would compute the SAME target month instead of advancing
+  // further, which is exactly the "stuck after one flip" bug this fixes.
+  const handleNavigateMonth = useCallback((direction: 1 | -1) => {
+    setCursor((c) => addMonths(c.year, c.month, direction))
+  }, [])
 
-  const [bookingModalOpened, setBookingModalOpened] = useState(false)
+  // Kept in sync separately (not inside the setCursor updater above) since
+  // updater functions run under StrictMode's double-invoke check in dev —
+  // calling setSearchParams from inside one would double the URL write.
+  useEffect(() => {
+    setSearchParams(
+      (prev) => {
+        prev.set('month', `${cursor.year}-${String(cursor.month + 1).padStart(2, '0')}`)
+        return prev
+      },
+      { replace: true },
+    )
+  }, [cursor, setSearchParams])
+  const handleGoPrevMonth = () => handleNavigateMonth(-1)
+  const handleGoNextMonth = () => handleNavigateMonth(1)
+
+  // On mobile the grid is capped to whatever vertical space is actually left
+  // below it (header/tabs/month-nav/legend), so the PAGE never scrolls —
+  // only the grid's own overflow:auto box does, both directions. Measured
+  // via the wrapper's own position rather than hand-summed fixed heights,
+  // since the content above it (i18n string lengths, timezone select
+  // wrapping) isn't a fixed, predictable height.
+  const gridWrapperRef = useRef<HTMLDivElement>(null)
+  const { height: viewportHeight } = useViewportSize()
+  const [mobileGridMaxHeight, setMobileGridMaxHeight] = useState<number>()
+  useLayoutEffect(() => {
+    if (!isMobile) return
+    const el = gridWrapperRef.current
+    if (!el) return
+    const top = el.getBoundingClientRect().top
+    setMobileGridMaxHeight(Math.max(240, viewportHeight - top - 12))
+  }, [isMobile, viewportHeight])
+
+  const resolveUnitName = useCallback((unitId: number) => allUnits.find((u) => u.id === unitId)?.name ?? '', [allUnits])
+  // Best-effort — only covers the currently-fetched occupancy window (the
+  // visible month), so a drop past a month boundary that just auto-switched
+  // can't be checked locally and falls through to "available" (the backend
+  // still validates for real; this is only meant to catch the common,
+  // obviously-doomed same-page case before bothering the user with a modal).
+  const isRangeAvailable = useCallback(
+    (targetUnitId: number, checkIn: string, checkOut: string, excludeBookingId: number): boolean => {
+      const unitOccupancy = occupancy?.[String(targetUnitId)]
+      if (!unitOccupancy) return true
+      for (let d = checkIn; d < checkOut; d = addDays(d, 1)) {
+        const info = unitOccupancy[d]
+        if (info != null && info.booking_id !== excludeBookingId) return false
+      }
+      // Mirrors EditDatesModal's earlyCheckinArrivalDates special case — the
+      // occupied grid never marks a checkout day itself (get_occupancy_by_unit
+      // adds nothing there for a plain night-based stay), so the loop above
+      // alone would miss a checkout landing exactly on a neighbor's own
+      // check_in day when that neighbor has an approved early check-in — the
+      // backend rejects exactly that overlap.
+      const checkoutDayInfo = unitOccupancy[checkOut]
+      if (
+        checkoutDayInfo != null &&
+        checkoutDayInfo.booking_id !== excludeBookingId &&
+        checkoutDayInfo.check_in === checkOut &&
+        checkoutDayInfo.requested_early_checkin
+      ) {
+        return false
+      }
+      return true
+    },
+    [occupancy],
+  )
+  const { drag, pendingMove, startDrag, closeConfirm, monthNavHold } = useChessboardDrag({
+    onNavigateMonth: handleNavigateMonth,
+    resolveUnitName,
+    isRangeAvailable,
+  })
 
   return (
     <Stack gap="md">
       <Group justify="space-between" wrap="wrap">
-        <Group gap="xs">
-          <ActionIcon variant="default" onClick={handleGoPrevMonth} aria-label={t('ratePlans.calendar.prevMonth')}>
+        <Group gap="xs" wrap="nowrap" style={isMobile ? { width: '100%' } : undefined}>
+          <ActionIcon
+            data-month-nav="prev"
+            variant="default"
+            onClick={handleGoPrevMonth}
+            aria-label={t('ratePlans.calendar.prevMonth')}
+            // A hint that hovering here does something while a booking is
+            // being dragged — otherwise there's nothing on screen to
+            // suggest the chevrons are also a drop-hold target right now.
+            className={drag ? 'chessboard-month-nav-glow' : undefined}
+          >
             <IconChevronLeft size={16} />
           </ActionIcon>
-          <Title order={4} tt="capitalize" miw={160} ta="center">
+          <Title order={4} tt="capitalize" ta="center" style={isMobile ? { flex: 1 } : { minWidth: 160 }}>
             {formatMonthYear(cursor.year, cursor.month)}
           </Title>
-          <ActionIcon variant="default" onClick={handleGoNextMonth} aria-label={t('ratePlans.calendar.nextMonth')}>
+          <ActionIcon
+            data-month-nav="next"
+            variant="default"
+            onClick={handleGoNextMonth}
+            aria-label={t('ratePlans.calendar.nextMonth')}
+            className={drag ? 'chessboard-month-nav-glow' : undefined}
+          >
             <IconChevronRight size={16} />
           </ActionIcon>
+          {!isMobile && (
+            <TimezoneSelect
+              value={timeZone}
+              onChange={setSelectedTimezone}
+              profileTimezone={me?.timezone}
+              hotels={hotelsData?.results ?? []}
+              units={allUnits}
+            />
+          )}
+        </Group>
+        {/* Mobile equivalent lives next to the page title — see DashboardPage.tsx */}
+        {!isMobile && (
+          <Button leftSection={<IconPlus size={16} />} onClick={() => onBookingModalOpenedChange(true)}>
+            {t('bookings.addBookingButton')}
+          </Button>
+        )}
+      </Group>
+      {isMobile && (
+        <Group justify="center">
           <TimezoneSelect
             value={timeZone}
             onChange={setSelectedTimezone}
@@ -118,10 +264,7 @@ export function DashboardChessboard({ me, blockedForSuperuser }: DashboardChessb
             units={allUnits}
           />
         </Group>
-        <Button leftSection={<IconPlus size={16} />} onClick={() => setBookingModalOpened(true)}>
-          {t('bookings.addBookingButton')}
-        </Button>
-      </Group>
+      )}
 
       <Group gap={6}>
         <Box style={{ width: 12, height: 12, borderRadius: 2, backgroundColor: 'var(--mantine-color-red-1)' }} />
@@ -130,7 +273,7 @@ export function DashboardChessboard({ me, blockedForSuperuser }: DashboardChessb
         </Text>
       </Group>
 
-      <Box pos="relative">
+      <Box pos="relative" ref={gridWrapperRef}>
         <LoadingOverlay visible={isOccupancyFetching} zIndex={100} overlayProps={{ blur: 1 }} />
         {isOccupancyError ? (
           <QueryErrorState message={extractErrorMessage(occupancyError)} onRetry={() => refetchOccupancy()} />
@@ -139,6 +282,7 @@ export function DashboardChessboard({ me, blockedForSuperuser }: DashboardChessb
             columns={columns}
             rows={rows}
             timeZone={timeZone}
+            maxHeight={isMobile ? (mobileGridMaxHeight ?? '70vh') : '70vh'}
             renderCell={(rowKey, columnKey) => {
               // Occupied dates are covered by the booking-block overlay
               // rendered on top (renderRowOverlay below), so this tint only
@@ -163,9 +307,12 @@ export function DashboardChessboard({ me, blockedForSuperuser }: DashboardChessb
                     <BookingBlock
                       key={`${block.bookingId}-${block.startIndex}`}
                       block={block}
+                      unitId={Number(rowKey)}
                       cellWidth={cellWidth}
                       neighborBefore={blocks[index - 1]}
                       neighborAfter={blocks[index + 1]}
+                      isDragSource={drag?.block.bookingId === block.bookingId}
+                      onDragStart={startDrag}
                     />
                   ))}
                 </>
@@ -175,7 +322,11 @@ export function DashboardChessboard({ me, blockedForSuperuser }: DashboardChessb
         )}
       </Box>
 
-      <BookingFormModal opened={bookingModalOpened} onClose={() => setBookingModalOpened(false)} />
+      <BookingFormModal opened={bookingModalOpened} onClose={() => onBookingModalOpenedChange(false)} />
+
+      {drag && <ChessboardDragPreview drag={drag} />}
+      {monthNavHold && <MonthNavHoldRing hold={monthNavHold} />}
+      {pendingMove && <ChessboardMoveConfirmModal pendingMove={pendingMove} onClose={closeConfirm} />}
     </Stack>
   )
 }
