@@ -2,6 +2,7 @@ import { Button, Modal, Stack, Text } from '@mantine/core'
 import { useV1DashboardStatsRetrieve, useV1TariffsRetrieve } from '@innos/api'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSyncEffect } from '../../shared/utils/useSyncEffect'
 import { consumeJustRegistered } from './pendingTariffStorage'
 import { TariffCatalogGrid } from './TariffCatalogGrid'
 
@@ -29,6 +30,12 @@ export function PostRegistrationTariffPrompt() {
     consumedRef.current = true
     const intent = consumeJustRegistered()
     if (!intent) {
+      // consumeJustRegistered() clears the one-time localStorage flag as a
+      // side effect — this must stay a real effect (not the render-time
+      // useSyncEffect pattern used elsewhere in this file), since a mutation
+      // like that isn't safe to run from a render function React may call
+      // speculatively/more than once.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setMode('none')
       return
     }
@@ -43,18 +50,21 @@ export function PostRegistrationTariffPrompt() {
     query: { enabled: pendingTariffId != null },
   })
 
-  useEffect(() => {
-    if (pendingTariffId == null || pendingTariffQuery.isLoading) return
-    // A trial link (nothing to remember) or a fetch that failed (e.g. the
-    // tariff got deactivated meanwhile) both fall back to the same full
-    // catalog a plain, no-link registration would get.
-    if (pendingTariffQuery.isSuccess && !pendingTariffQuery.data.plan.is_trial) {
-      setRestrictPlanId(pendingTariffQuery.data.plan.id)
-      setMode('single')
-    } else {
-      setMode('full')
-    }
-  }, [pendingTariffId, pendingTariffQuery.isLoading, pendingTariffQuery.isSuccess, pendingTariffQuery.data])
+  useSyncEffect(
+    [pendingTariffId, pendingTariffQuery.isLoading, pendingTariffQuery.isSuccess, pendingTariffQuery.data],
+    () => {
+      if (pendingTariffId == null || pendingTariffQuery.isLoading) return
+      // A trial link (nothing to remember) or a fetch that failed (e.g. the
+      // tariff got deactivated meanwhile) both fall back to the same full
+      // catalog a plain, no-link registration would get.
+      if (pendingTariffQuery.isSuccess && !pendingTariffQuery.data.plan.is_trial) {
+        setRestrictPlanId(pendingTariffQuery.data.plan.id)
+        setMode('single')
+      } else {
+        setMode('full')
+      }
+    },
+  )
 
   const opened = !dismissed && (mode === 'single' || mode === 'full') && Boolean(dashboardStats)
   if (!opened || !dashboardStats) return null

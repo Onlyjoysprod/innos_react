@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { extractErrorMessage } from '../../shared/api/error'
+import { useSyncEffect } from '../../shared/utils/useSyncEffect'
 import { bookingQueryKey, useBooking, useCheckIn, useCheckOut, useUndoCheckIn } from './api'
 import { BookingServicesModal } from './BookingServicesModal'
 import { CancelBookingModal } from './CancelBookingModal'
@@ -110,10 +111,19 @@ export function BookingDetailsPopover({
     query: { enabled: opened && booking?.rate_plan != null },
   })
 
-  useEffect(() => {
+  useSyncEffect([initialDatesRangeOverride, opened], () => {
     if (initialDatesRangeOverride && opened) {
       setPresetDatesRange(initialDatesRangeOverride)
       setDatesModalOpened(true)
+    }
+  })
+
+  // Notifying the parent is kept in a real effect (not the render-time sync
+  // above) — calling a parent's setState-backed callback during this
+  // component's own render is the "update a component while rendering a
+  // different component" antipattern React warns about.
+  useEffect(() => {
+    if (initialDatesRangeOverride && opened) {
       onDatesRangeOverrideConsumed?.()
     }
   }, [initialDatesRangeOverride, opened, onDatesRangeOverrideConsumed])

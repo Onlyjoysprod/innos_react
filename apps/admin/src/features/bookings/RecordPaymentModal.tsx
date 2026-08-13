@@ -1,9 +1,10 @@
 import { Button, Group, Modal, NumberInput, Stack, Text } from '@mantine/core'
 import { notifications } from '../../shared/notifications/notify'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { extractErrorMessage } from '../../shared/api/error'
 import { currencySymbol, formatMoney } from '../../shared/utils/currency'
+import { useSyncEffect } from '../../shared/utils/useSyncEffect'
 import { useRecordManualPayment } from './api'
 
 interface RecordPaymentModalProps {
@@ -20,9 +21,9 @@ export function RecordPaymentModal({ opened, onClose, bookingId, amountDue, curr
   const mutation = useRecordManualPayment(bookingId)
   const maxAmount = Number(amountDue)
 
-  useEffect(() => {
+  useSyncEffect([opened], () => {
     if (opened) setAmount('')
-  }, [opened])
+  })
 
   const handleSubmit = async () => {
     if (amount === '' || amount <= 0) return

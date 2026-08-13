@@ -58,11 +58,15 @@ export function TariffCatalogGrid({
     openModal()
   }
 
+  // Kept as a real effect (not the render-time useSyncEffect pattern used
+  // elsewhere in this codebase) since it writes to autoOpenedRef, and a ref
+  // write isn't safe to do during render.
   const autoOpenedRef = useRef(false)
   useEffect(() => {
     if (autoOpenedRef.current || autoOpenTariffId == null || !data) return
     autoOpenedRef.current = true
     const match = data.results.find((tariff) => tariff.id === autoOpenTariffId)
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (match) handleConnect(match)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, autoOpenTariffId])

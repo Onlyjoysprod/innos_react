@@ -2,10 +2,11 @@ import { Button, Group, Modal, MultiSelect, NumberInput, Stack, Text } from '@ma
 import { DatePickerInput } from '@mantine/dates'
 import { modals } from '@mantine/modals'
 import { notifications } from '../../shared/notifications/notify'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { extractErrorMessage } from '../../shared/api/error'
 import { currencySymbol } from '../../shared/utils/currency'
+import { useSyncEffect } from '../../shared/utils/useSyncEffect'
 import { useSetPrices } from './api'
 
 export interface SetPriceInitialValues {
@@ -41,13 +42,13 @@ export function SetPriceModal({
   const [unitIds, setUnitIds] = useState<string[]>([])
   const setPricesMutation = useSetPrices(ratePlanId)
 
-  useEffect(() => {
+  useSyncEffect([opened, initialValues], () => {
     if (!opened) return
     setRange(initialValues?.range ?? [null, null])
     setPrice(initialValues?.price ?? '')
     setChildPrice(initialValues?.childPrice ?? '')
     setUnitIds(initialValues?.unitIds?.map(String) ?? [])
-  }, [opened, initialValues])
+  })
 
   const handleSubmit = async () => {
     if (!range[0] || !range[1] || price === '') return

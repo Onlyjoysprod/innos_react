@@ -1,6 +1,7 @@
 import { ActionIcon, Box, Modal, Text } from '@mantine/core'
 import { IconChevronLeft, IconChevronRight, IconX } from '@tabler/icons-react'
 import { useEffect, useState } from 'react'
+import { useSyncEffect } from '../../shared/utils/useSyncEffect'
 
 interface WidgetImageLightboxProps {
   images: readonly string[]
@@ -24,9 +25,9 @@ export function WidgetImageLightbox({
 }: WidgetImageLightboxProps) {
   const [index, setIndex] = useState(initialIndex)
 
-  useEffect(() => {
+  useSyncEffect([opened, initialIndex], () => {
     if (opened) setIndex(initialIndex)
-  }, [opened, initialIndex])
+  })
 
   useEffect(() => {
     if (!opened) return

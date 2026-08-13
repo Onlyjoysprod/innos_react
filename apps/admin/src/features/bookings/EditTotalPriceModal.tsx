@@ -1,9 +1,10 @@
 import { Button, Group, Modal, NumberInput, Stack } from '@mantine/core'
 import { notifications } from '../../shared/notifications/notify'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { extractErrorMessage } from '../../shared/api/error'
 import { currencySymbol } from '../../shared/utils/currency'
+import { useSyncEffect } from '../../shared/utils/useSyncEffect'
 import { useUpdateTotalPrice } from './api'
 
 interface EditTotalPriceModalProps {
@@ -25,9 +26,9 @@ export function EditTotalPriceModal({
   const [price, setPrice] = useState<number | ''>('')
   const mutation = useUpdateTotalPrice(bookingId)
 
-  useEffect(() => {
+  useSyncEffect([opened, currentTotalPrice], () => {
     if (opened) setPrice(Number(currentTotalPrice))
-  }, [opened, currentTotalPrice])
+  })
 
   const handleSubmit = async () => {
     if (price === '') return

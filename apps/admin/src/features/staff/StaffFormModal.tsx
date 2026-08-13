@@ -1,10 +1,11 @@
 import { Button, Checkbox, Group, Modal, PasswordInput, Stack, Switch, Text, TextInput } from '@mantine/core'
 import { notifications } from '../../shared/notifications/notify'
 import { ManagerNotificationCategoriesEnum, type Staff } from '@innos/api'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { extractErrorMessage } from '../../shared/api/error'
 import { PhoneInput } from '../../shared/ui/PhoneInput'
+import { useSyncEffect } from '../../shared/utils/useSyncEffect'
 import { useCreateStaff, useSetStaffHotelAccess, useSetStaffUnitAccess, useUpdateStaff } from './api'
 import { StaffAccessSection } from './StaffAccessSection'
 
@@ -33,7 +34,7 @@ export function StaffFormModal({ opened, onClose, staff, onSuccess }: StaffFormM
   const [hotelIds, setHotelIds] = useState<number[]>([])
   const [unitIds, setUnitIds] = useState<number[]>([])
 
-  useEffect(() => {
+  useSyncEffect([opened, staff], () => {
     if (!opened) return
     setUsername('')
     setEmail('')
@@ -45,7 +46,7 @@ export function StaffFormModal({ opened, onClose, staff, onSuccess }: StaffFormM
     setNotificationCategories((staff?.manager_notification_categories as string[] | undefined) ?? NOTIFICATION_CATEGORY_OPTIONS)
     setHotelIds([...(staff?.accessible_hotel_ids ?? [])])
     setUnitIds([...(staff?.accessible_unit_ids ?? [])])
-  }, [opened, staff])
+  })
 
   const createMutation = useCreateStaff()
   const updateMutation = useUpdateStaff()

@@ -31,13 +31,14 @@ import {
   useV1UsersMeRetrieve,
 } from '@innos/api'
 import { IconPlus, IconX } from '@tabler/icons-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { extractErrorMessage } from '../../shared/api/error'
 import { PhoneInput } from '../../shared/ui/PhoneInput'
 import { getMaxChildAge } from '../../shared/utils/childAge'
 import { currencySymbol, formatMoney } from '../../shared/utils/currency'
 import { addDays, toIsoDate } from '../../shared/utils/date'
+import { useSyncEffect } from '../../shared/utils/useSyncEffect'
 import { useCreateBooking } from './api'
 
 const BOOKING_HORIZON_DAYS = 365
@@ -90,7 +91,7 @@ export function BookingFormModal({
   const [adjustmentValue, setAdjustmentValue] = useState<number | ''>('')
   const [totalPrice, setTotalPrice] = useState<number | ''>('')
 
-  useEffect(() => {
+  useSyncEffect([opened, initialUnitId, initialRatePlanId], () => {
     if (!opened) return
     setUnitId(initialUnitId ? String(initialUnitId) : null)
     setRatePlanId(initialRatePlanId ? String(initialRatePlanId) : null)
@@ -114,7 +115,7 @@ export function BookingFormModal({
     setEarlyCheckinHours('')
     setRequestedLateCheckout(false)
     setLateCheckoutHours('')
-  }, [opened, initialUnitId, initialRatePlanId])
+  })
 
   const { data: unitsData } = useV1UnitsList({ page: 1, page_size: 200 }, { query: { enabled: opened } })
   const { data: ratePlansData } = useV1RatePlansList({ page: 1 }, { query: { enabled: opened } })
@@ -157,14 +158,14 @@ export function BookingFormModal({
   // least large enough to cover the main guest plus every added child, and
   // never above what the unit can actually hold, so the created booking's
   // guest slots line up with what's on screen and with validate_occupancy.
-  useEffect(() => {
+  useSyncEffect([children.length, maxGuestsCount], () => {
     const minCount = 1 + children.length
     setGuestsCount((prev) => {
       if (prev === '' || prev < minCount) return minCount
       if (maxGuestsCount != null && prev > maxGuestsCount) return maxGuestsCount
       return prev
     })
-  }, [children.length, maxGuestsCount])
+  })
 
   // Only rate-plan-priced dates are selectable — a manual booking with no
   // rate plan has no per-day prices to check against, so no restriction.
@@ -223,9 +224,9 @@ export function BookingFormModal({
     return dates
   }, [occupancy, unitId])
 
-  useEffect(() => {
+  useSyncEffect([unitId, ratePlanId], () => {
     setRange([null, null])
-  }, [unitId, ratePlanId])
+  })
 
   const [checkIn, checkOut] = range
   // A date is "blocked" (occupied, or unpriced when a rate plan is
@@ -250,12 +251,12 @@ export function BookingFormModal({
     { query: { enabled: opened && hasRatePlan && unitId != null && Boolean(checkIn) && Boolean(checkOut) } },
   )
 
-  useEffect(() => {
+  useSyncEffect([unitId, ratePlanId, checkIn, checkOut], () => {
     setRequestedEarlyCheckin(false)
     setEarlyCheckinHours('')
     setRequestedLateCheckout(false)
     setLateCheckoutHours('')
-  }, [unitId, ratePlanId, checkIn, checkOut])
+  })
 
   const { data: guestSearchData, isFetching: isGuestSearching } = useV1GuestsList(
     { search: guestSearch, page: 1 },

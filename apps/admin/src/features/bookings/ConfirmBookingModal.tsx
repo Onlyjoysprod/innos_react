@@ -1,9 +1,10 @@
 import { Button, Checkbox, Group, Modal, Stack, Text } from '@mantine/core'
 import { notifications } from '../../shared/notifications/notify'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { extractErrorMessage } from '../../shared/api/error'
 import { formatMoney } from '../../shared/utils/currency'
+import { useSyncEffect } from '../../shared/utils/useSyncEffect'
 import { useConfirmBooking, useRecordManualPayment } from './api'
 
 interface ConfirmBookingModalProps {
@@ -26,9 +27,9 @@ export function ConfirmBookingModal({
   const confirmMutation = useConfirmBooking(bookingId)
   const recordPaymentMutation = useRecordManualPayment(bookingId)
 
-  useEffect(() => {
+  useSyncEffect([opened], () => {
     if (opened) setDepositPaid(false)
-  }, [opened])
+  })
 
   const handleConfirm = async () => {
     try {

@@ -1,9 +1,10 @@
 import { Button, Group, Modal, Stack } from '@mantine/core'
 import { notifications } from '../../shared/notifications/notify'
 import { DocumentTypeEnum, type Guest } from '@innos/api'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { extractErrorMessage } from '../../shared/api/error'
+import { useSyncEffect } from '../../shared/utils/useSyncEffect'
 import { GuestFormFields } from './GuestFormFields'
 import { useCreateGuest, useUpdateGuest } from './api'
 
@@ -31,7 +32,7 @@ export function GuestFormModal({ opened, onClose, guest }: GuestFormModalProps) 
   const [documentNumber, setDocumentNumber] = useState('')
   const [documentIssueDate, setDocumentIssueDate] = useState<string | null>(null)
 
-  useEffect(() => {
+  useSyncEffect([opened, guest], () => {
     if (!opened) return
     setFirstName(guest?.first_name ?? '')
     setLastName(guest?.last_name ?? '')
@@ -44,7 +45,7 @@ export function GuestFormModal({ opened, onClose, guest }: GuestFormModalProps) 
     setDocumentType(guest?.document_type ?? null)
     setDocumentNumber(guest?.document_number ?? '')
     setDocumentIssueDate(guest?.document_issue_date ?? null)
-  }, [opened, guest])
+  })
 
   const createMutation = useCreateGuest()
   const updateMutation = useUpdateGuest()

@@ -1,8 +1,9 @@
 import { Button, Group, Modal, Stack, Textarea } from '@mantine/core'
 import { notifications } from '../../shared/notifications/notify'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { extractErrorMessage } from '../../shared/api/error'
+import { useSyncEffect } from '../../shared/utils/useSyncEffect'
 import { useUpdateComment } from './api'
 
 interface EditCommentModalProps {
@@ -17,9 +18,9 @@ export function EditCommentModal({ opened, onClose, bookingId, currentComment }:
   const [comment, setComment] = useState('')
   const mutation = useUpdateComment(bookingId)
 
-  useEffect(() => {
+  useSyncEffect([opened, currentComment], () => {
     if (opened) setComment(currentComment)
-  }, [opened, currentComment])
+  })
 
   const handleSubmit = async () => {
     try {

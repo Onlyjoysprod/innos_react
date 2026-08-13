@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { extractErrorMessage } from '../../shared/api/error'
 import { currencySymbol, formatMoney } from '../../shared/utils/currency'
 import { formatDateTimeRu } from '../../shared/utils/date'
+import { useSyncEffect } from '../../shared/utils/useSyncEffect'
 import { getCancellationPreview, useCancelBooking, useRecordManualRefund, type CancellationPreview } from './api'
 
 interface CancelBookingModalProps {
@@ -48,14 +49,18 @@ export function CancelBookingModal({
   const cancelMutation = useCancelBooking(bookingId)
   const refundMutation = useRecordManualRefund(bookingId)
 
-  useEffect(() => {
+  useSyncEffect([opened], () => {
     if (!opened) {
       setPreview(null)
       setComment('')
       setConfirmingSummary(false)
-      return
     }
-    if (isChannelRequestFlow) return
+  })
+
+  useEffect(() => {
+    if (!opened || isChannelRequestFlow) return
+    // Kicks off the fetch below; there's no data yet to compute this from during render.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setPreviewLoading(true)
     getCancellationPreview(bookingId)
       .then((data) => {

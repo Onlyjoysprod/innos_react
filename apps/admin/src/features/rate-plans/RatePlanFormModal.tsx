@@ -42,12 +42,13 @@ import {
 } from '@innos/api'
 import { IconChevronDown, IconChevronUp, IconX } from '@tabler/icons-react'
 import type { TFunction } from 'i18next'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { extractErrorMessage } from '../../shared/api/error'
 import { currencySymbol } from '../../shared/utils/currency'
+import { useSyncEffect } from '../../shared/utils/useSyncEffect'
 import { useAttachCategory, useAttachHotel, useAttachUnit, useDetachUnit } from './api'
 import { RatePlanCancellationPeriodsSection } from './RatePlanCancellationPeriodsSection'
 
@@ -1097,9 +1098,9 @@ function AttachedUnitsSection({ ratePlan }: AttachedUnitsSectionProps) {
   const [attachedUnitIds, setAttachedUnitIds] = useState<number[]>(
     (ratePlan.unit_ids as number[] | undefined) ?? [],
   )
-  useEffect(() => {
+  useSyncEffect([ratePlan.id, ratePlan.unit_ids], () => {
     setAttachedUnitIds((ratePlan.unit_ids as number[] | undefined) ?? [])
-  }, [ratePlan.id, ratePlan.unit_ids])
+  })
 
   const [unitHotelId, setUnitHotelId] = useState<string | null>(null)
   const [unitId, setUnitId] = useState<string | null>(null)

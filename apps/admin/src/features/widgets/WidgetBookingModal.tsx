@@ -50,11 +50,12 @@ import {
   IconFlame,
   IconUser,
 } from '@tabler/icons-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { extractErrorMessage } from '../../shared/api/error'
 import { formatMoney } from '../../shared/utils/currency'
 import { daysBetween, formatDateRu } from '../../shared/utils/date'
+import { useSyncEffect } from '../../shared/utils/useSyncEffect'
 import { PhoneInput } from '../../shared/ui/PhoneInput'
 import { useWidgetAvailability } from './useWidgetAvailability'
 import { WidgetDateRangeField } from './WidgetDateRangeField'
@@ -277,13 +278,13 @@ export function WidgetBookingModal({
     refetchInterval: BOOKING_STATUS_POLL_INTERVAL_MS,
   })
 
-  useEffect(() => {
+  useSyncEffect([step, bookingStatusQuery.data], () => {
     const polledStatus = bookingStatusQuery.data?.status
     if (step !== 'awaitingPayment' || !polledStatus || polledStatus === 'awaiting_payment') return
 
     setBooking(bookingStatusQuery.data ?? null)
     setStep(polledStatus === 'canceled' ? 'canceled' : 'created')
-  }, [step, bookingStatusQuery.data])
+  })
 
   const blockedByDomains = [hotelsQuery.error, unitsQuery.error].some(
     (error) => error instanceof ApiError && error.status === 403,

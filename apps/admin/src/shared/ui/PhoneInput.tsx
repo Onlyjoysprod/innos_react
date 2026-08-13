@@ -1,5 +1,5 @@
 import { Combobox, Group, Input, InputBase, TextInput, useCombobox } from '@mantine/core'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DEFAULT_PHONE_COUNTRY, getFlagEmoji, PHONE_COUNTRIES, type PhoneCountry } from '../utils/phoneCountries'
 
@@ -54,17 +54,16 @@ export function PhoneInput({ label, value, onChange, required, error }: PhoneInp
   const combobox = useCombobox()
   const [countrySearch, setCountrySearch] = useState('')
 
-  const initial = useRef(parseValue(value))
-  const [country, setCountry] = useState(initial.current.country)
-  const [nationalDigits, setNationalDigits] = useState(initial.current.nationalDigits)
-  const lastEmitted = useRef(value)
+  const [country, setCountry] = useState(() => parseValue(value).country)
+  const [nationalDigits, setNationalDigits] = useState(() => parseValue(value).nationalDigits)
+  const [lastEmitted, setLastEmitted] = useState(value)
 
   // Re-sync from the parent only when it changes the value out from under us
   // (e.g. a form reset on modal reopen) — not on every render, otherwise our
   // own reformatted echo of the user's keystrokes would fight the cursor.
-  if (value !== lastEmitted.current) {
+  if (value !== lastEmitted) {
     const parsed = parseValue(value)
-    lastEmitted.current = value
+    setLastEmitted(value)
     if (parsed.country.iso2 !== country.iso2 || parsed.nationalDigits !== nationalDigits) {
       setCountry(parsed.country)
       setNationalDigits(parsed.nationalDigits)
@@ -73,7 +72,7 @@ export function PhoneInput({ label, value, onChange, required, error }: PhoneInp
 
   const emit = (nextCountry: PhoneCountry, nextDigits: string) => {
     const combined = nextDigits ? `+${nextCountry.dialCode} ${formatNational(nextDigits)}` : ''
-    lastEmitted.current = combined
+    setLastEmitted(combined)
     onChange(combined)
   }
 

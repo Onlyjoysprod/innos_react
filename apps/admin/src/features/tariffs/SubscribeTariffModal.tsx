@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next'
 import { extractErrorMessage } from '../../shared/api/error'
 import { addDays, formatDateRu, toIsoDate } from '../../shared/utils/date'
 import { formatMoney } from '../../shared/utils/currency'
+import { useSyncEffect } from '../../shared/utils/useSyncEffect'
 import { useActivePaymentProviders, useInvalidateSubscriptionData, useSubscribeTariff } from './api'
 
 // Same window-can't-embed reasoning as the widget's own booking payment flow
@@ -73,22 +74,22 @@ export function SubscribeTariffModal({
   const balanceProvider = providers.find((provider) => provider.slug === 'balance')
   const otherProviders = providers.filter((provider) => provider.slug !== 'balance')
 
-  useEffect(() => {
+  useSyncEffect([opened, tariff?.id], () => {
     if (!opened) return
     setStep('form')
     setPayment(null)
     setErrorMessage(null)
-    // Reset to "no pick yet" here — the effect below fills in a default as
-    // soon as providers are available. Two effects because the auto-open
-    // flow (landing page -> ?tariff=) opens the modal the instant the page
-    // mounts, often before the separate payment-providers query resolves;
-    // a single effect keyed on [opened, tariff?.id] would fire too early
-    // and never get another chance to pick a default once data arrives.
+    // Reset to "no pick yet" here — the sync-effect below fills in a default
+    // as soon as providers are available. Kept as two separate hooks because
+    // the auto-open flow (landing page -> ?tariff=) opens the modal the
+    // instant the page mounts, often before the separate payment-providers
+    // query resolves; a single hook keyed on [opened, tariff?.id] would fire
+    // too early and never get another chance to pick a default once data
+    // arrives.
     setProviderId(null)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [opened, tariff?.id])
+  })
 
-  useEffect(() => {
+  useSyncEffect([opened, providerId, hasSufficientBalance, providers.length], () => {
     if (!opened || providerId != null || providers.length === 0) return
     if (hasSufficientBalance && balanceProvider) {
       setProviderId(balanceProvider.id)
@@ -99,8 +100,7 @@ export function SubscribeTariffModal({
     // needs to retrigger this once the list finishes loading — the
     // providerId!=null guard is what stops a later refetch from yanking an
     // already-made selection back out.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [opened, providerId, hasSufficientBalance, providers.length])
+  })
 
   const pollingQuery = useV1PaymentsRetrieve(payment?.id ?? 0, {
     query: {
@@ -109,10 +109,17 @@ export function SubscribeTariffModal({
     },
   })
 
+  // A genuine polling-reaction effect (subscribing to pollingQuery's
+  // external-store updates), not a prop-change reset — kept as a real
+  // effect rather than the render-time useSyncEffect pattern used elsewhere
+  // in this file, since splitting the setState calls from invalidateSubscription()
+  // would leave the latter unable to tell, after commit, whether `step` had
+  // already moved on to 'success' via a render-time update.
   useEffect(() => {
     const polled = pollingQuery.data
     if (step !== 'awaitingPayment' || !polled) return
     if (polled.status === PaymentStatusEnum.paid) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setPayment(polled)
       invalidateSubscription()
       setStep('success')

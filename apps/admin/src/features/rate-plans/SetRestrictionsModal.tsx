@@ -1,9 +1,10 @@
 import { Button, Group, Modal, MultiSelect, Stack, Switch } from '@mantine/core'
 import { DatePickerInput } from '@mantine/dates'
 import { notifications } from '../../shared/notifications/notify'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { extractErrorMessage } from '../../shared/api/error'
+import { useSyncEffect } from '../../shared/utils/useSyncEffect'
 import { useSetRestrictions } from './api'
 
 export interface SetRestrictionsInitialValues {
@@ -43,7 +44,7 @@ export function SetRestrictionsModal({
   const [unitIds, setUnitIds] = useState<string[]>([])
   const setRestrictionsMutation = useSetRestrictions(ratePlanId)
 
-  useEffect(() => {
+  useSyncEffect([opened, initialValues], () => {
     if (!opened) return
     setRange(initialValues?.range ?? [null, null])
     setSalesClosed(initialValues?.salesClosed ?? false)
@@ -51,7 +52,7 @@ export function SetRestrictionsModal({
     setEarlyCheckinAllowed(initialValues?.earlyCheckinAllowed ?? false)
     setLateCheckoutAllowed(initialValues?.lateCheckoutAllowed ?? false)
     setUnitIds(initialValues?.unitIds?.map(String) ?? [])
-  }, [opened, initialValues])
+  })
 
   const handleSubmit = async () => {
     if (!range[0] || !range[1]) return

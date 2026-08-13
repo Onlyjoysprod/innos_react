@@ -2,11 +2,12 @@ import { Button, Group, Modal, NumberInput, Stack } from '@mantine/core'
 import { DatePickerInput } from '@mantine/dates'
 import { notifications } from '../../shared/notifications/notify'
 import { useV1BookingsOccupancyRetrieve } from '@innos/api'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { extractErrorMessage } from '../../shared/api/error'
 import { currencySymbol, formatMoney } from '../../shared/utils/currency'
 import { addDays, toIsoDate } from '../../shared/utils/date'
+import { useSyncEffect } from '../../shared/utils/useSyncEffect'
 import { useResizeBooking } from './api'
 
 const RESIZE_HORIZON_DAYS = 365
@@ -81,12 +82,12 @@ export function EditDatesModal({
     return dates
   }, [occupancy, unitId, bookingId])
 
-  useEffect(() => {
+  useSyncEffect([opened, checkIn, checkOut, initialRangeOverride], () => {
     if (opened) {
       setRange(initialRangeOverride ?? [checkIn, checkOut])
       setCustomPrice('')
     }
-  }, [opened, checkIn, checkOut, initialRangeOverride])
+  })
 
   // Checkout doesn't consume a night, so a date blocked by a neighboring
   // booking's own check-in can still be picked as this range's END, as long

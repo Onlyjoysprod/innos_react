@@ -1,11 +1,12 @@
 import { Button, Checkbox, Group, Modal, NumberInput, Stack, Text } from '@mantine/core'
 import { notifications } from '../../shared/notifications/notify'
 import { EarlyLateModeEnum, useV1UnitsCheckinOptionsRetrieve } from '@innos/api'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { extractErrorMessage } from '../../shared/api/error'
 import { formatMoney } from '../../shared/utils/currency'
 import { toIsoDate } from '../../shared/utils/date'
+import { useSyncEffect } from '../../shared/utils/useSyncEffect'
 import { useUpdateCheckinOptions } from './api'
 
 interface EditCheckinOptionsModalProps {
@@ -43,13 +44,16 @@ export function EditCheckinOptionsModal({
   const [requestedLateCheckout, setRequestedLateCheckout] = useState(false)
   const [lateCheckoutHours, setLateCheckoutHours] = useState<number | ''>('')
 
-  useEffect(() => {
-    if (!opened) return
-    setRequestedEarlyCheckin(initialEarlyCheckin)
-    setEarlyCheckinHours(initialEarlyCheckinHours ?? '')
-    setRequestedLateCheckout(initialLateCheckout)
-    setLateCheckoutHours(initialLateCheckoutHours ?? '')
-  }, [opened, initialEarlyCheckin, initialEarlyCheckinHours, initialLateCheckout, initialLateCheckoutHours])
+  useSyncEffect(
+    [opened, initialEarlyCheckin, initialEarlyCheckinHours, initialLateCheckout, initialLateCheckoutHours],
+    () => {
+      if (!opened) return
+      setRequestedEarlyCheckin(initialEarlyCheckin)
+      setEarlyCheckinHours(initialEarlyCheckinHours ?? '')
+      setRequestedLateCheckout(initialLateCheckout)
+      setLateCheckoutHours(initialLateCheckoutHours ?? '')
+    },
+  )
 
   // Same availability/fee-estimate check the create form uses — a booking
   // can't newly REQUEST an option that's no longer available (e.g. a
@@ -73,6 +77,14 @@ export function EditCheckinOptionsModal({
   const canSubmit =
     (!requestedEarlyCheckin || !earlyCheckinHourly || earlyCheckinHours !== '') &&
     (!requestedLateCheckout || !lateCheckoutHourly || lateCheckoutHours !== '')
+
+  // Neither checkbox section renders at all in this case (see below) — there's
+  // nothing to save, so the modal only offers a way out (Cancel).
+  const nothingAvailable =
+    !checkinOptions?.early_checkin.available &&
+    !initialEarlyCheckin &&
+    !checkinOptions?.late_checkout.available &&
+    !initialLateCheckout
 
   const handleSubmit = async () => {
     if (!canSubmit) return
@@ -145,22 +157,21 @@ export function EditCheckinOptionsModal({
           </Stack>
         )}
 
-        {!checkinOptions?.early_checkin.available &&
-          !initialEarlyCheckin &&
-          !checkinOptions?.late_checkout.available &&
-          !initialLateCheckout && (
-            <Text size="sm" c="dimmed">
-              {t(isPastBooking ? 'bookings.editCheckinOptionsPastMessage' : 'bookings.editCheckinOptionsNoneAvailable')}
-            </Text>
+        {nothingAvailable && (
+          <Text size="sm" c="dimmed">
+            {t(isPastBooking ? 'bookings.editCheckinOptionsPastMessage' : 'bookings.editCheckinOptionsNoneAvailable')}
+          </Text>
         )}
 
         <Group justify="flex-end" mt="xs">
           <Button variant="default" onClick={onClose}>
             {t('common.cancel')}
           </Button>
-          <Button onClick={handleSubmit} disabled={!canSubmit} loading={mutation.isPending}>
-            {t('common.save')}
-          </Button>
+          {!nothingAvailable && (
+            <Button onClick={handleSubmit} disabled={!canSubmit} loading={mutation.isPending}>
+              {t('common.save')}
+            </Button>
+          )}
         </Group>
       </Stack>
     </Modal>
