@@ -74,11 +74,12 @@ export function AppLayout() {
   }, [isUserError, userError, clear, navigate])
 
   const handleLogout = async () => {
-    const { accessToken, refreshToken } = useAuthStore.getState()
-    if (accessToken && refreshToken) {
-      // Отзываем refresh-токен на бэке (blacklist); если сеть недоступна —
-      // всё равно разлогиниваем локально, токен просто протухнет сам.
-      await logoutRequest(accessToken, refreshToken).catch(() => undefined)
+    const { accessToken } = useAuthStore.getState()
+    if (accessToken) {
+      // Отзываем refresh-токен (из httpOnly cookie) на бэке; если сеть
+      // недоступна — всё равно разлогиниваем локально, токен просто
+      // протухнет сам.
+      await logoutRequest(accessToken).catch(() => undefined)
     }
     clear()
     useActAsStore.getState().clear()

@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react'
+import { useSyncEffect } from '../../shared/utils/useSyncEffect'
 
 const STORAGE_PREFIX = 'innos:resendConfirmationCooldownUntil:'
 
-// Mirrors the backend's RESEND_COOLDOWN_SECONDS (accounts/views.py,
-// ResendConfirmationView) — the account-level cooldown response is an
-// untyped 400 with the wait time only embedded in a translated sentence
-// (no structured field), so instead of parsing that prose we track our own
-// client-driven 60s window from the moment of each successful/attempted
-// request. Persisted in localStorage so it survives a page reload.
+// Only used as a fallback after a *successful* resend — that 200 response
+// (ResendConfirmationResponse) carries just `detail`, no retry_after, so
+// there's nothing server-provided to start the cooldown from. Mirrors the
+// backend's RESEND_COOLDOWN_SECONDS (accounts/views.py). The 400 (cooldown)
+// and 429 (throttle) error paths now come with a real retry_after in the
+// response body instead of guessing — see ResendConfirmationButton.
 const DEFAULT_COOLDOWN_SECONDS = 60
 
 function readUntil(email: string): number {
@@ -23,9 +24,7 @@ function remainingSeconds(email: string): number {
 export function useResendCooldown(email: string) {
   const [secondsRemaining, setSecondsRemaining] = useState(() => remainingSeconds(email))
 
-  useEffect(() => {
-    setSecondsRemaining(remainingSeconds(email))
-  }, [email])
+  useSyncEffect([email], () => setSecondsRemaining(remainingSeconds(email)))
 
   useEffect(() => {
     if (secondsRemaining <= 0) return

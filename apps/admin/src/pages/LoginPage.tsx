@@ -3,6 +3,7 @@ import {
   Alert,
   Button,
   Center,
+  Checkbox,
   Paper,
   PasswordInput,
   Stack,
@@ -32,8 +33,9 @@ type LoginFormValues = z.infer<ReturnType<typeof createLoginSchema>>
 
 export function LoginPage() {
   const navigate = useNavigate()
-  const setTokens = useAuthStore((state) => state.setTokens)
+  const setAuthenticated = useAuthStore((state) => state.setAuthenticated)
   const [serverError, setServerError] = useState<string | null>(null)
+  const [rememberMe, setRememberMe] = useState(false)
   const { t } = useTranslation()
 
   const {
@@ -47,8 +49,8 @@ export function LoginPage() {
   const onSubmit = async (values: LoginFormValues) => {
     setServerError(null)
     try {
-      const tokens = await login(values)
-      setTokens(tokens)
+      const tokens = await login({ ...values, remember_me: rememberMe })
+      setAuthenticated(tokens.access)
       navigate('/admin', { replace: true })
     } catch (error) {
       setServerError(extractErrorMessage(error))
@@ -83,6 +85,12 @@ export function LoginPage() {
               autoComplete="current-password"
               error={errors.password?.message}
               {...register('password')}
+            />
+
+            <Checkbox
+              label={t('auth.rememberMeLabel')}
+              checked={rememberMe}
+              onChange={(event) => setRememberMe(event.currentTarget.checked)}
             />
 
             <Button type="submit" fullWidth mt="xs" loading={isSubmitting}>

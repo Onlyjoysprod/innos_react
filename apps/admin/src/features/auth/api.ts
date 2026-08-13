@@ -3,11 +3,11 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000
 export interface LoginPayload {
   username: string
   password: string
+  remember_me?: boolean
 }
 
-export interface TokenPair {
+export interface AccessTokenResponse {
   access: string
-  refresh: string
 }
 
 export class AuthApiError extends Error {
@@ -29,29 +29,31 @@ async function parseJsonOrThrow<T>(response: Response): Promise<T> {
   return body as T
 }
 
-export function login(payload: LoginPayload): Promise<TokenPair> {
+export function login(payload: LoginPayload): Promise<AccessTokenResponse> {
   return fetch(`${API_BASE_URL}/api/v1/token/`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
+    credentials: 'include', // accepts the refresh_token httpOnly cookie the backend sets
     body: JSON.stringify(payload),
-  }).then((response) => parseJsonOrThrow<TokenPair>(response))
+  }).then((response) => parseJsonOrThrow<AccessTokenResponse>(response))
 }
 
-export function refreshTokenRequest(refresh: string): Promise<TokenPair> {
+// refresh is read from the httpOnly cookie server-side — no body, nothing to
+// pass in. Called on app boot (see app/api-config.ts) and by the http client
+// whenever a request 401s.
+export function refreshTokenRequest(): Promise<AccessTokenResponse> {
   return fetch(`${API_BASE_URL}/api/v1/token/refresh/`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ refresh }),
-  }).then((response) => parseJsonOrThrow<TokenPair>(response))
+    credentials: 'include',
+  }).then((response) => parseJsonOrThrow<AccessTokenResponse>(response))
 }
 
-export function logoutRequest(accessToken: string, refresh: string): Promise<void> {
+// Still needs the access token (LogoutView requires IsAuthenticated) — the
+// refresh being blacklisted is read from the cookie server-side, no body.
+export function logoutRequest(accessToken: string): Promise<void> {
   return fetch(`${API_BASE_URL}/api/v1/logout/`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${accessToken}`,
-    },
-    body: JSON.stringify({ refresh }),
+    headers: { Authorization: `Bearer ${accessToken}` },
+    credentials: 'include',
   }).then((response) => parseJsonOrThrow<void>(response))
 }

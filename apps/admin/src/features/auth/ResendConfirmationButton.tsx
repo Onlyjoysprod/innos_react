@@ -1,8 +1,8 @@
 import { Button, Text } from '@mantine/core'
-import { ApiError, useV1ResendConfirmationCreate } from '@innos/api'
+import { useV1ResendConfirmationCreate } from '@innos/api'
 import { notifications } from '../../shared/notifications/notify'
 import { useTranslation } from 'react-i18next'
-import { extractErrorMessage } from '../../shared/api/error'
+import { extractErrorMessage, extractRetryAfterSeconds } from '../../shared/api/error'
 import { useResendCooldown } from './useResendCooldown'
 
 interface ResendConfirmationButtonProps {
@@ -20,10 +20,10 @@ export function ResendConfirmationButton({ email }: ResendConfirmationButtonProp
       start()
       notifications.show({ color: 'green', message: t('auth.resendConfirmationSuccessMessage') })
     } catch (error) {
-      // The IP-level throttle (3/hr) sends a real Retry-After header (see
-      // ApiError.retryAfterSeconds) — anything else falls back to the same
-      // 60s window the per-account cooldown uses server-side.
-      start(error instanceof ApiError ? error.retryAfterSeconds : undefined)
+      // Both the per-account cooldown (400) and the IP-level throttle (429)
+      // now return a real retry_after in the body — falls back to the local
+      // default only if neither is present.
+      start(extractRetryAfterSeconds(error))
       notifications.show({ color: 'red', message: extractErrorMessage(error) })
     }
   }

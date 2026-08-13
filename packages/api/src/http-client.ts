@@ -56,14 +56,32 @@ async function performRequest(url: string, options: RequestInit): Promise<Respon
   if (options.body && !headers.has('Content-Type') && !(options.body instanceof FormData)) {
     headers.set('Content-Type', 'application/json')
   }
-  return fetch(`${config.baseUrl}${url}`, { ...options, headers })
+  // credentials: 'include' — the refresh token now lives in an httpOnly
+  // cookie (see accounts/cookies.py on the backend); without this the
+  // browser won't send it on cross-port dev requests or accept the
+  // Set-Cookie from login/refresh responses.
+  return fetch(`${config.baseUrl}${url}`, { ...options, headers, credentials: 'include' })
 }
+
+// Shared across all concurrent 401s so a page firing several requests at
+// once (e.g. a dashboard) triggers exactly one refresh instead of racing —
+// with ROTATE_REFRESH_TOKENS+BLACKLIST_AFTER_ROTATION on the backend, only
+// the first refresh call would actually succeed; every other one would hit
+// an already-blacklisted refresh and wrongly log the user out mid-session.
+let refreshPromise: Promise<string | null> | null = null
 
 async function requestWithRefresh(url: string, options: RequestInit): Promise<Response> {
   let response = await performRequest(url, options)
 
   if (response.status === 401) {
-    const newToken = config.refreshAccessToken ? await config.refreshAccessToken() : null
+    if (!refreshPromise) {
+      refreshPromise = (config.refreshAccessToken ? config.refreshAccessToken() : Promise.resolve(null)).finally(
+        () => {
+          refreshPromise = null
+        },
+      )
+    }
+    const newToken = await refreshPromise
     if (newToken) {
       response = await performRequest(url, options)
     }
