@@ -41,6 +41,7 @@ import {
 import { keepPreviousData } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSearchParams } from 'react-router'
 import {
   downloadPaymentsExport,
   useCancelPayment,
@@ -97,11 +98,29 @@ export function PaymentsListPage() {
   const actAsUserId = useActAsStore((state) => state.actAsUserId)
   const blockedForSuperuser = Boolean(me?.is_superuser) && !actAsUserId
 
+  // Deep link from a notification (see features/notifications/targetPath.ts)
+  // — booking_id is a real, already-supported filter, independent of the
+  // visible "booking number" text field above.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const bookingIdParam = searchParams.get('booking_id')
+  const bookingIdFilter = bookingIdParam && Number.isFinite(Number(bookingIdParam)) ? Number(bookingIdParam) : undefined
+  const clearBookingIdFilter = () => {
+    setSearchParams(
+      (prev) => {
+        prev.delete('booking_id')
+        return prev
+      },
+      { replace: true },
+    )
+    setPage(1)
+  }
+
   const queryParams: V1PaymentsListParams = {
     page,
     payment_type: paymentType ? (paymentType as V1PaymentsListParams['payment_type']) : undefined,
     status: status ? (status as V1PaymentsListParams['status']) : undefined,
     booking_number: debouncedBookingNumber || undefined,
+    booking_id: bookingIdFilter,
     created_after: dateRange[0] ?? undefined,
     created_before: dateRange[1] ?? undefined,
   }
@@ -375,7 +394,18 @@ export function PaymentsListPage() {
                 </Group>
               </Group>
 
-              <Group visibleFrom="sm">{filterFields}</Group>
+              {bookingIdFilter != null ? (
+                <Group justify="space-between">
+                  <Text size="sm" c="dimmed">
+                    {t('payments.list.filteredByBookingLabel', { id: bookingIdFilter })}
+                  </Text>
+                  <Button variant="subtle" size="compact-sm" onClick={clearBookingIdFilter}>
+                    {t('payments.list.clearBookingFilterButton')}
+                  </Button>
+                </Group>
+              ) : (
+                <Group visibleFrom="sm">{filterFields}</Group>
+              )}
             </Stack>
           </Box>
 

@@ -5,6 +5,7 @@ import { ConfirmEmailPage } from '../pages/ConfirmEmailPage'
 import { DashboardPage } from '../pages/DashboardPage'
 import { ForgotPasswordPage } from '../pages/ForgotPasswordPage'
 import { LandingPage } from '../pages/LandingPage'
+import { NotificationsListPage } from '../pages/NotificationsListPage'
 import { GuestsListPage } from '../pages/guests/GuestsListPage'
 import { HotelDetailPage } from '../pages/hotels/HotelDetailPage'
 import { HotelsListPage } from '../pages/hotels/HotelsListPage'
@@ -74,6 +75,7 @@ export const router = createBrowserRouter([
           { path: 'rate-plans/:ratePlanId/calendar', element: <RatePlanCalendarPage /> },
           { path: 'bookings', element: <BookingsListPage /> },
           { path: 'guests', element: <GuestsListPage /> },
+          { path: 'notifications', element: <NotificationsListPage /> },
           { path: 'payments', element: <PaymentsListPage /> },
           { path: 'staff', element: <StaffListPage /> },
           { path: 'tariffs', element: <TariffsPage /> },

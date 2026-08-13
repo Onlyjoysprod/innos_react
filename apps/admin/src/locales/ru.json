@@ -40,7 +40,10 @@
   "notificationCenter": {
     "title": "Уведомления",
     "empty": "Уведомлений пока нет",
-    "markAllReadButton": "Прочитать все"
+    "markAllReadButton": "Прочитать все",
+    "viewAllButton": "Просмотреть все",
+    "markReadButton": "Отметить прочитанным",
+    "viewDetailsButton": "Подробнее"
   },
   "nav": {
     "dashboard": "Дашборд",
@@ -119,6 +122,7 @@
     "usernameRequired": "Введите имя пользователя или email",
     "passwordLabel": "Пароль",
     "passwordRequired": "Введите пароль",
+    "rememberMeLabel": "Запомнить меня",
     "loginButton": "Войти",
     "noAccountPrompt": "Ещё нет аккаунта?",
     "registerLinkText": "Зарегистрироваться",
@@ -802,6 +806,8 @@
       "checkInRangePlaceholder": "Заезд, диапазон дат",
       "createdAtRangePlaceholder": "Создание, диапазон дат",
       "filtersButton": "Фильтры",
+      "filteredByNotificationLabel": "Показана бронь №{{number}}",
+      "clearNotificationFilterButton": "Показать все брони",
       "columnGuest": "Гость",
       "columnUnit": "Юнит / Отель",
       "columnCheckInOut": "Заезд/Выезд",
@@ -837,6 +843,8 @@
       "bookingNumberPlaceholder": "Номер брони",
       "dateRangePlaceholder": "Дата создания, диапазон",
       "filtersButton": "Фильтры",
+      "filteredByBookingLabel": "Показаны платежи по брони #{{id}}",
+      "clearBookingFilterButton": "Показать все платежи",
       "exportButton": "Экспорт CSV",
       "columnType": "Тип",
       "columnPayer": "Плательщик",

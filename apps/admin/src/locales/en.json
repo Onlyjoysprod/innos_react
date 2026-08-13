@@ -40,7 +40,10 @@
   "notificationCenter": {
     "title": "Notifications",
     "empty": "No notifications yet",
-    "markAllReadButton": "Mark all read"
+    "markAllReadButton": "Mark all read",
+    "viewAllButton": "View all",
+    "markReadButton": "Mark as read",
+    "viewDetailsButton": "Details"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -119,6 +122,7 @@
     "usernameRequired": "Enter your username or email",
     "passwordLabel": "Password",
     "passwordRequired": "Enter your password",
+    "rememberMeLabel": "Remember me",
     "loginButton": "Sign in",
     "noAccountPrompt": "Don't have an account?",
     "registerLinkText": "Sign up",
@@ -802,6 +806,8 @@
       "checkInRangePlaceholder": "Check-in date range",
       "createdAtRangePlaceholder": "Created date range",
       "filtersButton": "Filters",
+      "filteredByNotificationLabel": "Showing booking #{{number}}",
+      "clearNotificationFilterButton": "Show all bookings",
       "columnGuest": "Guest",
       "columnUnit": "Unit / Hotel",
       "columnCheckInOut": "Check-in/Check-out",
@@ -837,6 +843,8 @@
       "bookingNumberPlaceholder": "Booking number",
       "dateRangePlaceholder": "Created date range",
       "filtersButton": "Filters",
+      "filteredByBookingLabel": "Showing payments for booking #{{id}}",
+      "clearBookingFilterButton": "Show all payments",
       "exportButton": "Export CSV",
       "columnType": "Type",
       "columnPayer": "Payer",

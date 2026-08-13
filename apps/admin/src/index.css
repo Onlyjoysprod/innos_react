@@ -66,6 +66,18 @@ body {
   pointer-events: auto;
 }
 
+/* Notification rows (NotificationRow, shared by the bell popover and
+   /admin/notifications) — mark-read/details icon buttons only on hover. */
+.notification-row-actions {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.notification-row:hover .notification-row-actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+
 /* Widget photo carousel/lightbox (WidgetPhotoCarousel, WidgetImageLightbox) —
    fade-in when switching slides. The <img> is remounted via key={activeIndex}
    so this replays on every slide change, not just the first render. */

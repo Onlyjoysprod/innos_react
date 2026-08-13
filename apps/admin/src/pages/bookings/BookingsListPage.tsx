@@ -6,7 +6,8 @@ import { IconFilter, IconPlus, IconSearch } from '@tabler/icons-react'
 import { keepPreviousData } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useBookingsList } from '../../features/bookings/api'
+import { useSearchParams } from 'react-router'
+import { useBooking, useBookingsList } from '../../features/bookings/api'
 import { BookingDetailsTrigger } from '../../features/bookings/BookingDetailsTrigger'
 import { BookingFormModal } from '../../features/bookings/BookingFormModal'
 import { NoOwnerSelectedNotice } from '../../features/superuser/NoOwnerSelectedNotice'
@@ -54,6 +55,24 @@ export function BookingsListPage() {
   const actAsUserId = useActAsStore((state) => state.actAsUserId)
   const blockedForSuperuser = Boolean(me?.is_superuser) && !actAsUserId
 
+  // Deep link from a notification (see features/notifications/targetPath.ts)
+  // — the bookings list has no id-based filter param on the backend, so
+  // instead of the usual paginated query this fetches that one booking
+  // directly by id and shows it as a single-row "filtered" list. Cleared
+  // from the URL by the button below so a refresh/back-nav doesn't stick.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const bookingIdParam = searchParams.get('booking_id')
+  const bookingIdFilter = bookingIdParam && Number.isFinite(Number(bookingIdParam)) ? Number(bookingIdParam) : undefined
+  const clearBookingIdFilter = () => {
+    setSearchParams(
+      (prev) => {
+        prev.delete('booking_id')
+        return prev
+      },
+      { replace: true },
+    )
+  }
+
   const { data: hotelsData } = useV1HotelsList({ page: 1 }, { query: { enabled: !blockedForSuperuser } })
   const hotelOptions = (hotelsData?.results ?? []).map((h) => ({ value: String(h.id), label: h.name }))
 
@@ -75,10 +94,26 @@ export function BookingsListPage() {
       created_at_before: createdAtRange[1] ?? undefined,
       page,
     },
-    { query: { placeholderData: keepPreviousData, enabled: !blockedForSuperuser } },
+    { query: { placeholderData: keepPreviousData, enabled: !blockedForSuperuser && bookingIdFilter == null } },
   )
 
-  const totalPages = data ? Math.ceil(data.count / 20) : 0
+  const singleBookingQuery = useBooking(bookingIdFilter ?? 0, {
+    query: { enabled: bookingIdFilter != null && !blockedForSuperuser },
+  })
+
+  const isSingleView = bookingIdFilter != null
+  const displayedBookings = isSingleView
+    ? singleBookingQuery.data
+      ? [singleBookingQuery.data]
+      : []
+    : (data?.results ?? [])
+  const effectiveIsLoading = isSingleView ? singleBookingQuery.isLoading : isLoading
+  const effectiveIsFetching = isSingleView ? singleBookingQuery.isFetching : isFetching
+  const effectiveIsError = isSingleView ? singleBookingQuery.isError : isError
+  const effectiveError = isSingleView ? singleBookingQuery.error : error
+  const effectiveRefetch = isSingleView ? singleBookingQuery.refetch : refetch
+
+  const totalPages = !isSingleView && data ? Math.ceil(data.count / 20) : 0
 
   const renderPaymentExtras = (booking: Booking) => (
     <>
@@ -189,22 +224,37 @@ export function BookingsListPage() {
           <Group justify="space-between">
             <Title order={2}>{t('nav.bookings')}</Title>
             <Group gap="xs">
-              <ActionIcon
-                variant="default"
-                size="lg"
-                hiddenFrom="sm"
-                onClick={openFilters}
-                aria-label={t('bookings.list.filtersButton')}
-              >
-                <IconFilter size={16} />
-              </ActionIcon>
+              {!isSingleView && (
+                <ActionIcon
+                  variant="default"
+                  size="lg"
+                  hiddenFrom="sm"
+                  onClick={openFilters}
+                  aria-label={t('bookings.list.filtersButton')}
+                >
+                  <IconFilter size={16} />
+                </ActionIcon>
+              )}
               <Button leftSection={<IconPlus size={16} />} onClick={openForm} disabled={blockedForSuperuser}>
                 {t('bookings.addBookingButton')}
               </Button>
             </Group>
           </Group>
 
-          <Group visibleFrom="sm">{filterFields}</Group>
+          {isSingleView ? (
+            <Group justify="space-between">
+              <Text size="sm" c="dimmed">
+                {t('bookings.list.filteredByNotificationLabel', {
+                  number: singleBookingQuery.data?.booking_number ?? bookingIdFilter,
+                })}
+              </Text>
+              <Button variant="subtle" size="compact-sm" onClick={clearBookingIdFilter}>
+                {t('bookings.list.clearNotificationFilterButton')}
+              </Button>
+            </Group>
+          ) : (
+            <Group visibleFrom="sm">{filterFields}</Group>
+          )}
         </Stack>
       </Box>
 
@@ -227,7 +277,7 @@ export function BookingsListPage() {
 
         {!blockedForSuperuser && (
           <>
-            <LoadingOverlay visible={isFetching} zIndex={100} overlayProps={{ blur: 1 }} />
+            <LoadingOverlay visible={effectiveIsFetching} zIndex={100} overlayProps={{ blur: 1 }} />
 
             {/* Desktop/tablet: grid "table" with a sticky header row */}
             <Box visibleFrom="sm">
@@ -241,7 +291,7 @@ export function BookingsListPage() {
                 <Text fw={600} size="sm">{t('bookings.list.columnStatus')}</Text>
                 <Text fw={600} size="sm">{t('bookings.list.columnPayment')}</Text>
               </Box>
-              {data?.results.map((booking) => (
+              {displayedBookings.map((booking) => (
                 <BookingDetailsTrigger key={booking.id} bookingId={booking.id}>
                   <Box className="list-grid-row" style={{ ...listGridBodyRowStyle, gridTemplateColumns: gridColumns }}>
                     <div>
@@ -276,7 +326,7 @@ export function BookingsListPage() {
 
             {/* Mobile: card list instead of a cramped/scrolling table */}
             <Stack gap="xs" hiddenFrom="sm">
-              {data?.results.map((booking) => (
+              {displayedBookings.map((booking) => (
                 <BookingDetailsTrigger key={booking.id} bookingId={booking.id}>
                   <Card withBorder padding="sm">
                     <Group justify="space-between" wrap="nowrap" align="flex-start">
@@ -305,9 +355,11 @@ export function BookingsListPage() {
               ))}
             </Stack>
 
-            {isError && <QueryErrorState message={extractErrorMessage(error)} onRetry={() => refetch()} />}
+            {effectiveIsError && (
+              <QueryErrorState message={extractErrorMessage(effectiveError)} onRetry={() => effectiveRefetch()} />
+            )}
 
-            {!isError && !isLoading && data?.results.length === 0 && (
+            {!effectiveIsError && !effectiveIsLoading && displayedBookings.length === 0 && (
               <Text c="dimmed" ta="center" mt="md">
                 {t('bookings.list.empty')}
               </Text>

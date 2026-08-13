@@ -1,27 +1,14 @@
-import { ActionIcon, Button, Group, Indicator, Popover, ScrollArea, Stack, Text } from '@mantine/core'
-import {
-  CategoryEnum,
-  EventTypeEnum,
-  useV1NotificationsList,
-  useV1NotificationsMarkAllReadCreate,
-  useV1NotificationsMarkReadCreate,
-  type Notification,
-} from '@innos/api'
+import { ActionIcon, Button, Divider, Group, Indicator, Popover, ScrollArea, Stack, Text } from '@mantine/core'
+import { useV1NotificationsList, useV1NotificationsMarkAllReadCreate, useV1NotificationsMarkReadCreate, type Notification } from '@innos/api'
 import { IconBell } from '@tabler/icons-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
-import { formatDateTimeRu } from '../../shared/utils/date'
+import { NotificationRow } from './NotificationRow'
 import { useUnreadNotificationsCount } from './api'
+import { notificationTargetPath } from './targetPath'
 import { useNotificationsSocket } from './useNotificationsSocket'
-
-function targetPath(notification: Notification): string {
-  if (notification.category === CategoryEnum.booking) return '/admin/bookings'
-  if (notification.category === CategoryEnum.payment) return '/admin/payments'
-  if (notification.event_type === EventTypeEnum.subscription_payment_received) return '/admin/payments'
-  return '/admin/tariffs'
-}
 
 interface NotificationCenterButtonProps {
   enabled: boolean
@@ -45,16 +32,25 @@ export function NotificationCenterButton({ enabled }: NotificationCenterButtonPr
         typeof query.queryKey[0] === 'string' && query.queryKey[0].includes('/notifications/'),
     })
 
-  const handleEntryClick = (notification: Notification) => {
+  const handleMarkRead = (notification: Notification) => {
+    if (notification.is_read) return
+    markReadMutation.mutate({ id: notification.id }, { onSuccess: invalidateInbox })
+  }
+
+  const handleViewDetails = (notification: Notification) => {
+    handleMarkRead(notification)
     setOpened(false)
-    if (!notification.is_read) {
-      markReadMutation.mutate({ id: notification.id }, { onSuccess: invalidateInbox })
-    }
-    navigate(targetPath(notification))
+    const path = notificationTargetPath(notification)
+    if (path) navigate(path)
   }
 
   const handleMarkAllRead = () => {
     markAllReadMutation.mutate(undefined, { onSuccess: invalidateInbox })
+  }
+
+  const handleViewAll = () => {
+    setOpened(false)
+    navigate('/admin/notifications')
   }
 
   if (!enabled) return null
@@ -96,50 +92,22 @@ export function NotificationCenterButton({ enabled }: NotificationCenterButtonPr
           <ScrollArea.Autosize mah={400}>
             <Stack gap={0}>
               {entries.map((notification) => (
-                <Group
+                <NotificationRow
                   key={notification.id}
-                  wrap="nowrap"
-                  align="flex-start"
-                  gap="xs"
-                  px="sm"
-                  py="xs"
-                  onClick={() => handleEntryClick(notification)}
-                  style={{
-                    borderTop: '1px solid var(--mantine-color-default-border)',
-                    cursor: 'pointer',
-                    backgroundColor: notification.is_read ? undefined : 'var(--mantine-color-accent-0)',
-                  }}
-                >
-                  <div
-                    style={{
-                      width: 8,
-                      height: 8,
-                      borderRadius: '50%',
-                      marginTop: 6,
-                      flexShrink: 0,
-                      backgroundColor: notification.is_read
-                        ? 'var(--mantine-color-gray-4)'
-                        : 'var(--mantine-color-accent-6)',
-                    }}
-                  />
-                  <div style={{ minWidth: 0 }}>
-                    <Text size="sm" fw={notification.is_read ? 400 : 600}>
-                      {notification.title}
-                    </Text>
-                    {notification.body && (
-                      <Text size="xs" c="dimmed">
-                        {notification.body}
-                      </Text>
-                    )}
-                    <Text size="xs" c="dimmed">
-                      {formatDateTimeRu(notification.created_at)}
-                    </Text>
-                  </div>
-                </Group>
+                  notification={notification}
+                  compact
+                  onMarkRead={handleMarkRead}
+                  onViewDetails={handleViewDetails}
+                />
               ))}
             </Stack>
           </ScrollArea.Autosize>
         )}
+
+        <Divider />
+        <Button variant="subtle" fullWidth size="compact-sm" onClick={handleViewAll}>
+          {t('notificationCenter.viewAllButton')}
+        </Button>
       </Popover.Dropdown>
     </Popover>
   )
