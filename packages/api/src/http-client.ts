@@ -60,7 +60,20 @@ async function performRequest(url: string, options: RequestInit): Promise<Respon
   // cookie (see accounts/cookies.py on the backend); without this the
   // browser won't send it on cross-port dev requests or accept the
   // Set-Cookie from login/refresh responses.
-  return fetch(`${config.baseUrl}${url}`, { ...options, headers, credentials: 'include' })
+  //
+  // /api/widget/* is the public guest-booking API, meant to be embedded on
+  // arbitrary third-party hotel websites — it deliberately answers with
+  // Access-Control-Allow-Origin: * (no Allow-Credentials), since it can't
+  // know every embedding domain in advance. A credentialed fetch against a
+  // wildcard-origin CORS response is rejected outright by the browser, so
+  // credentials must stay omitted for this prefix or every widget request
+  // fails as an opaque "Failed to fetch".
+  const isPublicWidgetRequest = url.startsWith('/api/widget/')
+  return fetch(`${config.baseUrl}${url}`, {
+    ...options,
+    headers,
+    credentials: isPublicWidgetRequest ? 'omit' : 'include',
+  })
 }
 
 // Shared across all concurrent 401s so a page firing several requests at
