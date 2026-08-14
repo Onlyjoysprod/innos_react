@@ -343,8 +343,24 @@ export function useChessboardDrag({ onNavigateMonth, resolveUnitName, isRangeAva
           clickEvent.preventDefault()
         }
         document.addEventListener('click', suppressNextClick, { capture: true, once: true })
+        // The synthetic click isn't guaranteed to actually fire (pointer
+        // capture edge cases, some touch paths) — when it doesn't, the
+        // `once: true` listener above never gets removed and instead
+        // swallows the FIRST unrelated click that comes later, e.g. the
+        // confirmation modal's own "Сохранить"/"Отмена" button, forcing the
+        // user to click twice. The real synthetic click (when it does fire)
+        // is dispatched synchronously right after pointerup, well before
+        // this task-queue callback runs, so this is a pure safety net.
+        setTimeout(() => document.removeEventListener('click', suppressNextClick, { capture: true }), 0)
 
-        if (finalState.deltaDays === 0 && finalState.targetUnitId === unitId) {
+        // Releasing outside the chessboard grid entirely (e.g. dragging a
+        // booking off the table and letting go over the rest of the page)
+        // must behave exactly like dropping over an invalid cell — revert in
+        // place — not open the confirmation modal using whatever stale
+        // row/column was last resolved while still over the grid.
+        const droppedOutsideGrid = !container || !rectContainsPoint(container.getBoundingClientRect(), finalClientX, finalClientY)
+
+        if (droppedOutsideGrid || (finalState.deltaDays === 0 && finalState.targetUnitId === unitId)) {
           setDrag(null)
           return
         }
