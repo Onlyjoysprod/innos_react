@@ -20,12 +20,12 @@ import {
   useV1HotelsRetrieve,
   useV1UnitCategoriesDestroy,
   useV1UnitCategoriesList,
-  useV1UnitsDestroy,
   useV1UnitsList,
   type Unit,
   type UnitCategory,
 } from '@innos/api'
 import {
+  IconArchive,
   IconArrowLeft,
   IconBuildingSkyscraper,
   IconDoor,
@@ -40,6 +40,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { HotelFormModal } from '../../features/hotels/HotelFormModal'
 import { UnitCategoryFormModal } from '../../features/unit-categories/UnitCategoryFormModal'
+import { useSetUnitActive } from '../../features/units/api'
 import { UnitFormModal } from '../../features/units/UnitFormModal'
 import { useMediaList } from '../../features/uploads/api'
 import { LogoUploader } from '../../features/uploads/LogoUploader'
@@ -96,7 +97,7 @@ export function HotelDetailPage() {
 
   const [unitFormOpened, { open: openUnitForm, close: closeUnitForm }] = useDisclosure(false)
   const [editingUnit, setEditingUnit] = useState<Unit | undefined>(undefined)
-  const unitDestroyMutation = useV1UnitsDestroy()
+  const setUnitActiveMutation = useSetUnitActive()
 
   const { ref: tabsListRef, height: tabsListHeight } = useElementSize()
 
@@ -141,16 +142,16 @@ export function HotelDetailPage() {
     setEditingUnit(unit)
     openUnitForm()
   }
-  const handleDeleteUnit = (unit: Unit) => {
+  const handleArchiveUnit = (unit: Unit) => {
     modals.openConfirmModal({
-      title: t('units.list.deleteTitle'),
-      children: <Text size="sm">{t('units.list.deleteConfirm', { name: unit.name })}</Text>,
-      labels: { confirm: t('common.delete'), cancel: t('common.cancel') },
+      title: t('units.list.archiveTitle'),
+      children: <Text size="sm">{t('units.list.archiveConfirm', { name: unit.name })}</Text>,
+      labels: { confirm: t('common.archive'), cancel: t('common.cancel') },
       confirmProps: { color: 'red' },
       onConfirm: async () => {
         try {
-          await unitDestroyMutation.mutateAsync({ id: unit.id })
-          notifications.show({ color: 'green', message: t('units.list.deletedMessage') })
+          await setUnitActiveMutation.mutateAsync(unit.id, false)
+          notifications.show({ color: 'green', message: t('units.list.archivedMessage') })
           invalidateUnits()
         } catch (error) {
           notifications.show({ color: 'red', message: extractErrorMessage(error) })
@@ -367,9 +368,9 @@ export function HotelDetailPage() {
                     <ActionIcon
                       variant="subtle"
                       color="red"
-                      onClick={() => handleDeleteUnit(unit)}
+                      onClick={() => handleArchiveUnit(unit)}
                     >
-                      <IconTrash size={16} />
+                      <IconArchive size={16} />
                     </ActionIcon>
                   </Group>
                 </Box>
@@ -402,9 +403,9 @@ export function HotelDetailPage() {
                     <ActionIcon
                       variant="subtle"
                       color="red"
-                      onClick={() => handleDeleteUnit(unit)}
+                      onClick={() => handleArchiveUnit(unit)}
                     >
-                      <IconTrash size={16} />
+                      <IconArchive size={16} />
                     </ActionIcon>
                   </Group>
                 </Card>

@@ -2,6 +2,7 @@ import {
   httpClient,
   useV1UnitsAddServiceCreate,
   useV1UnitsDuplicateCreate,
+  useV1UnitsPartialUpdate,
   useV1UnitsServicesList,
   useV1UnitsUpdateServicePartialUpdate,
   type UnitDuplicateRequestRequest,
@@ -11,6 +12,31 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 export const unitsQueryKey = ['/api/v1/units/']
 export const unitServicesQueryKey = (unitId: number) => [`/api/v1/units/${unitId}/services/`]
+
+// Units with a booking history can no longer be hard-deleted (backend now
+// rejects DELETE with a ProtectedError-derived message) — archiving
+// (is_active=false) is the replacement: it hides the unit from lists/sales
+// but keeps it (and its bookings) around. The backend also deletes all of
+// the unit's uploaded photos the moment it flips to archived (perform_update
+// in units/views.py), which is why every call site of this shows a warning
+// about that before confirming.
+export function useSetUnitActive() {
+  const queryClient = useQueryClient()
+  const mutation = useV1UnitsPartialUpdate({
+    mutation: { onSuccess: () => queryClient.invalidateQueries({ queryKey: unitsQueryKey }) },
+  })
+  return {
+    ...mutation,
+    // hotelId — only meaningful (and required by the backend) when
+    // restoring a unit whose own hotel is itself still archived: it can't be
+    // restored "in place" there, only transferred to a different active
+    // hotel in the same request (units/views.py perform_update), which also
+    // clears the unit's category server-side since the old one belongs to
+    // the hotel being left behind.
+    mutateAsync: (id: number, isActive: boolean, hotelId?: number) =>
+      mutation.mutateAsync({ id, data: { is_active: isActive, ...(hotelId != null ? { hotel: hotelId } : {}) } }),
+  }
+}
 
 export function useDuplicateUnit(unitId: number) {
   const queryClient = useQueryClient()

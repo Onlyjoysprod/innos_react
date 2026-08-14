@@ -8,6 +8,7 @@ import {
   Group,
   LoadingOverlay,
   Pagination,
+  SegmentedControl,
   Select,
   Stack,
   Text,
@@ -20,17 +21,17 @@ import { notifications } from '../../shared/notifications/notify'
 import {
   useV1HotelsList,
   useV1UnitCategoriesList,
-  useV1UnitsDestroy,
   useV1UnitsList,
   useV1UsersMeRetrieve,
   type Unit,
 } from '@innos/api'
-import { IconCopy, IconFilter, IconPlus, IconSearch, IconTrash, IconPencil } from '@tabler/icons-react'
+import { IconArchive, IconArchiveOff, IconCopy, IconFilter, IconPlus, IconSearch, IconPencil } from '@tabler/icons-react'
 import { keepPreviousData, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DuplicateUnitModal } from '../../features/units/DuplicateUnitModal'
-import { unitsQueryKey } from '../../features/units/api'
+import { unitsQueryKey, useSetUnitActive } from '../../features/units/api'
+import { UnarchiveUnitModal } from '../../features/units/UnarchiveUnitModal'
 import { UnitFormModal } from '../../features/units/UnitFormModal'
 import { NoOwnerSelectedNotice } from '../../features/superuser/NoOwnerSelectedNotice'
 import { useActAsStore } from '../../features/superuser/store'
@@ -47,11 +48,13 @@ export function UnitsListPage() {
   const [search, setSearch] = useState('')
   const [debouncedSearch] = useDebouncedValue(search, 300)
   const [hotelFilter, setHotelFilter] = useState<string | null>(null)
+  const [statusFilter, setStatusFilter] = useState<'active' | 'archived'>('active')
   const [page, setPage] = useState(1)
 
   const [formOpened, { open: openForm, close: closeForm }] = useDisclosure(false)
   const [editingUnit, setEditingUnit] = useState<Unit | undefined>(undefined)
   const [duplicatingUnit, setDuplicatingUnit] = useState<Unit | undefined>(undefined)
+  const [unarchivingUnit, setUnarchivingUnit] = useState<Unit | undefined>(undefined)
 
   const [filtersOpened, { open: openFilters, close: closeFilters }] = useDisclosure(false)
   const { ref: toolbarRef, height: toolbarHeight } = useElementSize()
@@ -61,6 +64,14 @@ export function UnitsListPage() {
   const blockedForSuperuser = Boolean(me?.is_superuser) && !actAsUserId
 
   const { data: hotelsData } = useV1HotelsList({ page: 1 }, { query: { enabled: !blockedForSuperuser } })
+  // GET /hotels/ hides archived hotels by default now, same as units — a
+  // second fetch keeps the name lookup below working for a unit whose own
+  // hotel got archived (e.g. cascaded along with it), which only ever shows
+  // up under the "Архивные" filter anyway.
+  const { data: archivedHotelsData } = useV1HotelsList(
+    { page: 1, is_active: false },
+    { query: { enabled: !blockedForSuperuser } },
+  )
   const { data: categoriesData } = useV1UnitCategoriesList({}, { query: { enabled: !blockedForSuperuser } })
   const {
     data,
@@ -73,14 +84,17 @@ export function UnitsListPage() {
     {
       search: debouncedSearch || undefined,
       hotel_id: hotelFilter ? Number(hotelFilter) : undefined,
+      is_active: statusFilter === 'archived' ? false : undefined,
       page,
     },
     { query: { placeholderData: keepPreviousData, enabled: !blockedForSuperuser } },
   )
 
-  const destroyMutation = useV1UnitsDestroy()
+  const setActiveMutation = useSetUnitActive()
 
-  const hotelNameById = new Map((hotelsData?.results ?? []).map((h) => [h.id, h.name]))
+  const hotelNameById = new Map(
+    [...(hotelsData?.results ?? []), ...(archivedHotelsData?.results ?? [])].map((h) => [h.id, h.name]),
+  )
   const categoryNameById = new Map((categoriesData?.results ?? []).map((c) => [c.id, c.name]))
   const hotelOptions = (hotelsData?.results ?? []).map((h) => ({
     value: String(h.id),
@@ -99,16 +113,16 @@ export function UnitsListPage() {
     openForm()
   }
 
-  const handleDelete = (unit: Unit) => {
+  const handleArchive = (unit: Unit) => {
     modals.openConfirmModal({
-      title: t('units.list.deleteTitle'),
-      children: <Text size="sm">{t('units.list.deleteConfirm', { name: unit.name })}</Text>,
-      labels: { confirm: t('common.delete'), cancel: t('common.cancel') },
+      title: t('units.list.archiveTitle'),
+      children: <Text size="sm">{t('units.list.archiveConfirm', { name: unit.name })}</Text>,
+      labels: { confirm: t('common.archive'), cancel: t('common.cancel') },
       confirmProps: { color: 'red' },
       onConfirm: async () => {
         try {
-          await destroyMutation.mutateAsync({ id: unit.id })
-          notifications.show({ color: 'green', message: t('units.list.deletedMessage') })
+          await setActiveMutation.mutateAsync(unit.id, false)
+          notifications.show({ color: 'green', message: t('units.list.archivedMessage') })
           invalidateList()
         } catch (error) {
           notifications.show({ color: 'red', message: extractErrorMessage(error) })
@@ -118,6 +132,17 @@ export function UnitsListPage() {
   }
 
   const totalPages = data ? Math.ceil(data.count / 20) : 0
+
+  const statusAction = (unit: Unit) =>
+    unit.is_active ? (
+      <ActionIcon variant="subtle" color="red" onClick={() => handleArchive(unit)}>
+        <IconArchive size={16} />
+      </ActionIcon>
+    ) : (
+      <ActionIcon variant="subtle" onClick={() => setUnarchivingUnit(unit)}>
+        <IconArchiveOff size={16} />
+      </ActionIcon>
+    )
 
   const filterFields = (
     <>
@@ -142,6 +167,17 @@ export function UnitsListPage() {
           setPage(1)
         }}
         maw={260}
+      />
+      <SegmentedControl
+        value={statusFilter}
+        onChange={(value) => {
+          setStatusFilter(value as 'active' | 'archived')
+          setPage(1)
+        }}
+        data={[
+          { value: 'active', label: t('units.list.statusFilterActive') },
+          { value: 'archived', label: t('units.list.statusFilterArchived') },
+        ]}
       />
     </>
   )
@@ -249,9 +285,7 @@ export function UnitsListPage() {
                 <ActionIcon variant="subtle" onClick={() => setDuplicatingUnit(unit)}>
                   <IconCopy size={16} />
                 </ActionIcon>
-                <ActionIcon variant="subtle" color="red" onClick={() => handleDelete(unit)}>
-                  <IconTrash size={16} />
-                </ActionIcon>
+                {statusAction(unit)}
               </Group>
             </Box>
           ))}
@@ -286,9 +320,7 @@ export function UnitsListPage() {
                 <ActionIcon variant="subtle" onClick={() => setDuplicatingUnit(unit)}>
                   <IconCopy size={16} />
                 </ActionIcon>
-                <ActionIcon variant="subtle" color="red" onClick={() => handleDelete(unit)}>
-                  <IconTrash size={16} />
-                </ActionIcon>
+                {statusAction(unit)}
               </Group>
             </Card>
           ))}
@@ -321,6 +353,12 @@ export function UnitsListPage() {
       <DuplicateUnitModal
         unit={duplicatingUnit}
         onClose={() => setDuplicatingUnit(undefined)}
+        onSuccess={invalidateList}
+      />
+
+      <UnarchiveUnitModal
+        unit={unarchivingUnit}
+        onClose={() => setUnarchivingUnit(undefined)}
         onSuccess={invalidateList}
       />
     </Stack>

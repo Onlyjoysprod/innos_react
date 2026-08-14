@@ -8,8 +8,10 @@ import {
   LoadingOverlay,
   Pagination,
   Stack,
+  Switch,
   Text,
   Title,
+  Tooltip,
 } from '@mantine/core'
 import { useDisclosure, useElementSize } from '@mantine/hooks'
 import { modals } from '@mantine/modals'
@@ -19,6 +21,7 @@ import {
   PricingModeEnum,
   useV1RatePlansDestroy,
   useV1RatePlansList,
+  useV1RatePlansPartialUpdate,
   useV1UsersMeRetrieve,
   type RatePlan,
 } from '@innos/api'
@@ -36,7 +39,9 @@ import { extractErrorMessage } from '../../shared/api/error'
 import { listGridBodyRowStyle, stickyListHeaderStyle } from '../../shared/ui/listGrid'
 import { QueryErrorState } from '../../shared/ui/QueryErrorState'
 
-const gridColumns = '1.6fr 1.4fr 1fr 0.8fr 0.9fr 110px 128px'
+const gridColumns = '1.3fr 1.2fr 0.9fr 0.7fr 0.8fr 90px 120px 128px'
+
+type ChannelField = 'available_front_desk' | 'available_booking_engine' | 'available_ota'
 
 export function RatePlansListPage() {
   const { t } = useTranslation()
@@ -67,10 +72,74 @@ export function RatePlansListPage() {
   )
 
   const destroyMutation = useV1RatePlansDestroy()
+  const updateChannelsMutation = useV1RatePlansPartialUpdate()
+
+  // Optimistic per-row overrides for the "Область применения" toggles —
+  // keeps the switch snapped to what the user just clicked while the PATCH
+  // is in flight, instead of it visually reverting for a beat until the
+  // list refetches. Cleared once the refetch that follows a successful save
+  // lands (so it never drifts from server truth), or immediately on error.
+  const [channelOverrides, setChannelOverrides] = useState<Record<number, Partial<Record<ChannelField, boolean>>>>({})
 
   const nameById = new Map((data?.results ?? []).map((rp) => [rp.id, rp.name]))
 
   const invalidateList = () => queryClient.invalidateQueries({ queryKey: ratePlansQueryKey })
+
+  const channelValue = (ratePlan: RatePlan, field: ChannelField): boolean =>
+    channelOverrides[ratePlan.id]?.[field] ?? Boolean(ratePlan[field])
+
+  const clearChannelOverride = (ratePlanId: number, field: ChannelField) => {
+    setChannelOverrides((prev) => {
+      if (!(field in (prev[ratePlanId] ?? {}))) return prev
+      const rest = { ...prev[ratePlanId] }
+      delete rest[field]
+      return { ...prev, [ratePlanId]: rest }
+    })
+  }
+
+  const handleToggleChannel = async (ratePlan: RatePlan, field: ChannelField, checked: boolean) => {
+    setChannelOverrides((prev) => ({ ...prev, [ratePlan.id]: { ...prev[ratePlan.id], [field]: checked } }))
+    try {
+      await updateChannelsMutation.mutateAsync({ id: ratePlan.id, data: { [field]: checked } })
+      await invalidateList()
+      clearChannelOverride(ratePlan.id, field)
+    } catch (error) {
+      clearChannelOverride(ratePlan.id, field)
+      notifications.show({ color: 'red', message: extractErrorMessage(error) })
+    }
+  }
+
+  const channelToggles = (ratePlan: RatePlan, direction: 'row' | 'column' = 'column') => (
+    <Box style={{ display: 'flex', flexDirection: direction, gap: direction === 'row' ? 'var(--mantine-spacing-md)' : 4 }}>
+      <Tooltip label={t('ratePlans.form.availableFrontDeskLabel')}>
+        <Switch
+          size="xs"
+          label={t('ratePlans.list.channelFrontDeskShort')}
+          styles={{ label: { fontSize: 11, paddingInlineStart: 4 } }}
+          checked={channelValue(ratePlan, 'available_front_desk')}
+          onChange={(event) => handleToggleChannel(ratePlan, 'available_front_desk', event.currentTarget.checked)}
+        />
+      </Tooltip>
+      <Tooltip label={t('ratePlans.form.availableBookingEngineLabel')}>
+        <Switch
+          size="xs"
+          label={t('ratePlans.list.channelBookingEngineShort')}
+          styles={{ label: { fontSize: 11, paddingInlineStart: 4 } }}
+          checked={channelValue(ratePlan, 'available_booking_engine')}
+          onChange={(event) => handleToggleChannel(ratePlan, 'available_booking_engine', event.currentTarget.checked)}
+        />
+      </Tooltip>
+      <Tooltip label={t('ratePlans.form.availableOtaLabel')}>
+        <Switch
+          size="xs"
+          label={t('ratePlans.list.channelOtaShort')}
+          styles={{ label: { fontSize: 11, paddingInlineStart: 4 } }}
+          checked={channelValue(ratePlan, 'available_ota')}
+          onChange={(event) => handleToggleChannel(ratePlan, 'available_ota', event.currentTarget.checked)}
+        />
+      </Tooltip>
+    </Box>
+  )
 
   const handleCreate = () => {
     setEditingRatePlan(undefined)
@@ -168,6 +237,7 @@ export function RatePlansListPage() {
             <Text fw={600} size="sm">{t('ratePlans.list.columnMinNights')}</Text>
             <Text fw={600} size="sm">{t('ratePlans.list.columnStatus')}</Text>
             <Text fw={600} size="sm">{t('ratePlans.list.columnUnits')}</Text>
+            <Text fw={600} size="sm">{t('ratePlans.list.columnChannels')}</Text>
             <div />
           </Box>
           {data?.results.map((ratePlan) => (
@@ -188,6 +258,7 @@ export function RatePlansListPage() {
                 {ratePlan.is_active ? t('common.active') : t('common.inactive')}
               </Badge>
               <Text size="sm">{ratePlan.unit_ids?.length ?? 0}</Text>
+              {channelToggles(ratePlan)}
               <Group gap="xs" justify="flex-end">
                 <ActionIcon variant="subtle" onClick={() => navigate(`/admin/rate-plans/${ratePlan.id}/calendar`)}>
                   <IconCalendar size={16} />
@@ -223,6 +294,7 @@ export function RatePlansListPage() {
                   {ratePlan.is_active ? t('common.active') : t('common.inactive')}
                 </Badge>
               </Group>
+              <Box mt="xs">{channelToggles(ratePlan, 'row')}</Box>
               <Group gap="xs" justify="flex-end" mt="xs">
                 <ActionIcon variant="subtle" onClick={() => navigate(`/admin/rate-plans/${ratePlan.id}/calendar`)}>
                   <IconCalendar size={16} />

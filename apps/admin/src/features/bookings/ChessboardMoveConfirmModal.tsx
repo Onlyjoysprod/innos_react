@@ -40,6 +40,7 @@ export function ChessboardMoveConfirmModal({ pendingMove, onClose }: ChessboardM
       initialUnitOverride={pendingMove.unitOverride}
       currentTotalPrice={booking.total_price ?? '0'}
       currency={booking.currency}
+      ratePlanId={booking.rate_plan ?? null}
     />
   )
 }

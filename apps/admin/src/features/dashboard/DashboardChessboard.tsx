@@ -1,4 +1,4 @@
-import { ActionIcon, Box, Button, Group, LoadingOverlay, Stack, Text, Title } from '@mantine/core'
+import { ActionIcon, Box, Button, Group, LoadingOverlay, Stack, Switch, Text, Title } from '@mantine/core'
 import { useMediaQuery, useViewportSize } from '@mantine/hooks'
 import {
   useV1BookingsOccupancyRetrieve,
@@ -20,7 +20,7 @@ import { ChessboardMoveConfirmModal } from '../bookings/ChessboardMoveConfirmMod
 import { MonthNavHoldRing } from '../bookings/MonthNavHoldRing'
 import { useChessboardDrag } from '../bookings/useChessboardDrag'
 import { extractErrorMessage } from '../../shared/api/error'
-import { ChessboardGrid, type ChessboardColumn } from '../../shared/ui/ChessboardGrid'
+import { ChessboardGrid, type ChessboardColumn, type ChessboardRow } from '../../shared/ui/ChessboardGrid'
 import { QueryErrorState } from '../../shared/ui/QueryErrorState'
 import { TimezoneSelect } from '../../shared/ui/TimezoneSelect'
 import { groupBookingBlocks } from '../../shared/utils/bookingBlocks'
@@ -76,9 +76,20 @@ export function DashboardChessboard({
   const startDate = dayKeys[0]
   const endDate = dayKeys[dayKeys.length - 1]
 
+  const [showArchived, setShowArchived] = useState(false)
+
   const { data: unitsData } = useV1UnitsList(
     { page: 1, page_size: 200 },
     { query: { enabled: !blockedForSuperuser } },
+  )
+  // Archived units (is_active=false) are excluded from the default list —
+  // only fetched at all once the toggle below is on, and rendered as one
+  // flat group at the bottom (see archivedRows) rather than folded into the
+  // normal hotel/category grouping, since they're only kept around for old
+  // bookings' sake, not as part of the owner's real inventory structure.
+  const { data: archivedUnitsData } = useV1UnitsList(
+    { page: 1, page_size: 200, is_active: false },
+    { query: { enabled: !blockedForSuperuser && showArchived } },
   )
   const { data: categoriesData } = useV1UnitCategoriesList(
     { page: 1, page_size: 200 },
@@ -89,11 +100,24 @@ export function DashboardChessboard({
   const [selectedTimezone, setSelectedTimezone] = useState<string | undefined>(undefined)
   const timeZone = selectedTimezone ?? me?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone
 
-  const allUnits = useMemo(() => unitsData?.results ?? [], [unitsData])
-  const rows = buildUnitGroupRows(allUnits, categoriesData?.results ?? [], hotelsData?.results ?? [], {
-    standalone: t('ratePlans.calendar.standaloneGroupLabel'),
-    noCategory: t('ratePlans.calendar.noCategoryGroupLabel'),
-  })
+  const activeUnits = useMemo(() => unitsData?.results ?? [], [unitsData])
+  const archivedUnits = useMemo(
+    () => (showArchived ? (archivedUnitsData?.results ?? []) : []),
+    [showArchived, archivedUnitsData],
+  )
+  const allUnits = useMemo(() => [...activeUnits, ...archivedUnits], [activeUnits, archivedUnits])
+  const rows = useMemo(() => {
+    const activeRows = buildUnitGroupRows(activeUnits, categoriesData?.results ?? [], hotelsData?.results ?? [], {
+      standalone: t('ratePlans.calendar.standaloneGroupLabel'),
+      noCategory: t('ratePlans.calendar.noCategoryGroupLabel'),
+    })
+    if (archivedUnits.length === 0) return activeRows
+    const archivedRows: ChessboardRow[] = [
+      { type: 'group', key: 'archived', label: t('dashboard.chessboard.archivedGroupLabel') },
+      ...archivedUnits.map((unit) => ({ type: 'item' as const, key: String(unit.id), label: unit.name })),
+    ]
+    return [...activeRows, ...archivedRows]
+  }, [activeUnits, archivedUnits, categoriesData, hotelsData, t])
 
   const columns: ChessboardColumn[] = monthDays.map((d) => ({
     key: toIsoDate(d),
@@ -114,7 +138,7 @@ export function DashboardChessboard({
     error: occupancyError,
     refetch: refetchOccupancy,
   } = useV1BookingsOccupancyRetrieve(
-    { start_date: startDate, end_date: endDate },
+    { start_date: startDate, end_date: endDate, include_archived: showArchived || undefined },
     // keepPreviousData matters here specifically for drag-across-month —
     // without it, the grid would blank out mid-drag every time the auto
     // month-switch refetches, instead of just quietly swapping in place.
@@ -122,7 +146,7 @@ export function DashboardChessboard({
   )
 
   const { data: pricingAvailability } = useV1BookingsPricingAvailabilityRetrieve(
-    { start_date: startDate, end_date: endDate },
+    { start_date: startDate, end_date: endDate, include_archived: showArchived || undefined },
     { query: { enabled: !blockedForSuperuser } },
   )
 
@@ -266,11 +290,19 @@ export function DashboardChessboard({
         </Group>
       )}
 
-      <Group gap={6}>
-        <Box style={{ width: 12, height: 12, borderRadius: 2, backgroundColor: 'var(--mantine-color-red-1)' }} />
-        <Text size="xs" c="dimmed">
-          {t('dashboard.chessboard.unsellableLegend')}
-        </Text>
+      <Group justify="space-between" wrap="wrap" gap="xs">
+        <Group gap={6}>
+          <Box style={{ width: 12, height: 12, borderRadius: 2, backgroundColor: 'var(--mantine-color-red-1)' }} />
+          <Text size="xs" c="dimmed">
+            {t('dashboard.chessboard.unsellableLegend')}
+          </Text>
+        </Group>
+        <Switch
+          size="sm"
+          label={t('dashboard.chessboard.showArchivedToggle')}
+          checked={showArchived}
+          onChange={(event) => setShowArchived(event.currentTarget.checked)}
+        />
       </Group>
 
       <Box pos="relative" ref={gridWrapperRef}>

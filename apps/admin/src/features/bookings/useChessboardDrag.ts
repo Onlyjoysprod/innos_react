@@ -192,14 +192,53 @@ export function useChessboardDrag({ onNavigateMonth, resolveUnitName, isRangeAva
         // beyond that neighbor, was perfectly free.
         const deltaDays = rawDeltaDays
 
-        // The VISUAL preview always follows the raw pointer position 1:1,
-        // deliberately decoupled from deltaDays (which is date-column-based
-        // for the DATE math the eventual save uses). A day-snapped visual
-        // position looked right only as long as nothing scrolled/switched
-        // months — once either did, deltaDays could jump independently of
-        // the pointer's own on-screen movement, dragging the preview
-        // visibly away from the actual finger/cursor.
-        const leftPx = originRect.left + (clientX - startClientX)
+        // The visual preview's left edge is snapped to the actual DOM column
+        // for the date this delta resolves to — the exact same source of
+        // truth daysBetween()/deltaDays itself reads from — so what's shown
+        // during the hold can never disagree with what finishDrag() computes
+        // on release (previously a raw-pixel offset from originRect.left,
+        // captured once at gesture start: after any scroll happened mid-drag
+        // that reference point no longer corresponded to the same on-screen
+        // date, so the preview could sit up to a day off from the column the
+        // pointer had actually resolved to — a real, reported bug, not just
+        // cosmetic, since it's the rendered position the user judges the
+        // drop against). Falls back to raw 1:1 tracking only when the
+        // resolved date isn't currently rendered at all (off-grid/scrolled
+        // out of the visible month) — same "can't tell, keep last visual"
+        // spirit as lastValidDeltaDays above.
+        //
+        // Snapping to the column's bare left edge (an earlier version of this
+        // fix) overcorrected: every block's rendered edges are offset HALF a
+        // cell into the check-in/check-out day rather than sitting on the
+        // cell boundary itself — that's what leaves room for a same-day
+        // turnover's block on the other half (see BookingBlock.tsx, which
+        // computes its own `left` the same way: startIndex*cellWidth +
+        // arrivalOffset). Only an approved early check-in claims the FULL
+        // check-in cell (arrivalCutoff is false exactly then) — that
+        // half/full split is a property of THIS booking, unaffected by
+        // dragging it to new dates, so block.arrivalCutoff (already computed
+        // by groupBookingBlocks for the block being dragged) is reused as-is
+        // rather than re-derived here.
+        //
+        // Only actually snaps while the pointer is somewhere over the grid at
+        // all (container bounds, not just "over a date column" — the sticky
+        // row-label strip counts too, same as lastValidDeltaDays' own "stay
+        // put" logic above). Once the pointer leaves the grid outright — e.g.
+        // dragging toward empty page to cancel the move — snapping to a
+        // frozen last-known column would leave the preview stuck in place
+        // while the cursor keeps moving, which reads as broken; raw 1:1
+        // tracking there instead keeps it visibly glued to the cursor,
+        // matching finishDrag's own "released outside the grid = cancel"
+        // handling (nothing about the frozen date matters once it's outside).
+        const isOverGrid = container != null && rectContainsPoint(container.getBoundingClientRect(), clientX, clientY)
+        const previewCheckIn = addDays(block.checkIn, deltaDays)
+        const previewCol = isOverGrid
+          ? document.querySelector<HTMLElement>(`[data-column-key="${previewCheckIn}"]`)
+          : null
+        const arrivalOffsetPx = block.arrivalCutoff ? cellWidth / 2 : 0
+        const leftPx = previewCol
+          ? previewCol.getBoundingClientRect().left + arrivalOffsetPx
+          : originRect.left + (clientX - startClientX)
         // Vertical position still snaps to the hovered row's center once
         // over a real row — falls back to raw 1:1 tracking between rows/over
         // the sticky header/outside the grid entirely.

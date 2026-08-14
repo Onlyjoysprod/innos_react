@@ -76,9 +76,9 @@ export function useResizeBooking(bookingId: number) {
     // new unit's pricing.
     mutateAsync: (
       data:
-        | { check_in: string; total_price?: string; unit?: number }
-        | { check_out: string; total_price?: string; unit?: number }
-        | { check_in: string; check_out: string; total_price?: string; unit?: number },
+        | { check_in: string; total_price?: string; unit?: number; rate_plan?: number | null }
+        | { check_out: string; total_price?: string; unit?: number; rate_plan?: number | null }
+        | { check_in: string; check_out: string; total_price?: string; unit?: number; rate_plan?: number | null },
     ) => mutation.mutateAsync({ id: bookingId, data }),
   }
 }

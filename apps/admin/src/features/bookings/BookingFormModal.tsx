@@ -25,6 +25,7 @@ import {
   useV1HotelsList,
   useV1RatePlansCalendarRetrieve,
   useV1RatePlansList,
+  useV1RatePlansPricePreviewRetrieve,
   useV1UnitCategoriesList,
   useV1UnitsCheckinOptionsRetrieve,
   useV1UnitsList,
@@ -90,6 +91,10 @@ export function BookingFormModal({
   )
   const [adjustmentValue, setAdjustmentValue] = useState<number | ''>('')
   const [totalPrice, setTotalPrice] = useState<number | ''>('')
+  // Once the owner types into the price field themselves, the price-preview
+  // auto-fill below backs off — same "explicit value always wins" convention
+  // as the rest of the app's price-preview fields (EditDatesModal).
+  const [priceTouched, setPriceTouched] = useState(false)
 
   useSyncEffect([opened, initialUnitId, initialRatePlanId], () => {
     if (!opened) return
@@ -111,6 +116,7 @@ export function BookingFormModal({
     setAdjustmentType(GuaranteePrepaymentTypeEnum.percent)
     setAdjustmentValue('')
     setTotalPrice('')
+    setPriceTouched(false)
     setRequestedEarlyCheckin(false)
     setEarlyCheckinHours('')
     setRequestedLateCheckout(false)
@@ -124,7 +130,7 @@ export function BookingFormModal({
   const { data: me } = useV1UsersMeRetrieve()
   const unitOptions = (unitsData?.results ?? []).map((u) => ({ value: String(u.id), label: u.name }))
   const ratePlanOptions = (ratePlansData?.results ?? [])
-    .filter((rp) => unitId != null && rp.unit_ids.includes(Number(unitId)))
+    .filter((rp) => rp.is_active && unitId != null && rp.unit_ids.includes(Number(unitId)))
     .map((rp) => ({ value: String(rp.id), label: rp.name }))
 
   const hasRatePlan = ratePlanId != null
@@ -258,6 +264,34 @@ export function BookingFormModal({
     setLateCheckoutHours('')
   })
 
+  // Preview of what this booking would cost under the selected tariff/unit/
+  // dates/guests (and, if set, the manual adjustment) — lets "Итоговая цена"
+  // show a real suggested number instead of an empty field the owner has to
+  // fill in by hand. Only meaningful once there's a full set of inputs to
+  // price against; adjustment fields are optional (an unset adjustment just
+  // previews the plain tariff price).
+  const adultsCount = (guestsCount === '' ? 1 : guestsCount) - children.length
+  const previewEnabled =
+    opened && hasRatePlan && isManual && unitId != null && Boolean(checkIn) && Boolean(checkOut)
+  const { data: pricePreview } = useV1RatePlansPricePreviewRetrieve(
+    Number(ratePlanId),
+    {
+      unit_id: Number(unitId),
+      check_in: checkIn ?? '',
+      check_out: checkOut ?? '',
+      adults_count: Math.max(adultsCount, 1),
+      child_ages: children.length ? children.join(',') : undefined,
+      price_adjustment_type: adjustmentValue !== '' ? adjustmentType : undefined,
+      price_adjustment_value: adjustmentValue !== '' ? Number(adjustmentValue) : undefined,
+    },
+    { query: { enabled: previewEnabled } },
+  )
+  useSyncEffect([pricePreview?.total_price], () => {
+    if (pricePreview && !priceTouched) {
+      setTotalPrice(Number(pricePreview.total_price))
+    }
+  })
+
   const { data: guestSearchData, isFetching: isGuestSearching } = useV1GuestsList(
     { search: guestSearch, page: 1 },
     { query: { enabled: opened && guestMode === 'search' && guestSearch.trim().length > 0 } },
@@ -357,7 +391,10 @@ export function BookingFormModal({
           placeholder={t('bookings.form.ratePlanPlaceholder')}
           data={ratePlanOptions}
           value={ratePlanId}
-          onChange={setRatePlanId}
+          onChange={(value) => {
+            setRatePlanId(value)
+            setPriceTouched(false)
+          }}
           disabled={!unitId}
           searchable
           clearable
@@ -565,7 +602,10 @@ export function BookingFormModal({
           <Checkbox
             label={t('bookings.form.manualPriceToggle')}
             checked={isManual}
-            onChange={(event) => setIsManual(event.currentTarget.checked)}
+            onChange={(event) => {
+              setIsManual(event.currentTarget.checked)
+              if (event.currentTarget.checked) setPriceTouched(false)
+            }}
           />
         )}
 
@@ -599,9 +639,14 @@ export function BookingFormModal({
         {effectiveIsManual && (
           <NumberInput
             label={t('bookings.form.totalPriceLabel')}
-            description={!hasRatePlan ? t('bookings.form.totalPriceRequiredHint') : undefined}
+            description={
+              !hasRatePlan ? t('bookings.form.totalPriceRequiredHint') : t('bookings.form.totalPriceEditableHint')
+            }
             value={totalPrice}
-            onChange={(value) => setTotalPrice(value === '' ? '' : Number(value))}
+            onChange={(value) => {
+              setPriceTouched(true)
+              setTotalPrice(value === '' ? '' : Number(value))
+            }}
             min={0}
             decimalScale={2}
             suffix={selectedUnit ? ` ${currencySymbol(selectedUnit.currency)}` : undefined}

@@ -8,6 +8,7 @@ import {
   Group,
   LoadingOverlay,
   Pagination,
+  SegmentedControl,
   Stack,
   Text,
   TextInput,
@@ -18,24 +19,25 @@ import { modals } from '@mantine/modals'
 import { notifications } from '../../shared/notifications/notify'
 import { useV1HotelsDestroy, useV1HotelsList, useV1UsersMeRetrieve, type Hotel } from '@innos/api'
 import {
+  IconArchive,
+  IconArchiveOff,
   IconBuildingSkyscraper,
   IconPencil,
   IconPlus,
   IconSearch,
-  IconTrash,
 } from '@tabler/icons-react'
 import { keepPreviousData, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { HotelFormModal } from '../../features/hotels/HotelFormModal'
+import { hotelsQueryKey, useSetHotelActive } from '../../features/hotels/api'
 import { NoOwnerSelectedNotice } from '../../features/superuser/NoOwnerSelectedNotice'
 import { useActAsStore } from '../../features/superuser/store'
 import { extractErrorMessage } from '../../shared/api/error'
 import { listGridBodyRowStyle, stickyListHeaderStyle } from '../../shared/ui/listGrid'
 import { QueryErrorState } from '../../shared/ui/QueryErrorState'
 
-const hotelsQueryKey = ['/api/v1/hotels/']
 const gridColumns = '2fr 1fr 1.5fr 0.6fr 110px 76px'
 
 export function HotelsListPage() {
@@ -53,6 +55,7 @@ export function HotelsListPage() {
 
   const [search, setSearch] = useState('')
   const [debouncedSearch] = useDebouncedValue(search, 300)
+  const [statusFilter, setStatusFilter] = useState<'active' | 'archived'>('active')
   const [page, setPage] = useState(1)
 
   const [formOpened, { open: openForm, close: closeForm }] = useDisclosure(false)
@@ -72,11 +75,12 @@ export function HotelsListPage() {
     error,
     refetch,
   } = useV1HotelsList(
-    { search: debouncedSearch || undefined, page },
+    { search: debouncedSearch || undefined, is_active: statusFilter === 'archived' ? false : undefined, page },
     { query: { placeholderData: keepPreviousData, enabled: !blockedForSuperuser } },
   )
 
   const destroyMutation = useV1HotelsDestroy()
+  const setActiveMutation = useSetHotelActive()
 
   const invalidateList = () => queryClient.invalidateQueries({ queryKey: hotelsQueryKey })
 
@@ -90,16 +94,35 @@ export function HotelsListPage() {
     openForm()
   }
 
-  const handleDelete = (hotel: Hotel) => {
+  const handleArchive = (hotel: Hotel) => {
     modals.openConfirmModal({
-      title: t('hotels.list.deleteTitle'),
-      children: <Text size="sm">{t('hotels.list.deleteConfirm', { name: hotel.name })}</Text>,
-      labels: { confirm: t('common.delete'), cancel: t('common.cancel') },
+      title: t('hotels.list.archiveTitle'),
+      children: <Text size="sm">{t('hotels.list.archiveConfirm', { name: hotel.name })}</Text>,
+      labels: { confirm: t('common.archive'), cancel: t('common.cancel') },
       confirmProps: { color: 'red' },
       onConfirm: async () => {
         try {
+          // The DELETE endpoint always archives now (hotels/views.py
+          // perform_destroy) — never a real delete anymore.
           await destroyMutation.mutateAsync({ id: hotel.id })
-          notifications.show({ color: 'green', message: t('hotels.list.deletedMessage') })
+          notifications.show({ color: 'green', message: t('hotels.list.archivedMessage') })
+          invalidateList()
+        } catch (error) {
+          notifications.show({ color: 'red', message: extractErrorMessage(error) })
+        }
+      },
+    })
+  }
+
+  const handleUnarchive = (hotel: Hotel) => {
+    modals.openConfirmModal({
+      title: t('hotels.list.unarchiveTitle'),
+      children: <Text size="sm">{t('hotels.list.unarchiveConfirm', { name: hotel.name })}</Text>,
+      labels: { confirm: t('common.restore'), cancel: t('common.cancel') },
+      onConfirm: async () => {
+        try {
+          await setActiveMutation.mutateAsync(hotel.id, true)
+          notifications.show({ color: 'green', message: t('hotels.list.unarchivedMessage') })
           invalidateList()
         } catch (error) {
           notifications.show({ color: 'red', message: extractErrorMessage(error) })
@@ -109,6 +132,17 @@ export function HotelsListPage() {
   }
 
   const totalPages = data ? Math.ceil(data.count / 20) : 0
+
+  const statusAction = (hotel: Hotel) =>
+    hotel.is_active ? (
+      <ActionIcon variant="subtle" color="red" onClick={() => handleArchive(hotel)}>
+        <IconArchive size={16} />
+      </ActionIcon>
+    ) : (
+      <ActionIcon variant="subtle" onClick={() => handleUnarchive(hotel)}>
+        <IconArchiveOff size={16} />
+      </ActionIcon>
+    )
 
   return (
     <Stack gap="md">
@@ -134,16 +168,30 @@ export function HotelsListPage() {
             </Button>
           </Group>
 
-          <TextInput
-            placeholder={t('hotels.list.searchPlaceholder')}
-            leftSection={<IconSearch size={16} />}
-            value={search}
-            onChange={(event) => {
-              setSearch(event.currentTarget.value)
-              setPage(1)
-            }}
-            maw={400}
-          />
+          <Group>
+            <TextInput
+              placeholder={t('hotels.list.searchPlaceholder')}
+              leftSection={<IconSearch size={16} />}
+              value={search}
+              onChange={(event) => {
+                setSearch(event.currentTarget.value)
+                setPage(1)
+              }}
+              maw={400}
+              style={{ flex: 1 }}
+            />
+            <SegmentedControl
+              value={statusFilter}
+              onChange={(value) => {
+                setStatusFilter(value as 'active' | 'archived')
+                setPage(1)
+              }}
+              data={[
+                { value: 'active', label: t('hotels.list.statusFilterActive') },
+                { value: 'archived', label: t('hotels.list.statusFilterArchived') },
+              ]}
+            />
+          </Group>
         </Stack>
       </Box>
 
@@ -189,9 +237,7 @@ export function HotelsListPage() {
                 <ActionIcon variant="subtle" onClick={() => handleEdit(hotel)}>
                   <IconPencil size={16} />
                 </ActionIcon>
-                <ActionIcon variant="subtle" color="red" onClick={() => handleDelete(hotel)}>
-                  <IconTrash size={16} />
-                </ActionIcon>
+                {statusAction(hotel)}
               </Group>
             </Box>
           ))}
@@ -227,9 +273,7 @@ export function HotelsListPage() {
                 <ActionIcon variant="subtle" onClick={() => handleEdit(hotel)}>
                   <IconPencil size={16} />
                 </ActionIcon>
-                <ActionIcon variant="subtle" color="red" onClick={() => handleDelete(hotel)}>
-                  <IconTrash size={16} />
-                </ActionIcon>
+                {statusAction(hotel)}
               </Group>
             </Card>
           ))}

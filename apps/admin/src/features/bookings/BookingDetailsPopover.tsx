@@ -580,6 +580,7 @@ export function BookingDetailsPopover({
         initialRangeOverride={presetDatesRange}
         currentTotalPrice={booking.total_price ?? '0'}
         currency={booking.currency}
+        ratePlanId={booking.rate_plan ?? null}
       />
       <EditCommentModal
         opened={commentModalOpened}
