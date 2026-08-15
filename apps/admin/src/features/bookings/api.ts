@@ -11,6 +11,8 @@ import {
   useV1BookingsRecordManualRefundCreate,
   useV1BookingsRemoveGuestCreate,
   useV1BookingsRemoveServiceCreate,
+  useV1BookingsSendGuestEmailCreate,
+  useV1BookingsSetMainGuestCreate,
   useV1BookingsUndoCheckInCreate,
   type Booking,
   type BookingAddGuestRequestRequest,
@@ -159,6 +161,20 @@ export function useRemoveGuest(bookingId: number) {
   }
 }
 
+// Switches which already-added adult guest is the booking's contact
+// (BookingGuest.is_main) — backend auto-unsets the previous one
+// (BookingGuest.save()), rejects guests without email/phone or children
+// (bookings/views.py BookingViewSet.set_main_guest).
+export function useSetMainGuest(bookingId: number) {
+  const invalidate = useBookingActionInvalidation(bookingId)
+  const mutation = useV1BookingsSetMainGuestCreate({ mutation: { onSuccess: invalidate } })
+  return {
+    ...mutation,
+    mutateAsync: (bookingGuestId: number) =>
+      mutation.mutateAsync({ id: bookingId, data: { booking_guest_id: bookingGuestId } }),
+  }
+}
+
 // guests_count is a plain writable field on update (unlike `guests`, which
 // the backend silently drops on PATCH — composition changes only ever go
 // through add_guest/remove_guest). Raising it opens up a blank guest slot in
@@ -206,6 +222,30 @@ export function useUpdateComment(bookingId: number) {
     ...mutation,
     mutateAsync: (comment: string) => mutation.mutateAsync({ id: bookingId, data: { comment } }),
   }
+}
+
+// Gates the 5 automatic guest emails (created/confirmed/canceled/payment
+// expired/payment failed — bookings/notifications.py) — doesn't affect the
+// always-sends send_guest_email action below. Plain writable Booking field,
+// same shape as useUpdateComment.
+export function useUpdateAutoSendGuestEmails(bookingId: number) {
+  const invalidate = useBookingActionInvalidation(bookingId)
+  const mutation = useV1BookingsPartialUpdate({ mutation: { onSuccess: invalidate } })
+  return {
+    ...mutation,
+    mutateAsync: (autoSendGuestEmails: boolean) =>
+      mutation.mutateAsync({ id: bookingId, data: { auto_send_guest_emails: autoSendGuestEmails } }),
+  }
+}
+
+// "Отправить бронь гостю" — sends the unified booking-summary email to the
+// contact guest right now, ignoring auto_send_guest_emails entirely (backend:
+// BookingViewSet.send_guest_email). 400s if there's no contact guest with an
+// email — surfaced via extractErrorMessage at the call site, no client-side
+// pre-check needed.
+export function useSendGuestEmail(bookingId: number) {
+  const mutation = useV1BookingsSendGuestEmailCreate()
+  return { ...mutation, mutateAsync: () => mutation.mutateAsync({ id: bookingId }) }
 }
 
 // Same PRICE_RELEVANT_FIELDS auto-recalculation as useResizeBooking — the

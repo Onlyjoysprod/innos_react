@@ -3,11 +3,11 @@ import { useTranslation } from 'react-i18next'
 import {
   WIDGET_BUTTON_COLOR_KEYS,
   WIDGET_CONTAINER_COLOR_KEYS,
+  WidgetThemedButton,
   type WidgetButtonTheme,
   type WidgetContainerTheme,
   type WidgetThemeConfig,
-} from './theme'
-import { WidgetThemedButton } from './WidgetThemedButton'
+} from '@innos/widget-ui'
 
 interface WidgetThemeSectionProps {
   theme: WidgetThemeConfig

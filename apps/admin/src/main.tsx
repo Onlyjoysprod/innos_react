@@ -1,6 +1,7 @@
 import '@mantine/core/styles.css'
 import '@mantine/dates/styles.css'
 import '@mantine/notifications/styles.css'
+import '@innos/widget-ui/widget.css'
 import './index.css'
 
 import { StrictMode } from 'react'

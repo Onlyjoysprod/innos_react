@@ -1,4 +1,4 @@
-import { ActionIcon, Badge, Button, Divider, Group, Loader, Menu, Stack, Text } from '@mantine/core'
+import { ActionIcon, Badge, Button, Divider, Group, Loader, Menu, Stack, Switch, Text } from '@mantine/core'
 import { notifications } from '../../shared/notifications/notify'
 import { useV1RatePlansRetrieve } from '@innos/api'
 import { IconPencil } from '@tabler/icons-react'
@@ -7,7 +7,15 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { extractErrorMessage } from '../../shared/api/error'
 import { useSyncEffect } from '../../shared/utils/useSyncEffect'
-import { bookingQueryKey, useBooking, useCheckIn, useCheckOut, useUndoCheckIn } from './api'
+import {
+  bookingQueryKey,
+  useBooking,
+  useCheckIn,
+  useCheckOut,
+  useSendGuestEmail,
+  useUndoCheckIn,
+  useUpdateAutoSendGuestEmails,
+} from './api'
 import { BookingServicesModal } from './BookingServicesModal'
 import { CancelBookingModal } from './CancelBookingModal'
 import { ConfirmBookingModal } from './ConfirmBookingModal'
@@ -81,6 +89,8 @@ export function BookingDetailsPopover({
   const checkInMutation = useCheckIn(bookingId)
   const checkOutMutation = useCheckOut(bookingId)
   const undoCheckInMutation = useUndoCheckIn(bookingId)
+  const autoSendGuestEmailsMutation = useUpdateAutoSendGuestEmails(bookingId)
+  const sendGuestEmailMutation = useSendGuestEmail(bookingId)
 
   useEffect(() => {
     onModalStateChange?.(
@@ -212,6 +222,23 @@ export function BookingDetailsPopover({
     try {
       await checkOutMutation.mutateAsync()
       notifications.show({ color: 'green', message: t('bookings.checkOutSuccessMessage') })
+    } catch (error) {
+      notifications.show({ color: 'red', message: extractErrorMessage(error) })
+    }
+  }
+
+  const handleToggleAutoSendGuestEmails = async (checked: boolean) => {
+    try {
+      await autoSendGuestEmailsMutation.mutateAsync(checked)
+    } catch (error) {
+      notifications.show({ color: 'red', message: extractErrorMessage(error) })
+    }
+  }
+
+  const handleSendGuestEmail = async () => {
+    try {
+      await sendGuestEmailMutation.mutateAsync()
+      notifications.show({ color: 'green', message: t('bookings.sendGuestEmailSuccessMessage') })
     } catch (error) {
       notifications.show({ color: 'red', message: extractErrorMessage(error) })
     }
@@ -532,33 +559,48 @@ export function BookingDetailsPopover({
         </Text>
       )}
 
-      {(canConfirm || canCancel || canRecordPayment || canCheckOut) && (
-        <>
-          <Divider />
-          <Group justify="flex-end" gap="xs">
-            {canCancel && (
-              <Button size="xs" variant="light" color="red" onClick={() => setCancelModalOpened(true)}>
-                {t('bookings.cancelButton')}
-              </Button>
-            )}
-            {canRecordPayment && (
-              <Button size="xs" variant="light" color="green" onClick={() => setPaymentModalOpened(true)}>
-                {t('bookings.recordPaymentButton')}
-              </Button>
-            )}
-            {canCheckOut && (
-              <Button size="xs" variant="light" color="teal" onClick={handleCheckOut} loading={checkOutMutation.isPending}>
-                {t('bookings.checkOutButton')}
-              </Button>
-            )}
-            {canConfirm && (
-              <Button size="xs" variant="light" color="green" onClick={() => setConfirmModalOpened(true)}>
-                {t('bookings.confirmButton')}
-              </Button>
-            )}
-          </Group>
-        </>
-      )}
+      <Group justify="space-between" wrap="nowrap" gap={4}>
+        <Text size="sm">{t('bookings.details.autoSendGuestEmailsLabel')}</Text>
+        <Switch
+          size="sm"
+          checked={Boolean(booking.auto_send_guest_emails)}
+          disabled={!canEdit || autoSendGuestEmailsMutation.isPending}
+          onChange={(e) => handleToggleAutoSendGuestEmails(e.currentTarget.checked)}
+          aria-label={t('bookings.details.autoSendGuestEmailsLabel')}
+        />
+      </Group>
+
+      <Divider />
+      <Group justify="flex-end" gap="xs">
+        {canCancel && (
+          <Button size="xs" variant="light" color="red" onClick={() => setCancelModalOpened(true)}>
+            {t('bookings.cancelButton')}
+          </Button>
+        )}
+        {canRecordPayment && (
+          <Button size="xs" variant="light" color="green" onClick={() => setPaymentModalOpened(true)}>
+            {t('bookings.recordPaymentButton')}
+          </Button>
+        )}
+        {canCheckOut && (
+          <Button size="xs" variant="light" color="teal" onClick={handleCheckOut} loading={checkOutMutation.isPending}>
+            {t('bookings.checkOutButton')}
+          </Button>
+        )}
+        {canConfirm && (
+          <Button size="xs" variant="light" color="green" onClick={() => setConfirmModalOpened(true)}>
+            {t('bookings.confirmButton')}
+          </Button>
+        )}
+        <Button
+          size="xs"
+          variant="light"
+          onClick={handleSendGuestEmail}
+          loading={sendGuestEmailMutation.isPending}
+        >
+          {t('bookings.sendGuestEmailButton')}
+        </Button>
+      </Group>
 
       <RecordPaymentModal
         opened={paymentModalOpened}

@@ -52,11 +52,12 @@ import {
 } from '@tabler/icons-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { extractErrorMessage } from '../../shared/api/error'
-import { formatMoney } from '../../shared/utils/currency'
-import { daysBetween, formatDateRu } from '../../shared/utils/date'
-import { useSyncEffect } from '../../shared/utils/useSyncEffect'
-import { PhoneInput } from '../../shared/ui/PhoneInput'
+import { useWidgetPortalTarget } from './PortalTargetContext'
+import { extractErrorMessage } from './shared/error'
+import { formatMoney } from './shared/currency'
+import { daysBetween, formatDateRu } from './shared/date'
+import { useSyncEffect } from './shared/useSyncEffect'
+import { PhoneInput } from './shared/PhoneInput'
 import { useWidgetAvailability } from './useWidgetAvailability'
 import { WidgetDateRangeField } from './WidgetDateRangeField'
 import { WidgetGuestsPicker } from './WidgetGuestsPicker'
@@ -189,6 +190,7 @@ export function WidgetBookingModal({
 }: WidgetBookingModalProps) {
   const { t } = useTranslation()
   const isMobile = useMediaQuery('(max-width: 48em)')
+  const portalTarget = useWidgetPortalTarget()
 
   const [step, setStep] = useState<BookingModalStep>('search')
   const [dateRange, setDateRange] = useState<[string | null, string | null]>(
@@ -455,7 +457,7 @@ export function WidgetBookingModal({
         setStep('created')
       }
     } catch (error) {
-      setDetailsError(extractErrorMessage(error))
+      setDetailsError(extractErrorMessage(error, t))
     }
   }
 
@@ -473,7 +475,7 @@ export function WidgetBookingModal({
         window.open(payment.payment_url, '_blank')
       }
     } catch (error) {
-      setPayError(extractErrorMessage(error))
+      setPayError(extractErrorMessage(error, t))
     }
   }
 
@@ -487,6 +489,7 @@ export function WidgetBookingModal({
       className="widget-fixed-surface"
       overlayProps={{ backgroundOpacity: 0.55, blur: 3 }}
       transitionProps={{ transition: 'pop', duration: 200 }}
+      portalProps={{ target: portalTarget }}
       title={
         step === 'details' ? (
           <Group gap={6} wrap="nowrap">
@@ -694,6 +697,7 @@ export function WidgetBookingModal({
                     value={String(detailsUnit.rate_plan?.id ?? '')}
                     onChange={handleRatePlanChange}
                     allowDeselect={false}
+                    comboboxProps={{ portalProps: { target: portalTarget } }}
                   />
                 )}
 

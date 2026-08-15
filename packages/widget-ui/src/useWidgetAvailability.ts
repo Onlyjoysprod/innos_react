@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import { useWidgetAvailabilityRetrieve, WidgetAvailabilityRetrieveMode, type WidgetAvailabilityRetrieveParams } from '@innos/api'
-import { addDays, toIsoDate } from '../../shared/utils/date'
+import { addDays, toIsoDate } from './shared/date'
 
 const AVAILABILITY_WINDOW_DAYS = 365
 

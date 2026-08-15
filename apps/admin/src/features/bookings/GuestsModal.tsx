@@ -39,8 +39,13 @@ export function GuestsModal({ opened, onClose, booking, onSaved }: GuestsModalPr
   const addGuestMutation = useAddGuest(booking.id)
   const removeGuestMutation = useRemoveGuest(booking.id)
 
-  const childGuests = booking.booking_guests.filter((bg) => bg.child_age != null)
-  const adultGuests = booking.booking_guests.filter((bg) => bg.child_age == null)
+  // Sorted by id (add order) rather than left in whatever order the backend
+  // returned — the API doesn't guarantee row order, and toggling is_main
+  // (an UPDATE on two rows) was visibly reshuffling this list on every
+  // switch, which read as the app losing track of who's who.
+  const sortedBookingGuests = [...booking.booking_guests].sort((a, b) => a.id - b.id)
+  const childGuests = sortedBookingGuests.filter((bg) => bg.child_age != null)
+  const adultGuests = sortedBookingGuests.filter((bg) => bg.child_age == null)
   const guestsCount = booking.guests_count ?? 1
   const adultSlotCount = Math.max(guestsCount - childGuests.length, adultGuests.length)
   const missingAdultSlots = Math.max(adultSlotCount - adultGuests.length, 0)
@@ -104,6 +109,7 @@ export function GuestsModal({ opened, onClose, booking, onSaved }: GuestsModalPr
             isChild={false}
             existingGuest={bg.guest_data ?? undefined}
             existingBookingGuestId={bg.id}
+            isMain={bg.is_main ?? false}
             onDelete={bg.is_main ? undefined : () => handleRemoveGuest(bg.id)}
             onSaved={onSaved}
           />

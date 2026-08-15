@@ -9,6 +9,7 @@ import {
   Select,
   SegmentedControl,
   Stack,
+  Switch,
   Text,
   Textarea,
   TextInput,
@@ -70,6 +71,7 @@ export function BookingFormModal({
   const [guestsCount, setGuestsCount] = useState<number | ''>(1)
   const [children, setChildren] = useState<number[]>([])
   const [comment, setComment] = useState('')
+  const [autoSendGuestEmails, setAutoSendGuestEmails] = useState(true)
 
   const [guestMode, setGuestMode] = useState<GuestMode>('search')
   const [guestSearch, setGuestSearch] = useState('')
@@ -346,6 +348,10 @@ export function BookingFormModal({
           check_out: range[1],
           guests_count: guestsCount === '' ? undefined : guestsCount,
           comment: comment.trim() ? comment.trim() : undefined,
+          // Omitted (not false) when left on — true is already the model
+          // default, so this keeps the payload minimal and matches the
+          // other optional booleans below.
+          auto_send_guest_emails: autoSendGuestEmails ? undefined : false,
           is_manual: effectiveIsManual,
           price_adjustment_type: effectiveIsManual && hasRatePlan && adjustmentValue !== '' ? adjustmentType : undefined,
           price_adjustment_value:
@@ -596,6 +602,12 @@ export function BookingFormModal({
           onChange={(event) => setComment(event.currentTarget.value)}
           autosize
           minRows={2}
+        />
+
+        <Switch
+          label={t('bookings.form.autoSendGuestEmailsLabel')}
+          checked={autoSendGuestEmails}
+          onChange={(event) => setAutoSendGuestEmails(event.currentTarget.checked)}
         />
 
         {hasRatePlan && (

@@ -1,0 +1,92 @@
+/* Widget photo carousel/lightbox (WidgetPhotoCarousel, WidgetImageLightbox) —
+   fade-in when switching slides. The <img> is remounted via key={activeIndex}
+   so this replays on every slide change, not just the first render. */
+@keyframes widget-carousel-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.widget-carousel-fade {
+  animation: widget-carousel-fade-in 220ms ease;
+}
+
+/* Widget carousel/lightbox icon buttons (prev/next/expand/close) — plain
+   :hover, can't be expressed via inline style. --widget-icon-base-transform
+   carries each button's own positioning transform (e.g. translateY(-50%) for
+   vertically-centered prev/next arrows) so the hover scale composes with it
+   instead of replacing it; corner buttons that don't set it fall back to
+   `none` from the class itself. */
+.widget-icon-button {
+  --widget-icon-base-transform: none;
+  opacity: 0.75;
+  transform: var(--widget-icon-base-transform);
+  transition:
+    opacity 150ms ease,
+    transform 150ms ease;
+}
+
+.widget-icon-button:hover {
+  opacity: 1;
+  transform: var(--widget-icon-base-transform) scale(1.1);
+}
+
+/* Fixed-style widget surfaces (WidgetBookingModal) — Mantine's own Button/
+   ActionIcon hover here changes background-color/color instantly, with no
+   transition-timing declared on the base class, so it snaps. Both render as
+   plain <button> elements — this just adds the missing timing on top of
+   Mantine's own hover rule, it doesn't replace it. Theme-configurable widget
+   buttons (WidgetThemedButton) simulate hover via local state instead of CSS
+   and carry their own inline transition, so they're unaffected by this. */
+.widget-fixed-surface button {
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+/* OTA-style floating cards on the fixed (non-themed) widget surfaces —
+   search-result unit cards, checkout/created summary cards. Shadow-only, no
+   border, so they read as "product cards" rather than the flat bordered
+   panels used across the rest of the admin UI. The hover lift only makes
+   sense on the clickable result cards (widget-ota-card-hover); static cards
+   (checkout/created) just use the resting shadow via Mantine's own
+   `shadow="sm"` prop instead of this class. */
+.widget-ota-card {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+:root[data-mantine-color-scheme='dark'] .widget-ota-card {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+
+.widget-ota-card-hover {
+  transition:
+    box-shadow 180ms ease,
+    transform 180ms ease;
+}
+
+.widget-ota-card-hover:hover {
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.16);
+  transform: translateY(-3px);
+}
+
+:root[data-mantine-color-scheme='dark'] .widget-ota-card-hover:hover {
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+}
+
+/* Soft tinted panel for the price-breakdown rows (WidgetBookingModal) —
+   Booking/Airbnb-style "price details" box, distinct from the plain-list
+   look the rest of the admin UI uses for row breakdowns. */
+.widget-price-panel {
+  background-color: var(--mantine-color-gray-1);
+  border-radius: var(--mantine-radius-md);
+}
+
+:root[data-mantine-color-scheme='dark'] .widget-price-panel {
+  background-color: var(--mantine-color-dark-6);
+}

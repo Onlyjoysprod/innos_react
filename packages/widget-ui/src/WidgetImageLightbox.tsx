@@ -1,7 +1,8 @@
 import { ActionIcon, Box, Modal, Text } from '@mantine/core'
 import { IconChevronLeft, IconChevronRight, IconX } from '@tabler/icons-react'
 import { useEffect, useState } from 'react'
-import { useSyncEffect } from '../../shared/utils/useSyncEffect'
+import { useWidgetPortalTarget } from './PortalTargetContext'
+import { useSyncEffect } from './shared/useSyncEffect'
 
 interface WidgetImageLightboxProps {
   images: readonly string[]
@@ -24,6 +25,7 @@ export function WidgetImageLightbox({
   onClose,
 }: WidgetImageLightboxProps) {
   const [index, setIndex] = useState(initialIndex)
+  const portalTarget = useWidgetPortalTarget()
 
   useSyncEffect([opened, initialIndex], () => {
     if (opened) setIndex(initialIndex)
@@ -52,6 +54,7 @@ export function WidgetImageLightbox({
       radius={0}
       overlayProps={{ backgroundOpacity: 0.75, blur: 4 }}
       transitionProps={{ transition: 'fade', duration: 200 }}
+      portalProps={{ target: portalTarget }}
       styles={{
         body: { padding: 0, height: '100%' },
         content: { backgroundColor: 'transparent', boxShadow: 'none' },

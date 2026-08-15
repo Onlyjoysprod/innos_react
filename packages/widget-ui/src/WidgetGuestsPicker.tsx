@@ -2,6 +2,7 @@ import { ActionIcon, Box, Button, Group, Popover, Select, Stack, Text, UnstyledB
 import { IconChevronDown, IconMinus, IconPlus, IconUsers, IconX } from '@tabler/icons-react'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
+import { useWidgetPortalTarget } from './PortalTargetContext'
 
 const MAX_CHILD_AGE = 17
 const MAX_CHILDREN = 6
@@ -31,6 +32,7 @@ export function WidgetGuestsPicker({
   labelColor,
 }: WidgetGuestsPickerProps) {
   const { t } = useTranslation()
+  const portalTarget = useWidgetPortalTarget()
 
   const childAgeOptions = Array.from({ length: MAX_CHILD_AGE + 1 }, (_, age) => ({
     value: String(age),
@@ -58,7 +60,7 @@ export function WidgetGuestsPicker({
     .join(', ')
 
   return (
-    <Popover width={280} position="bottom-start" withArrow shadow="md">
+    <Popover width={280} position="bottom-start" withArrow shadow="md" portalProps={{ target: portalTarget }}>
       <Popover.Target>
         <Box>
           <Text size="sm" fw={500} mb={4} style={labelColor != null ? { color: labelColor } : undefined}>
@@ -131,6 +133,7 @@ export function WidgetGuestsPicker({
                 value={String(age)}
                 onChange={(value) => setChildAge(index, Number(value ?? 0))}
                 allowDeselect={false}
+                comboboxProps={{ portalProps: { target: portalTarget } }}
                 style={{ flex: 1 }}
               />
               <ActionIcon color="red" variant="subtle" onClick={() => removeChild(index)}>

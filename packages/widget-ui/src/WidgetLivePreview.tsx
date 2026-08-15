@@ -1,10 +1,11 @@
 import { Alert, Box, Group, Stack, Text } from '@mantine/core'
 import { useDisclosure, useElementSize } from '@mantine/hooks'
-import { ApiError, LayoutEnum, useWidgetConfigRetrieve, type Widget } from '@innos/api'
+import { ApiError, LayoutEnum, useWidgetConfigRetrieve } from '@innos/api'
 import { IconAlertCircle } from '@tabler/icons-react'
-import { useState, type ElementType } from 'react'
+import { useState, type ElementType, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { mergeWidgetTheme } from './theme'
+import type { WidgetPreviewSource } from './types'
 import { useWidgetAvailability } from './useWidgetAvailability'
 import { WidgetBookingModal } from './WidgetBookingModal'
 import { WidgetCatalogGrid } from './WidgetCatalogGrid'
@@ -13,10 +14,18 @@ import { WidgetGuestsPicker } from './WidgetGuestsPicker'
 import { WidgetThemedButton } from './WidgetThemedButton'
 
 interface WidgetLivePreviewProps {
-  widget: Widget
+  widget: WidgetPreviewSource
+  /**
+   * Admin-only "this preview uses live data, save the form to refresh"
+   * caption — apps/admin's own CRUD-form preview passes it explicitly.
+   * Deliberately NOT rendered by default: the real embed (apps/widget) has
+   * no "preview" concept at all to explain to an actual guest, and this
+   * package has no way to know which context it's running in on its own.
+   */
+  previewHint?: ReactNode
 }
 
-export function WidgetLivePreview({ widget }: WidgetLivePreviewProps) {
+export function WidgetLivePreview({ widget, previewHint }: WidgetLivePreviewProps) {
   const { t } = useTranslation()
   const widgetKey = widget.widget_key
   const configQuery = useWidgetConfigRetrieve(widgetKey)
@@ -61,9 +70,11 @@ export function WidgetLivePreview({ widget }: WidgetLivePreviewProps) {
 
   return (
     <Stack gap="xs">
-      <Text size="xs" c="dimmed">
-        {t('widgets.form.embed.livePreviewHint')}
-      </Text>
+      {previewHint && (
+        <Text size="xs" c="dimmed">
+          {previewHint}
+        </Text>
+      )}
       <Box
         ref={containerRef}
         style={{

@@ -34,6 +34,16 @@ interface GuestFormFieldsProps {
   setDocumentNumber: (value: string) => void
   documentIssueDate: string | null
   setDocumentIssueDate: (value: string | null) => void
+  // Children have no contact fields at all (backend: Guest.email/phone only
+  // matter for the booking's contact guest, and a child can't be the
+  // contact — BookingGuest.clean()) — hides email+phone entirely rather
+  // than just making them optional.
+  hideContact?: boolean
+  // Email/phone are only mandatory for the booking's contact (is_main)
+  // guest (backend: BookingGuest.clean()) — everyone else may leave them
+  // blank. Defaults to true for callers outside the booking guest-data flow
+  // (the standalone Guests directory), which keeps them required as before.
+  contactRequired?: boolean
 }
 
 // Shared by GuestSlotForm (booking guest-data flow) and GuestFormModal (the
@@ -66,6 +76,8 @@ export function GuestFormFields({
   setDocumentNumber,
   documentIssueDate,
   setDocumentIssueDate,
+  hideContact = false,
+  contactRequired = true,
 }: GuestFormFieldsProps) {
   const { t } = useTranslation()
   const isMobile = useMediaQuery('(max-width: 48em)')
@@ -98,10 +110,12 @@ export function GuestFormFields({
       label={t('bookings.guestData.emailLabel')}
       value={email}
       onChange={(e) => setEmail(e.currentTarget.value)}
-      required
+      required={contactRequired}
     />
   )
-  const phoneField = <PhoneInput label={t('bookings.guestData.phoneLabel')} value={phone} onChange={setPhone} required />
+  const phoneField = (
+    <PhoneInput label={t('bookings.guestData.phoneLabel')} value={phone} onChange={setPhone} required={contactRequired} />
+  )
   const dateOfBirthField = (
     <DateInput
       label={t('bookings.guestData.dateOfBirthLabel')}
@@ -165,11 +179,15 @@ export function GuestFormFields({
           {lastNameField}
           {firstNameField}
         </Group>
-        <Group grow>
-          {middleNameField}
-          {emailField}
-        </Group>
-        {phoneField}
+        {hideContact ? (
+          middleNameField
+        ) : (
+          <Group grow>
+            {middleNameField}
+            {emailField}
+          </Group>
+        )}
+        {!hideContact && phoneField}
         <Group grow>
           {dateOfBirthField}
           {genderField}
@@ -193,10 +211,12 @@ export function GuestFormFields({
         {firstNameField}
         {middleNameField}
       </Group>
-      <Group grow>
-        {emailField}
-        {phoneField}
-      </Group>
+      {!hideContact && (
+        <Group grow>
+          {emailField}
+          {phoneField}
+        </Group>
+      )}
       <Group grow>
         {dateOfBirthField}
         {genderField}

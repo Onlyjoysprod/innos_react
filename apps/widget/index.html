@@ -1,13 +1,58 @@
 <!doctype html>
-<html lang="en">
+<html lang="ru">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>widget</title>
+    <title>innOS widget embed — isolation test harness</title>
+    <style>
+      /* Deliberately hostile host-page styles — NOT part of the embed
+         contract, exists only to prove the Shadow DOM isolation guarantee
+         visually: none of this should affect the widget below, and none of
+         the widget's own Mantine styles should leak out onto this page's
+         own text/buttons. */
+      * {
+        box-sizing: content-box !important;
+      }
+      body {
+        margin: 0;
+        font-family: 'Comic Sans MS', cursive;
+        background: repeating-linear-gradient(45deg, #ffe27a, #ffe27a 20px, #ff6b6b 20px, #ff6b6b 40px);
+        color: #ff00ff;
+      }
+      button,
+      input,
+      select {
+        font-family: inherit;
+        font-size: 22px;
+        color: lime;
+        background: black;
+        border: 5px dashed red;
+        border-radius: 0 !important;
+      }
+      h1 {
+        text-decoration: underline wavy;
+        text-transform: lowercase;
+      }
+      p {
+        font-size: 28px;
+        line-height: 3;
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <h1>Host page (intentionally hostile CSS)</h1>
+    <p>
+      Everything on this page — text, buttons, inputs — is deliberately ugly. The widget below must
+      render with its own normal Mantine styling regardless, and none of the widget's CSS should leak
+      up here either.
+    </p>
+    <button type="button">Native host-page button (should look ugly)</button>
+    <input type="text" placeholder="Native host-page input (should look ugly)" />
+
+    <hr />
+    <h1>Widget:</h1>
+    <div data-innos-widget="73dc6715770b41a9ae52049dfc4914f1" data-widget-type="booking"></div>
+
+    <script type="module" src="/src/embed.ts"></script>
   </body>
 </html>

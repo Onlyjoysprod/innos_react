@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import {
   Modal,
   SegmentedControl,
+  Select,
   Stack,
   Switch,
   Tabs,
@@ -13,7 +14,14 @@ import {
   NumberInput,
 } from '@mantine/core'
 import { notifications } from '../../shared/notifications/notify'
-import { LayoutEnum, WidgetTypeEnum, type Widget } from '@innos/api'
+import { DefaultLanguageEnum, LayoutEnum, WidgetTypeEnum, useV1UsersMeRetrieve, type Widget } from '@innos/api'
+import {
+  DEFAULT_WIDGET_THEME,
+  WIDGET_HEX_COLOR_REGEX,
+  buildWidgetThemeOverride,
+  mergeWidgetTheme,
+  type WidgetThemeConfig,
+} from '@innos/widget-ui'
 import type { TFunction } from 'i18next'
 import { Controller, useController, useForm } from 'react-hook-form'
 import { useState } from 'react'
@@ -21,7 +29,6 @@ import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { extractErrorMessage } from '../../shared/api/error'
 import { useCreateWidgetConfig, useUpdateWidgetConfig } from './api'
-import { DEFAULT_WIDGET_THEME, WIDGET_HEX_COLOR_REGEX, buildWidgetThemeOverride, mergeWidgetTheme, type WidgetThemeConfig } from './theme'
 import { WidgetDomainsSection } from './WidgetDomainsSection'
 import { WidgetEmbedSection } from './WidgetEmbedSection'
 import { WidgetScopeSection } from './WidgetScopeSection'
@@ -33,6 +40,7 @@ function createWidgetFormSchema(t: TFunction) {
     name: z.string().min(1, t('widgets.form.nameRequired')).max(255),
     widget_type: z.string().min(1),
     is_active: z.boolean(),
+    default_language: z.string().min(1),
     hotels: z.array(z.number()),
     units: z.array(z.number()),
     categories: z.array(z.number()),
@@ -65,11 +73,18 @@ function createWidgetFormSchema(t: TFunction) {
 
 type WidgetFormValues = z.infer<ReturnType<typeof createWidgetFormSchema>>
 
-function toFormValues(widget?: Widget): WidgetFormValues {
+// defaultLanguage only matters for a brand-new widget (widget === undefined)
+// — the owner's own profile language, per the product decision that this is
+// a plain creation-time default, not a live inherit-from-owner relationship
+// like Hotel/Unit.language (see accounts.serializers' effective-settings
+// pattern) — once set, a widget's default_language is just a normal stored
+// field like any other.
+function toFormValues(widget: Widget | undefined, defaultLanguage: string): WidgetFormValues {
   return {
     name: widget?.name ?? '',
     widget_type: widget?.widget_type ?? WidgetTypeEnum.booking,
     is_active: widget?.is_active ?? true,
+    default_language: widget?.default_language || defaultLanguage,
     hotels: widget?.hotels ?? [],
     units: widget?.units ?? [],
     categories: widget?.categories ?? [],
@@ -92,6 +107,8 @@ interface WidgetFormModalProps {
 export function WidgetFormModal({ opened, onClose, widget, onSuccess }: WidgetFormModalProps) {
   const { t } = useTranslation()
   const isEdit = Boolean(widget)
+  const { data: me } = useV1UsersMeRetrieve()
+  const defaultLanguage = me?.language ?? DefaultLanguageEnum.ru
 
   // The embed tab needs the freshest widget_key (regenerate_key changes it
   // without touching the rest of the form) — mirror the prop into state so it
@@ -109,7 +126,7 @@ export function WidgetFormModal({ opened, onClose, widget, onSuccess }: WidgetFo
     formState: { errors, isSubmitting },
   } = useForm<WidgetFormValues>({
     resolver: zodResolver(createWidgetFormSchema(t)),
-    values: toFormValues(widget),
+    values: toFormValues(widget, defaultLanguage),
   })
 
   // Cancel/X/Escape/backdrop-click all funnel through this — the `values`
@@ -118,7 +135,7 @@ export function WidgetFormModal({ opened, onClose, widget, onSuccess }: WidgetFo
   // would still be sitting in RHF's state the next time this same widget is
   // reopened for editing.
   const handleClose = () => {
-    reset(toFormValues(widget))
+    reset(toFormValues(widget, defaultLanguage))
     onClose()
   }
 
@@ -127,6 +144,7 @@ export function WidgetFormModal({ opened, onClose, widget, onSuccess }: WidgetFo
   const categoriesField = useController({ name: 'categories', control }).field
   const widgetTypeField = useController({ name: 'widget_type', control }).field
   const layoutField = useController({ name: 'layout', control }).field
+  const defaultLanguageField = useController({ name: 'default_language', control }).field
 
   const createMutation = useCreateWidgetConfig()
   const updateMutation = useUpdateWidgetConfig()
@@ -136,6 +154,7 @@ export function WidgetFormModal({ opened, onClose, widget, onSuccess }: WidgetFo
       name: values.name,
       widget_type: values.widget_type as Widget['widget_type'],
       is_active: values.is_active,
+      default_language: values.default_language as Widget['default_language'],
       hotels: values.hotels,
       units: values.units,
       categories: values.categories,
@@ -213,6 +232,18 @@ export function WidgetFormModal({ opened, onClose, widget, onSuccess }: WidgetFo
                     onChange={(event) => field.onChange(event.currentTarget.checked)}
                   />
                 )}
+              />
+
+              <Select
+                label={t('widgets.form.languageLabel')}
+                description={t('widgets.form.languageHint')}
+                data={[
+                  { value: DefaultLanguageEnum.ru, label: t('profile.language.ru') },
+                  { value: DefaultLanguageEnum.en, label: t('profile.language.en') },
+                ]}
+                value={defaultLanguageField.value}
+                onChange={(value) => value && defaultLanguageField.onChange(value)}
+                allowDeselect={false}
               />
 
               <WidgetScopeSection

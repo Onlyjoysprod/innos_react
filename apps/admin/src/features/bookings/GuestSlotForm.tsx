@@ -1,4 +1,4 @@
-import { ActionIcon, Button, Group, Stack, Text } from '@mantine/core'
+import { ActionIcon, Button, Group, Stack, Switch, Text, Tooltip } from '@mantine/core'
 import { modals } from '@mantine/modals'
 import { notifications } from '../../shared/notifications/notify'
 import { DocumentTypeEnum, type Guest } from '@innos/api'
@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next'
 import { extractErrorMessage } from '../../shared/api/error'
 import { GuestFormFields } from '../guests/GuestFormFields'
 import { useV1GuestsCreate, useV1GuestsPartialUpdate } from '@innos/api'
-import { useAddGuest, useRemoveGuest } from './api'
+import { useAddGuest, useRemoveGuest, useSetMainGuest } from './api'
 
 interface GuestSlotFormProps {
   bookingId: number
@@ -22,6 +22,11 @@ interface GuestSlotFormProps {
   // remove_guest + add_guest, since there's no "attach guest to existing
   // booking_guest row" endpoint.
   existingBookingGuestId?: number
+  // Whether this slot is the booking's contact guest (BookingGuest.is_main)
+  // — only ever true for adults with an existingBookingGuestId. Drives
+  // whether email/phone are required here and whether the "Контактный
+  // гость" switch is checked.
+  isMain?: boolean
   // Present (and only then) when this row can be deleted outright — the main
   // guest can't be removed (backend rejects it), and not-yet-created blank
   // slots have nothing to delete.
@@ -37,6 +42,7 @@ export function GuestSlotForm({
   childAge,
   existingGuest,
   existingBookingGuestId,
+  isMain = false,
   onDelete,
   onSaved,
 }: GuestSlotFormProps) {
@@ -54,14 +60,24 @@ export function GuestSlotForm({
   )
   const [documentNumber, setDocumentNumber] = useState(existingGuest?.document_number ?? '')
   const [documentIssueDate, setDocumentIssueDate] = useState<string | null>(existingGuest?.document_issue_date ?? null)
-  const [saved, setSaved] = useState(false)
 
   const createGuestMutation = useV1GuestsCreate()
   const updateGuestMutation = useV1GuestsPartialUpdate()
   const addGuestMutation = useAddGuest(bookingId)
   const removeGuestMutation = useRemoveGuest(bookingId)
+  const setMainGuestMutation = useSetMainGuest(bookingId)
 
-  const isValid = firstName.trim() && lastName.trim() && email.trim() && phone.trim()
+  // Email/phone are only mandatory for the booking's contact guest
+  // (backend: BookingGuest.clean()) — everyone else may leave them blank,
+  // and children don't have these fields at all.
+  const contactRequired = !isChild && isMain
+  const isValid = Boolean(firstName.trim() && lastName.trim() && (!contactRequired || (email.trim() && phone.trim())))
+  const canBecomeMain = !isChild && existingBookingGuestId != null
+  // Deliberately reads the last-SAVED guest record, not the live form
+  // state — set_main_guest checks the DB row (backend: BookingViewSet.
+  // set_main_guest), so an unsaved edit here shouldn't make the switch look
+  // enabled when the actual guest still lacks contact info server-side.
+  const hasContactInfo = Boolean(existingGuest?.email?.trim() && existingGuest?.phone?.trim())
 
   const guestPayload = {
     first_name: firstName.trim(),
@@ -92,7 +108,16 @@ export function GuestSlotForm({
         )
       }
       notifications.show({ color: 'green', message: t('bookings.guestData.savedMessage') })
-      setSaved(true)
+      onSaved()
+    } catch (error) {
+      notifications.show({ color: 'red', message: extractErrorMessage(error) })
+    }
+  }
+
+  const handleSetMain = async () => {
+    if (isMain || !existingBookingGuestId) return
+    try {
+      await setMainGuestMutation.mutateAsync(existingBookingGuestId)
       onSaved()
     } catch (error) {
       notifications.show({ color: 'red', message: extractErrorMessage(error) })
@@ -128,18 +153,39 @@ export function GuestSlotForm({
 
   return (
     <Stack gap="xs" p="sm" style={{ border: '1px solid var(--mantine-color-default-border)', borderRadius: 6 }}>
-      {(isChild || onDelete) && (
-        <Group justify="space-between" wrap="nowrap">
+      <Group justify="space-between" wrap="nowrap">
+        {isChild ? (
           <Text size="xs" c="dimmed">
-            {isChild ? t('bookings.guestData.childAgeLabel', { age: childAge }) : ''}
+            {t('bookings.guestData.childAgeLabel', { age: childAge })}
           </Text>
-          {onDelete && (
-            <ActionIcon size="xs" variant="subtle" color="red" onClick={handleDelete} aria-label={t('common.delete')}>
-              <IconTrash size={12} />
-            </ActionIcon>
-          )}
-        </Group>
-      )}
+        ) : (
+          <Tooltip
+            label={t('bookings.guestData.mainGuestNeedsContactTooltip')}
+            disabled={isMain || !canBecomeMain || hasContactInfo}
+          >
+            <div>
+              <Switch
+                size="xs"
+                label={t('bookings.guestData.mainGuestLabel')}
+                checked={isMain}
+                // Deliberately NOT disabled when already main — Mantine renders
+                // a disabled Switch in muted grey regardless of checked state,
+                // which made it impossible to visually tell who the current
+                // contact guest was. Left enabled here (clicking it is a no-op,
+                // see handleSetMain's isMain guard) so it keeps its normal "on"
+                // color instead.
+                disabled={!isMain && (!canBecomeMain || !hasContactInfo || setMainGuestMutation.isPending)}
+                onChange={handleSetMain}
+              />
+            </div>
+          </Tooltip>
+        )}
+        {onDelete && (
+          <ActionIcon size="xs" variant="subtle" color="red" onClick={handleDelete} aria-label={t('common.delete')}>
+            <IconTrash size={12} />
+          </ActionIcon>
+        )}
+      </Group>
       <GuestFormFields
         lastName={lastName}
         setLastName={setLastName}
@@ -164,10 +210,12 @@ export function GuestSlotForm({
         setDocumentNumber={setDocumentNumber}
         documentIssueDate={documentIssueDate}
         setDocumentIssueDate={setDocumentIssueDate}
+        hideContact={isChild}
+        contactRequired={contactRequired}
       />
       <Group justify="flex-end">
         <Button size="xs" onClick={handleSubmit} disabled={!isValid} loading={isPending}>
-          {saved ? t('common.save') + ' ✓' : t('common.save')}
+          {t('common.save')}
         </Button>
       </Group>
     </Stack>

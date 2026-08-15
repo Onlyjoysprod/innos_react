@@ -51,7 +51,11 @@ export function GuestFormModal({ opened, onClose, guest }: GuestFormModalProps) 
   const updateMutation = useUpdateGuest()
   const isSubmitting = createMutation.isPending || updateMutation.isPending
 
-  const isValid = firstName.trim() && lastName.trim() && email.trim() && phone.trim()
+  // email/phone are only mandatory for whichever guest is the contact
+  // (is_main) on some booking — backend enforces that on save
+  // (GuestSerializer.validate()), so this directory-wide form doesn't
+  // second-guess it up front.
+  const isValid = firstName.trim() && lastName.trim()
 
   const handleSubmit = async () => {
     if (!isValid) return
@@ -119,6 +123,7 @@ export function GuestFormModal({ opened, onClose, guest }: GuestFormModalProps) 
           setDocumentNumber={setDocumentNumber}
           documentIssueDate={documentIssueDate}
           setDocumentIssueDate={setDocumentIssueDate}
+          contactRequired={false}
         />
         <Group justify="flex-end" mt="md">
           <Button variant="default" onClick={onClose}>

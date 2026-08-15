@@ -21,6 +21,7 @@ import {
   IconDoor,
   IconLayoutDashboard,
   IconLogout,
+  IconMail,
   IconPuzzle,
   IconReportMoney,
   IconTag,
@@ -250,6 +251,14 @@ export function AppLayout() {
           active={location.pathname === '/admin/widgets'}
           label={t('nav.widgets')}
           leftSection={<IconPuzzle size={18} />}
+          onClick={close}
+        />
+        <NavLink
+          component={RouterNavLink}
+          to="/admin/email-templates"
+          active={location.pathname === '/admin/email-templates'}
+          label={t('nav.emailTemplates')}
+          leftSection={<IconMail size={18} />}
           onClick={close}
         />
       </AppShell.Navbar>

@@ -21,7 +21,11 @@ export default tseslint.config(
     },
   },
   {
-    files: ['apps/*/src/**/*.{ts,tsx}'],
+    // packages/widget-ui is included too — it's consumed by apps/admin's
+    // Vite bundler directly (no build step of its own, see its
+    // package.json), so its React hook usage needs the same linting as any
+    // app's own src.
+    files: ['apps/*/src/**/*.{ts,tsx}', 'packages/widget-ui/src/**/*.{ts,tsx}'],
     plugins: {
       'react-hooks': reactHooks,
       'react-refresh': reactRefresh,

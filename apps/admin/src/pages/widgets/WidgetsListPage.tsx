@@ -22,9 +22,9 @@ import { IconCheck, IconCopy, IconPencil, IconPlus, IconTrash } from '@tabler/ic
 import { keepPreviousData } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { WidgetI18nProvider, WidgetLivePreview } from '@innos/widget-ui'
 import { useDeleteWidgetConfig, useWidgetConfigsList } from '../../features/widgets/api'
 import { WidgetFormModal } from '../../features/widgets/WidgetFormModal'
-import { WidgetLivePreview } from '../../features/widgets/WidgetLivePreview'
 import { NoOwnerSelectedNotice } from '../../features/superuser/NoOwnerSelectedNotice'
 import { useActAsStore } from '../../features/superuser/store'
 import { extractErrorMessage } from '../../shared/api/error'
@@ -242,7 +242,9 @@ export function WidgetsListPage() {
                 </Accordion.Control>
                 <Accordion.Panel>
                   {widget.is_active ? (
-                    <WidgetLivePreview widget={widget} />
+                    <WidgetI18nProvider language={widget.default_language || 'ru'}>
+                      <WidgetLivePreview widget={widget} previewHint={t('widgets.form.embed.livePreviewHint')} />
+                    </WidgetI18nProvider>
                   ) : (
                     <Text size="sm" c="dimmed">
                       {t('widgets.list.testingInactiveNotice')}

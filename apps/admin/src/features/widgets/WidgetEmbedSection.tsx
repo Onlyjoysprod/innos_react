@@ -2,11 +2,11 @@ import { Alert, Box, Button, Code, CopyButton, Group, Text } from '@mantine/core
 import { modals } from '@mantine/modals'
 import { notifications } from '../../shared/notifications/notify'
 import type { Widget } from '@innos/api'
+import { WidgetI18nProvider, WidgetLivePreview } from '@innos/widget-ui'
 import { IconAlertCircle, IconCheck, IconCopy, IconRefresh } from '@tabler/icons-react'
 import { useTranslation } from 'react-i18next'
 import { extractErrorMessage } from '../../shared/api/error'
 import { useRegenerateWidgetKey, useWidgetEmbedCode } from './api'
-import { WidgetLivePreview } from './WidgetLivePreview'
 
 interface WidgetEmbedSectionProps {
   widget: Widget
@@ -83,9 +83,11 @@ export function WidgetEmbedSection({ widget, onRegenerated }: WidgetEmbedSection
       </Group>
       <Code block>{isLoading ? '…' : data?.embed_code}</Code>
 
-      <Alert color="yellow" icon={<IconAlertCircle size={16} />} mt="sm">
-        {t('widgets.form.embed.placeholderNotice')}
-      </Alert>
+      {data?.is_placeholder_domain && (
+        <Alert color="yellow" icon={<IconAlertCircle size={16} />} mt="sm">
+          {t('widgets.form.embed.placeholderNotice')}
+        </Alert>
+      )}
 
       <Button
         mt="sm"
@@ -101,7 +103,9 @@ export function WidgetEmbedSection({ widget, onRegenerated }: WidgetEmbedSection
       <Text size="xs" c="dimmed" mt="lg" mb="xs">
         {t('widgets.form.embed.livePreviewLabel')}
       </Text>
-      <WidgetLivePreview widget={widget} />
+      <WidgetI18nProvider language={widget.default_language || 'ru'}>
+        <WidgetLivePreview widget={widget} previewHint={t('widgets.form.embed.livePreviewHint')} />
+      </WidgetI18nProvider>
     </Box>
   )
 }

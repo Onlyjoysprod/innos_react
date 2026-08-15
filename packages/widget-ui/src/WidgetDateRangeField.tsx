@@ -4,7 +4,8 @@ import { useMediaQuery } from '@mantine/hooks'
 import { IconCalendar } from '@tabler/icons-react'
 import { useState, type CSSProperties, type ElementType } from 'react'
 import { useTranslation } from 'react-i18next'
-import { formatDateRu } from '../../shared/utils/date'
+import { useWidgetPortalTarget } from './PortalTargetContext'
+import { formatDateRu } from './shared/date'
 
 interface WidgetDateRangeFieldProps {
   label: string
@@ -48,6 +49,7 @@ export function WidgetDateRangeField({
   onLateCheckoutChange,
 }: WidgetDateRangeFieldProps) {
   const { t } = useTranslation()
+  const portalTarget = useWidgetPortalTarget()
   const [opened, setOpened] = useState(false)
   const [hoveredDate, setHoveredDate] = useState<string | null>(null)
   const [checkIn, checkOut] = value
@@ -98,7 +100,7 @@ export function WidgetDateRangeField({
   }
 
   return (
-    <Popover opened={opened} onChange={setOpened} position="bottom-start" shadow="md">
+    <Popover opened={opened} onChange={setOpened} position="bottom-start" shadow="md" portalProps={{ target: portalTarget }}>
       <Popover.Target>
         <TextInput
           label={label}

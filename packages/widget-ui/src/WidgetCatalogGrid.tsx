@@ -1,11 +1,13 @@
 import { Alert, Avatar, Badge, Box, Card, Group, Select, Skeleton, Stack, Text } from '@mantine/core'
-import { ApiError, useWidgetHotelsList, useWidgetUnitsList, type Widget, type WidgetHotel, type WidgetUnit } from '@innos/api'
+import { ApiError, useWidgetHotelsList, useWidgetUnitsList, type WidgetHotel, type WidgetUnit } from '@innos/api'
 import { IconAlertCircle, IconBuildingSkyscraper, IconCircleCheck } from '@tabler/icons-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
-import { formatMoney } from '../../shared/utils/currency'
+import { useWidgetPortalTarget } from './PortalTargetContext'
+import { formatMoney } from './shared/currency'
 import type { WidgetThemeConfig } from './theme'
+import type { WidgetPreviewSource } from './types'
 import { WidgetBookingModal } from './WidgetBookingModal'
 import { WidgetCardSlider } from './WidgetCardSlider'
 import { WidgetImageLightbox } from './WidgetImageLightbox'
@@ -13,7 +15,7 @@ import { WidgetPhotoCarousel } from './WidgetPhotoCarousel'
 import { WidgetThemedButton } from './WidgetThemedButton'
 
 interface WidgetCatalogGridProps {
-  widget: Widget
+  widget: WidgetPreviewSource
   theme: WidgetThemeConfig
 }
 
@@ -65,6 +67,7 @@ function matchesFilter(unit: WidgetUnit, filter: FilterValue): boolean {
 
 export function WidgetCatalogGrid({ widget, theme }: WidgetCatalogGridProps) {
   const { t } = useTranslation()
+  const portalTarget = useWidgetPortalTarget()
   const widgetKey = widget.widget_key
   const desktopCardsPerView = widget.catalog_cards_per_slide ?? 3
   const [bookingUnitId, setBookingUnitId] = useState<number | null>(null)
@@ -114,6 +117,7 @@ export function WidgetCatalogGrid({ widget, theme }: WidgetCatalogGridProps) {
             value={filter}
             onChange={(value) => setFilter((value as FilterValue) ?? 'all')}
             allowDeselect={false}
+            comboboxProps={{ portalProps: { target: portalTarget } }}
             w={{ base: '100%', sm: 260 }}
             styles={{ input: { borderRadius: theme.container.border_radius } }}
           />

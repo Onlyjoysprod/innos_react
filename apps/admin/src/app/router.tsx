@@ -3,6 +3,7 @@ import { RequireAuth } from '../features/auth/RequireAuth'
 import { BookingsListPage } from '../pages/bookings/BookingsListPage'
 import { ConfirmEmailPage } from '../pages/ConfirmEmailPage'
 import { DashboardPage } from '../pages/DashboardPage'
+import { EmailTemplatesListPage } from '../pages/email-templates/EmailTemplatesListPage'
 import { ForgotPasswordPage } from '../pages/ForgotPasswordPage'
 import { LandingPage } from '../pages/LandingPage'
 import { NotificationsListPage } from '../pages/NotificationsListPage'
@@ -78,6 +79,7 @@ export const router = createBrowserRouter([
           { path: 'notifications', element: <NotificationsListPage /> },
           { path: 'payments', element: <PaymentsListPage /> },
           { path: 'staff', element: <StaffListPage /> },
+          { path: 'email-templates', element: <EmailTemplatesListPage /> },
           { path: 'tariffs', element: <TariffsPage /> },
           { path: 'widgets', element: <WidgetsListPage /> },
           { path: 'profile', element: <ProfilePage /> },

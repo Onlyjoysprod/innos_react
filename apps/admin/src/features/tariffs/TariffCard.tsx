@@ -3,6 +3,7 @@ import type { Tariff } from '@innos/api'
 import {
   IconBuildingSkyscraper,
   IconDoor,
+  IconMail,
   IconPuzzle,
   IconTag,
   IconUsers,
@@ -40,6 +41,12 @@ export function TariffCard({ group, onConnect, isCurrentTrial = false, onStayOnT
       icon: IconWorld,
     },
     { key: 'widgets', label: t('tariffs.card.maxWidgets'), value: group.plan.max_widgets, icon: IconPuzzle },
+    {
+      key: 'emailTemplates',
+      label: t('tariffs.card.maxEmailTemplates'),
+      value: group.plan.max_email_templates,
+      icon: IconMail,
+    },
   ]
 
   // Cheapest-per-day variant is the baseline — longer variants that beat it
