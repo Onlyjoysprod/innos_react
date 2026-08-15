@@ -964,11 +964,18 @@
     }
   },
   "emailTemplates": {
+    "templateType": {
+      "booking_email": "Booking email"
+    },
+    "templateTypeDescription": {
+      "booking_email": "A customizable block in the guest booking email"
+    },
     "list": {
       "title": "Email templates",
-      "hint": "A customizable block in the guest booking email — only one template is active at a time.",
+      "hint": "Only one template can be active per type at a time.",
       "addButton": "Add",
       "columnTitle": "Title",
+      "columnType": "Type",
       "columnFormat": "Format",
       "columnActive": "Active",
       "activateLabel": "Make active",
@@ -981,6 +988,7 @@
       "addTitle": "New template",
       "editTitle": "Edit template",
       "titleLabel": "Block title",
+      "templateTypeLabel": "Template type",
       "contentFormatLabel": "Content format",
       "contentFormatPlain": "Plain text",
       "contentFormatHtml": "HTML",

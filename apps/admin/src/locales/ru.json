@@ -995,11 +995,18 @@
     }
   },
   "emailTemplates": {
+    "templateType": {
+      "booking_email": "Письмо с бронью"
+    },
+    "templateTypeDescription": {
+      "booking_email": "Настраиваемый блок в письме гостю о брони"
+    },
     "list": {
       "title": "Email-шаблоны",
-      "hint": "Настраиваемый блок в письме гостю о брони — активен только один шаблон одновременно.",
+      "hint": "Для каждого типа шаблона активен только один одновременно.",
       "addButton": "Добавить",
       "columnTitle": "Название",
+      "columnType": "Тип",
       "columnFormat": "Формат",
       "columnActive": "Активен",
       "activateLabel": "Сделать активным",
@@ -1012,6 +1019,7 @@
       "addTitle": "Новый шаблон",
       "editTitle": "Редактирование шаблона",
       "titleLabel": "Название блока",
+      "templateTypeLabel": "Тип шаблона",
       "contentFormatLabel": "Формат текста",
       "contentFormatPlain": "Обычный текст",
       "contentFormatHtml": "HTML",

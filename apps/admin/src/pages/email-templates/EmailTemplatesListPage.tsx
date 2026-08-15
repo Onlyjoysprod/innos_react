@@ -16,7 +16,7 @@ import {
 import { useDisclosure, useElementSize } from '@mantine/hooks'
 import { modals } from '@mantine/modals'
 import { notifications } from '../../shared/notifications/notify'
-import { ContentFormatEnum, type EmailTemplate } from '@innos/api'
+import { ContentFormatEnum, TemplateTypeEnum, type EmailTemplate } from '@innos/api'
 import { IconPencil, IconPlus, IconTrash } from '@tabler/icons-react'
 import { keepPreviousData } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -27,7 +27,7 @@ import { extractErrorMessage } from '../../shared/api/error'
 import { listGridBodyRowStyle, stickyListHeaderStyle } from '../../shared/ui/listGrid'
 import { QueryErrorState } from '../../shared/ui/QueryErrorState'
 
-const gridColumns = '1.5fr 1fr 1fr 76px'
+const gridColumns = '1.5fr 1fr 1fr 1fr 76px'
 
 export function EmailTemplatesListPage() {
   const { t } = useTranslation()
@@ -82,6 +82,9 @@ export function EmailTemplatesListPage() {
   }
 
   const totalPages = data ? Math.ceil(data.count / 20) : 0
+
+  const typeLabel = (template: EmailTemplate) =>
+    t(`emailTemplates.templateType.${template.template_type ?? TemplateTypeEnum.booking_email}`)
 
   const formatBadge = (template: EmailTemplate) => (
     <Badge color={template.content_format === ContentFormatEnum.html ? 'grape' : 'blue'} variant="light">
@@ -138,6 +141,7 @@ export function EmailTemplatesListPage() {
         <Box visibleFrom="sm">
           <Box style={{ ...stickyListHeaderStyle(toolbarHeight), display: 'grid', gridTemplateColumns: gridColumns }}>
             <Text fw={600} size="sm">{t('emailTemplates.list.columnTitle')}</Text>
+            <Text fw={600} size="sm">{t('emailTemplates.list.columnType')}</Text>
             <Text fw={600} size="sm">{t('emailTemplates.list.columnFormat')}</Text>
             <Text fw={600} size="sm">{t('emailTemplates.list.columnActive')}</Text>
             <div />
@@ -149,6 +153,7 @@ export function EmailTemplatesListPage() {
               style={{ ...listGridBodyRowStyle, gridTemplateColumns: gridColumns }}
             >
               <Text size="sm" truncate>{template.title}</Text>
+              <Text size="sm" c="dimmed" truncate>{typeLabel(template)}</Text>
               <div>{formatBadge(template)}</div>
               <div>{activeSwitch(template)}</div>
               <Group gap="xs" justify="flex-end">
@@ -170,6 +175,7 @@ export function EmailTemplatesListPage() {
               <Group justify="space-between" wrap="nowrap" align="flex-start">
                 <div>
                   <Text fw={500} size="sm">{template.title}</Text>
+                  <Text size="xs" c="dimmed">{typeLabel(template)}</Text>
                   <Group gap="xs" mt={4}>
                     {formatBadge(template)}
                   </Group>

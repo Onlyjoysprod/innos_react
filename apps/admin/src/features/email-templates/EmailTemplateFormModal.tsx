@@ -1,11 +1,13 @@
-import { Button, Group, Modal, SegmentedControl, Stack, Text, Textarea, TextInput } from '@mantine/core'
+import { Button, Group, Modal, Select, SegmentedControl, Stack, Text, Textarea, TextInput } from '@mantine/core'
 import { notifications } from '../../shared/notifications/notify'
-import { ContentFormatEnum, type EmailTemplate } from '@innos/api'
+import { ContentFormatEnum, TemplateTypeEnum, type EmailTemplate } from '@innos/api'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { extractErrorMessage } from '../../shared/api/error'
 import { useSyncEffect } from '../../shared/utils/useSyncEffect'
 import { useCreateEmailTemplate, useUpdateEmailTemplate } from './api'
+
+const templateTypeOptions = Object.values(TemplateTypeEnum)
 
 interface EmailTemplateFormModalProps {
   opened: boolean
@@ -18,12 +20,14 @@ export function EmailTemplateFormModal({ opened, onClose, template }: EmailTempl
   const isEdit = Boolean(template)
 
   const [title, setTitle] = useState('')
+  const [templateType, setTemplateType] = useState<string>(TemplateTypeEnum.booking_email)
   const [contentFormat, setContentFormat] = useState<string>(ContentFormatEnum.plain)
   const [content, setContent] = useState('')
 
   useSyncEffect([opened, template], () => {
     if (!opened) return
     setTitle(template?.title ?? '')
+    setTemplateType(template?.template_type ?? TemplateTypeEnum.booking_email)
     setContentFormat(template?.content_format ?? ContentFormatEnum.plain)
     setContent(template?.content ?? '')
   })
@@ -38,6 +42,7 @@ export function EmailTemplateFormModal({ opened, onClose, template }: EmailTempl
     if (!isValid) return
     const data = {
       title: title.trim(),
+      template_type: templateType as (typeof TemplateTypeEnum)[keyof typeof TemplateTypeEnum],
       content,
       content_format: contentFormat as (typeof ContentFormatEnum)[keyof typeof ContentFormatEnum],
     }
@@ -69,6 +74,18 @@ export function EmailTemplateFormModal({ opened, onClose, template }: EmailTempl
           label={t('emailTemplates.form.titleLabel')}
           value={title}
           onChange={(e) => setTitle(e.currentTarget.value)}
+          required
+        />
+        <Select
+          label={t('emailTemplates.form.templateTypeLabel')}
+          description={t(`emailTemplates.templateTypeDescription.${templateType}`)}
+          value={templateType}
+          onChange={(value) => value && setTemplateType(value)}
+          data={templateTypeOptions.map((value) => ({
+            value,
+            label: t(`emailTemplates.templateType.${value}`),
+          }))}
+          allowDeselect={false}
           required
         />
         <div>
