@@ -50,7 +50,7 @@ import {
   IconFlame,
   IconUser,
 } from '@tabler/icons-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useWidgetPortalTarget } from './PortalTargetContext'
 import { extractErrorMessage } from './shared/error'
@@ -191,6 +191,7 @@ export function WidgetBookingModal({
   const { t } = useTranslation()
   const isMobile = useMediaQuery('(max-width: 48em)')
   const portalTarget = useWidgetPortalTarget()
+  const contentRef = useRef<HTMLDivElement>(null)
 
   const [step, setStep] = useState<BookingModalStep>('search')
   const [dateRange, setDateRange] = useState<[string | null, string | null]>(
@@ -286,6 +287,15 @@ export function WidgetBookingModal({
 
     setBooking(bookingStatusQuery.data ?? null)
     setStep(polledStatus === 'canceled' ? 'canceled' : 'created')
+  })
+
+  // Mantine's Modal scrolls its own `.mantine-Modal-content` (not the page),
+  // and that scroll position is preserved across a step change by default —
+  // most noticeable on mobile, where picking a unit card near the bottom of
+  // a long "search" results list left the "details" step opening mid-scroll
+  // instead of at its own top.
+  useSyncEffect([step], () => {
+    contentRef.current?.closest<HTMLElement>('.mantine-Modal-content')?.scrollTo({ top: 0 })
   })
 
   const blockedByDomains = [hotelsQuery.error, unitsQuery.error].some(
@@ -510,6 +520,7 @@ export function WidgetBookingModal({
       }
       styles={{ title: { fontSize: 22, fontWeight: 700, flex: 1 } }}
     >
+      <div ref={contentRef}>
       {blockedByDomains ? (
         <Alert color="orange" icon={<IconAlertCircle size={16} />}>
           {t('widgets.form.embed.previewBlockedByDomains')}
@@ -925,6 +936,7 @@ export function WidgetBookingModal({
           )}
         </>
       )}
+      </div>
     </Modal>
   )
 }

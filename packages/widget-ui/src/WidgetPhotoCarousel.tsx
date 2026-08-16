@@ -1,7 +1,9 @@
 import { ActionIcon, Box, Group } from '@mantine/core'
 import { IconChevronLeft, IconChevronRight, IconMaximize } from '@tabler/icons-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { WidgetMediaImage } from './WidgetMediaImage'
+
+const SWIPE_THRESHOLD_PX = 40
 
 interface WidgetPhotoCarouselProps {
   images: readonly string[]
@@ -20,6 +22,12 @@ export function WidgetPhotoCarousel({
   onExpand,
 }: WidgetPhotoCarouselProps) {
   const [index, setIndex] = useState(0)
+  const touchStartX = useRef(0)
+  const touchDeltaX = useRef(0)
+  // Set when a touch gesture just crossed the swipe threshold, so the
+  // synthetic `click` browsers fire after `touchend` doesn't also open the
+  // lightbox — a tap (no swipe) still falls through to the onClick below.
+  const didSwipeRef = useRef(false)
 
   if (images.length === 0) {
     return <WidgetMediaImage src={null} alt={alt} radius={radius} height={height} />
@@ -37,6 +45,34 @@ export function WidgetPhotoCarousel({
     setIndex((i) => (i + 1) % images.length)
   }
 
+  const handleTouchStart = (event: React.TouchEvent) => {
+    if (images.length <= 1) return
+    touchStartX.current = event.touches[0].clientX
+    touchDeltaX.current = 0
+  }
+
+  const handleTouchMove = (event: React.TouchEvent) => {
+    if (images.length <= 1) return
+    touchDeltaX.current = event.touches[0].clientX - touchStartX.current
+  }
+
+  const handleTouchEnd = () => {
+    if (Math.abs(touchDeltaX.current) > SWIPE_THRESHOLD_PX) {
+      didSwipeRef.current = true
+      const direction = touchDeltaX.current < 0 ? 1 : -1
+      setIndex((i) => (i + direction + images.length) % images.length)
+    }
+    touchDeltaX.current = 0
+  }
+
+  const handleClick = () => {
+    if (didSwipeRef.current) {
+      didSwipeRef.current = false
+      return
+    }
+    onExpand?.(activeIndex)
+  }
+
   return (
     <Box
       style={{
@@ -45,8 +81,12 @@ export function WidgetPhotoCarousel({
         borderRadius: radius,
         overflow: 'hidden',
         cursor: onExpand ? 'zoom-in' : undefined,
+        touchAction: 'pan-y',
       }}
-      onClick={onExpand ? () => onExpand(activeIndex) : undefined}
+      onClick={onExpand ? handleClick : undefined}
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
     >
       <img
         key={activeIndex}

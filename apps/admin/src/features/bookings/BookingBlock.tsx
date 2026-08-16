@@ -166,8 +166,21 @@ export function BookingBlock({
                 height: topHandleHeight,
                 cursor: 'grab',
                 touchAction: 'none',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
               }}
-            />
+            >
+              <Box
+                style={{
+                  width: isMobile ? 28 : 18,
+                  height: 3,
+                  borderRadius: 2,
+                  backgroundColor: 'rgba(0, 0, 0, 0.35)',
+                  pointerEvents: 'none',
+                }}
+              />
+            </Box>
           )}
           {canDrag && (
             <Box

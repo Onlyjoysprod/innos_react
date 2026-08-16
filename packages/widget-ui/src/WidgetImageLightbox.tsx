@@ -68,6 +68,7 @@ export function WidgetImageLightbox({
           alignItems: 'center',
           justifyContent: 'center',
         }}
+        onClick={onClose}
       >
         <ActionIcon
           variant="filled"
@@ -106,6 +107,7 @@ export function WidgetImageLightbox({
           alt={alt}
           className="widget-carousel-fade"
           style={{ maxWidth: '92%', maxHeight: '88%', objectFit: 'contain', display: 'block' }}
+          onClick={(event) => event.stopPropagation()}
         />
 
         {images.length > 1 && (
@@ -123,7 +125,10 @@ export function WidgetImageLightbox({
                 left: 16,
                 ['--widget-icon-base-transform' as string]: 'translateY(-50%)',
               }}
-              onClick={() => setIndex((i) => (i - 1 + images.length) % images.length)}
+              onClick={(event) => {
+                event.stopPropagation()
+                setIndex((i) => (i - 1 + images.length) % images.length)
+              }}
             >
               <IconChevronLeft size={24} />
             </ActionIcon>
@@ -140,7 +145,10 @@ export function WidgetImageLightbox({
                 right: 16,
                 ['--widget-icon-base-transform' as string]: 'translateY(-50%)',
               }}
-              onClick={() => setIndex((i) => (i + 1) % images.length)}
+              onClick={(event) => {
+                event.stopPropagation()
+                setIndex((i) => (i + 1) % images.length)
+              }}
             >
               <IconChevronRight size={24} />
             </ActionIcon>
