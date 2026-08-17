@@ -27,18 +27,24 @@ const TYPE_COLORS: Record<string, string> = {
 interface BalanceTransactionsTabProps {
   stickyTop: number
   blockedForSuperuser: boolean
+  // Separate from `blockedForSuperuser` because that flag reads false while
+  // the parent's `me` is still loading (unknown, not confirmed unblocked) —
+  // firing these act-as-scoped queries on that false would 400 for a
+  // superuser who hasn't picked an owner yet, one beat before the flag flips
+  // to true. `queriesEnabled` additionally requires `me` to have resolved.
+  queriesEnabled: boolean
 }
 
-export function BalanceTransactionsTab({ stickyTop, blockedForSuperuser }: BalanceTransactionsTabProps) {
+export function BalanceTransactionsTab({ stickyTop, blockedForSuperuser, queriesEnabled }: BalanceTransactionsTabProps) {
   const { t } = useTranslation()
   const [page, setPage] = useState(1)
 
   const { data: stats } = useV1DashboardStatsRetrieve(undefined, {
-    query: { enabled: !blockedForSuperuser },
+    query: { enabled: queriesEnabled },
   })
   const { data, isLoading, isFetching, isError, error, refetch } = useV1TransactionsList(
     { page },
-    { query: { placeholderData: keepPreviousData, enabled: !blockedForSuperuser } },
+    { query: { placeholderData: keepPreviousData, enabled: queriesEnabled } },
   )
 
   if (blockedForSuperuser) {

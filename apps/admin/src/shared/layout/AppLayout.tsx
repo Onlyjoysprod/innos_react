@@ -37,6 +37,7 @@ import { setLanguage } from '../../app/i18n'
 import { logoutRequest } from '../../features/auth/api'
 import { useAuthStore } from '../../features/auth/store'
 import { HeaderSubscriptionSummary, SubscriptionSummaryDetails } from '../../features/dashboard/HeaderSubscriptionSummary'
+import { HelpButton } from '../../features/help/HelpButton'
 import { NotificationCenterButton } from '../../features/notifications/NotificationCenterButton'
 import { OwnerSwitcher } from '../../features/superuser/OwnerSwitcher'
 import { NotificationHistoryButton } from '../notifications/NotificationHistoryButton'
@@ -56,11 +57,18 @@ export function AppLayout() {
   const { t, i18n } = useTranslation()
   const actAsUserId = useActAsStore((state) => state.actAsUserId)
   const blockedForSuperuser = Boolean(user?.is_superuser) && !actAsUserId
+  // While `user` is still loading, `blockedForSuperuser` reads as false
+  // (Boolean(undefined) === false) — not "confirmed not blocked", just
+  // "unknown yet". Gating act-as-scoped queries on it alone would fire them
+  // one beat too early for a superuser who hasn't picked an owner, 400ing
+  // with "X-Act-As-User header required" before `user` resolves and the gate
+  // flips shut. Requiring `user` to be loaded first closes that window.
+  const queriesEnabled = Boolean(user) && !blockedForSuperuser
   // Fetched once here (not inside HeaderSubscriptionSummary) so the same
   // data can also feed the mobile profile-menu block below — same
   // query key either way, so this isn't a duplicate network request.
   const { data: dashboardStats } = useV1DashboardStatsRetrieve(undefined, {
-    query: { enabled: !blockedForSuperuser },
+    query: { enabled: queriesEnabled },
   })
 
   useEffect(() => {
@@ -109,7 +117,7 @@ export function AppLayout() {
 
             <HeaderSubscriptionSummary stats={dashboardStats} />
 
-            <NotificationCenterButton enabled={!blockedForSuperuser} />
+            <NotificationCenterButton enabled={queriesEnabled} />
 
             <NotificationHistoryButton />
 
@@ -267,7 +275,8 @@ export function AppLayout() {
         <Outlet />
       </AppShell.Main>
 
-      {!blockedForSuperuser && <PostRegistrationTariffPrompt />}
+      {queriesEnabled && <PostRegistrationTariffPrompt />}
+      <HelpButton />
     </AppShell>
   )
 }

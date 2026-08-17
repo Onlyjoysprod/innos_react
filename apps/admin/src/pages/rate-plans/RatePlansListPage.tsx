@@ -58,6 +58,11 @@ export function RatePlansListPage() {
   const { data: me } = useV1UsersMeRetrieve()
   const actAsUserId = useActAsStore((state) => state.actAsUserId)
   const blockedForSuperuser = Boolean(me?.is_superuser) && !actAsUserId
+  // `blockedForSuperuser` reads false while `me` is still loading (unknown,
+  // not confirmed unblocked) — act-as-scoped queries need `Boolean(me)` too,
+  // or a superuser without a chosen owner fires them one beat too early and
+  // gets a 400 "X-Act-As-User header required".
+  const queriesEnabled = Boolean(me) && !blockedForSuperuser
 
   const {
     data,
@@ -68,7 +73,7 @@ export function RatePlansListPage() {
     refetch,
   } = useV1RatePlansList(
     { page },
-    { query: { placeholderData: keepPreviousData, enabled: !blockedForSuperuser } },
+    { query: { placeholderData: keepPreviousData, enabled: queriesEnabled } },
   )
 
   const destroyMutation = useV1RatePlansDestroy()

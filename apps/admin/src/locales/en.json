@@ -45,6 +45,31 @@
     "markReadButton": "Mark as read",
     "viewDetailsButton": "Details"
   },
+  "help": {
+    "buttonAriaLabel": "Help",
+    "popover": {
+      "title": "Help",
+      "knowledgeBase": "Knowledge base"
+    },
+    "center": {
+      "title": "Knowledge base",
+      "searchPlaceholder": "What do you want to know?",
+      "noResults": "No results. Try a different search.",
+      "backButton": "Back to knowledge base"
+    },
+    "sections": {
+      "gettingStarted": "Getting started",
+      "hotelsUnits": "Hotels and units",
+      "ratePlans": "Rate plans and pricing",
+      "bookings": "Bookings",
+      "guests": "Guests",
+      "widget": "Booking widget",
+      "payments": "Payments",
+      "staff": "Staff",
+      "emailTemplates": "Email templates",
+      "profileSettings": "Profile settings"
+    }
+  },
   "nav": {
     "dashboard": "Dashboard",
     "hotels": "Hotels",
@@ -652,7 +677,7 @@
       "penaltyLabel": "Cancellation penalty per the rate plan's rules: {{amount}}",
       "paidLabel": "Paid: {{amount}}",
       "serviceFeeAutoRefund": "The {{amount}} service fee will be refunded to the guest automatically",
-      "serviceFeeManualRefund": "Automatic service fee ({{amount}}) refund isn't available for this booking. If you believe it should be refunded, file a request in the Payments section (Booking #{{number}}).",
+      "serviceFeeManualRefund": "Automatic service fee ({{amount}}) refund isn't available. If you believe it should be refunded, file a request in the Payments section (Booking #{{number}}).",
       "refundAmountLabel": "Refund amount to the guest",
       "refundAmountHint": "Per the rate plan's cancellation rules, {{amount}} is due back to the guest — change this amount if you want",
       "refundPenaltyButton": "Withhold penalty",
@@ -882,7 +907,11 @@
       "requestRefundConfirmTitle": "Send a refund request to support?",
       "requestRefundConfirmBody": "The platform handles service fee refunds, not you — we'll send a request to support for manual processing. Sending it again won't change anything.",
       "requestRefundSuccessMessage": "Refund request sent",
-      "requestRefundAlreadySent": "Already requested on {{date}}"
+      "requestRefundAlreadySent": "Already requested on {{date}}",
+      "approveRefundButton": "Refund service fee",
+      "approveRefundConfirmTitle": "Refund the service fee to the guest?",
+      "approveRefundConfirmBody": "{{amount}} will actually be refunded to the guest through the payment provider. This action cannot be undone.",
+      "approveRefundSuccessMessage": "Service fee refunded"
     },
     "tabs": {
       "payments": "Payments",

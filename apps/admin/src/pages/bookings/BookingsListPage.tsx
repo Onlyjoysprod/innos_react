@@ -54,6 +54,11 @@ export function BookingsListPage() {
   const { data: me } = useV1UsersMeRetrieve()
   const actAsUserId = useActAsStore((state) => state.actAsUserId)
   const blockedForSuperuser = Boolean(me?.is_superuser) && !actAsUserId
+  // `blockedForSuperuser` reads false while `me` is still loading (unknown,
+  // not confirmed unblocked) — act-as-scoped queries need `Boolean(me)` too,
+  // or a superuser without a chosen owner fires them one beat too early and
+  // gets a 400 "X-Act-As-User header required".
+  const queriesEnabled = Boolean(me) && !blockedForSuperuser
 
   // Deep link from a notification (see features/notifications/targetPath.ts)
   // — the bookings list has no id-based filter param on the backend, so
@@ -73,7 +78,7 @@ export function BookingsListPage() {
     )
   }
 
-  const { data: hotelsData } = useV1HotelsList({ page: 1 }, { query: { enabled: !blockedForSuperuser } })
+  const { data: hotelsData } = useV1HotelsList({ page: 1 }, { query: { enabled: queriesEnabled } })
   const hotelOptions = (hotelsData?.results ?? []).map((h) => ({ value: String(h.id), label: h.name }))
 
   const {
@@ -94,11 +99,11 @@ export function BookingsListPage() {
       created_at_before: createdAtRange[1] ?? undefined,
       page,
     },
-    { query: { placeholderData: keepPreviousData, enabled: !blockedForSuperuser && bookingIdFilter == null } },
+    { query: { placeholderData: keepPreviousData, enabled: queriesEnabled && bookingIdFilter == null } },
   )
 
   const singleBookingQuery = useBooking(bookingIdFilter ?? 0, {
-    query: { enabled: bookingIdFilter != null && !blockedForSuperuser },
+    query: { enabled: bookingIdFilter != null && queriesEnabled },
   })
 
   const isSingleView = bookingIdFilter != null

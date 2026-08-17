@@ -30,6 +30,7 @@ import {
   type V1PaymentsListParams,
 } from '@innos/api'
 import {
+  IconCash,
   IconCheck,
   IconDownload,
   IconFilter,
@@ -97,6 +98,11 @@ export function PaymentsListPage() {
   const { data: me } = useV1UsersMeRetrieve()
   const actAsUserId = useActAsStore((state) => state.actAsUserId)
   const blockedForSuperuser = Boolean(me?.is_superuser) && !actAsUserId
+  // `blockedForSuperuser` reads false while `me` is still loading (unknown,
+  // not confirmed unblocked) — act-as-scoped queries need `Boolean(me)` too,
+  // or a superuser without a chosen owner fires them one beat too early and
+  // gets a 400 "X-Act-As-User header required".
+  const queriesEnabled = Boolean(me) && !blockedForSuperuser
 
   // Deep link from a notification (see features/notifications/targetPath.ts)
   // — booking_id is a real, already-supported filter, independent of the
@@ -126,7 +132,7 @@ export function PaymentsListPage() {
   }
 
   const { data, isLoading, isFetching, isError, error, refetch } = useV1PaymentsList(queryParams, {
-    query: { placeholderData: keepPreviousData, enabled: !blockedForSuperuser },
+    query: { placeholderData: keepPreviousData, enabled: queriesEnabled },
   })
 
   const retryMutation = useRetryPayment()
@@ -195,6 +201,34 @@ export function PaymentsListPage() {
             color: 'green',
             message: t('payments.list.requestRefundSuccessMessage'),
           })
+        } catch (err) {
+          notifications.show({ color: 'red', message: extractErrorMessage(err) })
+        }
+      },
+    })
+  }
+
+  // Superuser-only: actually executes the service_fee refund (POST /refund/,
+  // same call as handleRefund) once support has reviewed the owner's request
+  // from handleRequestRefund. Real money moves through the acquiring provider
+  // here, unlike the manual-payment refund's pure bookkeeping — hence the
+  // different confirmation copy.
+  const handleApproveRefund = (payment: Payment) => {
+    modals.openConfirmModal({
+      title: t('payments.list.approveRefundConfirmTitle'),
+      children: (
+        <Text size="sm">
+          {t('payments.list.approveRefundConfirmBody', {
+            amount: formatMoney(payment.amount, payment.currency),
+          })}
+        </Text>
+      ),
+      labels: { confirm: t('common.confirm'), cancel: t('common.cancel') },
+      confirmProps: { color: 'red' },
+      onConfirm: async () => {
+        try {
+          await refundMutation.mutateAsync(payment.id)
+          notifications.show({ color: 'green', message: t('payments.list.approveRefundSuccessMessage') })
         } catch (err) {
           notifications.show({ color: 'red', message: extractErrorMessage(err) })
         }
@@ -274,6 +308,17 @@ export function PaymentsListPage() {
             </ActionIcon>
           </Tooltip>
         ))}
+      {payment.payment_type === PaymentTypeEnum.service_fee &&
+        payment.status === PaymentStatusEnum.paid &&
+        payment.booking_status === BookingStatusEnum.canceled &&
+        Boolean(payment.refund_requested_at) &&
+        me?.is_superuser && (
+          <Tooltip label={t('payments.list.approveRefundButton')}>
+            <ActionIcon variant="subtle" color="red" onClick={() => handleApproveRefund(payment)}>
+              <IconCash size={16} />
+            </ActionIcon>
+          </Tooltip>
+        )}
     </Group>
   )
 
@@ -561,7 +606,11 @@ export function PaymentsListPage() {
         </Tabs.Panel>
 
         <Tabs.Panel value="balance" pt="md">
-          <BalanceTransactionsTab stickyTop={tabsListHeight} blockedForSuperuser={blockedForSuperuser} />
+          <BalanceTransactionsTab
+            stickyTop={tabsListHeight}
+            blockedForSuperuser={blockedForSuperuser}
+            queriesEnabled={queriesEnabled}
+          />
         </Tabs.Panel>
       </Tabs>
     </Stack>

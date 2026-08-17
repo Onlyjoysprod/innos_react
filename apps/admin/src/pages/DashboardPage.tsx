@@ -19,6 +19,10 @@ export function DashboardPage() {
   const { data: me } = useV1UsersMeRetrieve()
   const actAsUserId = useActAsStore((state) => state.actAsUserId)
   const blockedForSuperuser = Boolean(me?.is_superuser) && !actAsUserId
+  // See the matching comment in AppLayout.tsx — `blockedForSuperuser` reads
+  // false while `me` is still loading (unknown, not confirmed unblocked), so
+  // act-as-scoped queries need `Boolean(me)` too or they fire one beat early.
+  const queriesEnabled = Boolean(me) && !blockedForSuperuser
 
   // Owned here (not inside DashboardChessboard) so the mobile "Добавить
   // бронирование" button below — next to the page title, freeing up the
@@ -60,13 +64,13 @@ export function DashboardPage() {
         </Tabs.List>
 
         <Tabs.Panel value="summary" pt="md">
-          <DashboardSummary blockedForSuperuser={blockedForSuperuser} />
+          <DashboardSummary queriesEnabled={queriesEnabled} />
         </Tabs.Panel>
 
         <Tabs.Panel value="chessboard" pt="md">
           <DashboardChessboard
             me={me}
-            blockedForSuperuser={blockedForSuperuser}
+            queriesEnabled={queriesEnabled}
             bookingModalOpened={bookingModalOpened}
             onBookingModalOpenedChange={setBookingModalOpened}
           />

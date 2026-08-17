@@ -47,6 +47,31 @@
     "markReadButton": "Отметить прочитанным",
     "viewDetailsButton": "Подробнее"
   },
+  "help": {
+    "buttonAriaLabel": "Помощь",
+    "popover": {
+      "title": "Помощь",
+      "knowledgeBase": "База знаний"
+    },
+    "center": {
+      "title": "База знаний",
+      "searchPlaceholder": "Что вы хотите узнать?",
+      "noResults": "Ничего не найдено. Попробуйте другой запрос.",
+      "backButton": "Назад в базу знаний"
+    },
+    "sections": {
+      "gettingStarted": "Начало работы",
+      "hotelsUnits": "Отели и юниты",
+      "ratePlans": "Тарифы и цены",
+      "bookings": "Бронирования",
+      "guests": "Гости",
+      "widget": "Виджет бронирования",
+      "payments": "Оплаты",
+      "staff": "Сотрудники",
+      "emailTemplates": "Email-шаблоны",
+      "profileSettings": "Настройки профиля"
+    }
+  },
   "nav": {
     "dashboard": "Дашборд",
     "hotels": "Отели",
@@ -682,7 +707,7 @@
       "penaltyLabel": "Штраф за отмену по правилам тарифа: {{amount}}",
       "paidLabel": "Оплачено: {{amount}}",
       "serviceFeeAutoRefund": "Сервисный сбор {{amount}} будет возвращён гостю автоматически",
-      "serviceFeeManualRefund": "Автоматический возврат сервисного сбора ({{amount}}) недоступен для этой брони. Если вы уверены, что он должен быть возвращён, оставьте заявку в разделе платежей (Бронь №{{number}}).",
+      "serviceFeeManualRefund": "Автоматический возврат сервисного сбора ({{amount}}) не предусмотрен. Если вы уверены, что он должен быть возвращён, оставьте заявку в разделе платежей (Бронь №{{number}}).",
       "refundAmountLabel": "Сумма возврата гостю",
       "refundAmountHint": "Согласно настройкам тарифа, к возврату гостю положено {{amount}} — при желании вы можете изменить эту сумму",
       "refundPenaltyButton": "Удержать штраф",
@@ -913,7 +938,11 @@
       "requestRefundConfirmTitle": "Отправить заявку на возврат в поддержку?",
       "requestRefundConfirmBody": "Возврат сервисного сбора выполняет платформа, а не вы — мы отправим заявку в поддержку на ручную обработку. Повторная отправка ничего не изменит.",
       "requestRefundSuccessMessage": "Заявка на возврат отправлена",
-      "requestRefundAlreadySent": "Заявка уже отправлена {{date}}"
+      "requestRefundAlreadySent": "Заявка уже отправлена {{date}}",
+      "approveRefundButton": "Вернуть сервисный сбор",
+      "approveRefundConfirmTitle": "Вернуть сервисный сбор гостю?",
+      "approveRefundConfirmBody": "{{amount}} будет реально возвращено гостю через платёжного провайдера. Это действие необратимо.",
+      "approveRefundSuccessMessage": "Сервисный сбор возвращён"
     },
     "tabs": {
       "payments": "Платежи",

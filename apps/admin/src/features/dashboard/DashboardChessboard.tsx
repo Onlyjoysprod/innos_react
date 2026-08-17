@@ -38,7 +38,7 @@ import {
 
 interface DashboardChessboardProps {
   me: User | undefined
-  blockedForSuperuser: boolean
+  queriesEnabled: boolean
   // Owned by DashboardPage (not here) so the mobile "Добавить бронирование"
   // button — moved up next to the page title, see DashboardPage.tsx — can
   // open the same modal as this component's own desktop-only button.
@@ -48,7 +48,7 @@ interface DashboardChessboardProps {
 
 export function DashboardChessboard({
   me,
-  blockedForSuperuser,
+  queriesEnabled,
   bookingModalOpened,
   onBookingModalOpenedChange,
 }: DashboardChessboardProps) {
@@ -80,7 +80,7 @@ export function DashboardChessboard({
 
   const { data: unitsData } = useV1UnitsList(
     { page: 1, page_size: 200 },
-    { query: { enabled: !blockedForSuperuser } },
+    { query: { enabled: queriesEnabled } },
   )
   // Archived units (is_active=false) are excluded from the default list —
   // only fetched at all once the toggle below is on, and rendered as one
@@ -89,13 +89,13 @@ export function DashboardChessboard({
   // bookings' sake, not as part of the owner's real inventory structure.
   const { data: archivedUnitsData } = useV1UnitsList(
     { page: 1, page_size: 200, is_active: false },
-    { query: { enabled: !blockedForSuperuser && showArchived } },
+    { query: { enabled: queriesEnabled && showArchived } },
   )
   const { data: categoriesData } = useV1UnitCategoriesList(
     { page: 1, page_size: 200 },
-    { query: { enabled: !blockedForSuperuser } },
+    { query: { enabled: queriesEnabled } },
   )
-  const { data: hotelsData } = useV1HotelsList({ page: 1 }, { query: { enabled: !blockedForSuperuser } })
+  const { data: hotelsData } = useV1HotelsList({ page: 1 }, { query: { enabled: queriesEnabled } })
 
   const [selectedTimezone, setSelectedTimezone] = useState<string | undefined>(undefined)
   const timeZone = selectedTimezone ?? me?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -142,12 +142,12 @@ export function DashboardChessboard({
     // keepPreviousData matters here specifically for drag-across-month —
     // without it, the grid would blank out mid-drag every time the auto
     // month-switch refetches, instead of just quietly swapping in place.
-    { query: { enabled: !blockedForSuperuser, placeholderData: keepPreviousData } },
+    { query: { enabled: queriesEnabled, placeholderData: keepPreviousData } },
   )
 
   const { data: pricingAvailability } = useV1BookingsPricingAvailabilityRetrieve(
     { start_date: startDate, end_date: endDate, include_archived: showArchived || undefined },
-    { query: { enabled: !blockedForSuperuser } },
+    { query: { enabled: queriesEnabled } },
   )
 
   // Functional update — this same closure is captured ONCE by a chessboard

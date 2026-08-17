@@ -5,6 +5,8 @@ import { ConfirmEmailPage } from '../pages/ConfirmEmailPage'
 import { DashboardPage } from '../pages/DashboardPage'
 import { EmailTemplatesListPage } from '../pages/email-templates/EmailTemplatesListPage'
 import { ForgotPasswordPage } from '../pages/ForgotPasswordPage'
+import { HelpArticlePage } from '../pages/help/HelpArticlePage'
+import { HelpCenterPage } from '../pages/help/HelpCenterPage'
 import { LandingPage } from '../pages/LandingPage'
 import { NotificationsListPage } from '../pages/NotificationsListPage'
 import { GuestsListPage } from '../pages/guests/GuestsListPage'
@@ -76,6 +78,8 @@ export const router = createBrowserRouter([
           { path: 'rate-plans/:ratePlanId/calendar', element: <RatePlanCalendarPage /> },
           { path: 'bookings', element: <BookingsListPage /> },
           { path: 'guests', element: <GuestsListPage /> },
+          { path: 'help', element: <HelpCenterPage /> },
+          { path: 'help/:slug', element: <HelpArticlePage /> },
           { path: 'notifications', element: <NotificationsListPage /> },
           { path: 'payments', element: <PaymentsListPage /> },
           { path: 'staff', element: <StaffListPage /> },

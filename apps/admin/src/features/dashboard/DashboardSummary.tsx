@@ -55,7 +55,7 @@ function UpcomingBookingRow({ booking, date }: UpcomingBookingRowProps) {
 }
 
 interface DashboardSummaryProps {
-  blockedForSuperuser: boolean
+  queriesEnabled: boolean
 }
 
 interface StatTileProps {
@@ -89,7 +89,7 @@ function toYearMonth(date: Date): string {
 
 type Period = 'all' | 'month'
 
-export function DashboardSummary({ blockedForSuperuser }: DashboardSummaryProps) {
+export function DashboardSummary({ queriesEnabled }: DashboardSummaryProps) {
   const { t } = useTranslation()
 
   const [period, setPeriod] = useState<Period>('all')
@@ -103,10 +103,10 @@ export function DashboardSummary({ blockedForSuperuser }: DashboardSummaryProps)
     refetch,
   } = useV1DashboardStatsRetrieve(
     period === 'month' ? { month: toYearMonth(selectedMonth) } : undefined,
-    { query: { enabled: !blockedForSuperuser } },
+    { query: { enabled: queriesEnabled } },
   )
 
-  const { data: upcoming } = useV1DashboardUpcomingRetrieve({ query: { enabled: !blockedForSuperuser } })
+  const { data: upcoming } = useV1DashboardUpcomingRetrieve({ query: { enabled: queriesEnabled } })
 
   if (isError) {
     return <QueryErrorState message={extractErrorMessage(error)} onRetry={() => refetch()} />

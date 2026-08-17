@@ -62,17 +62,22 @@ export function UnitsListPage() {
   const { data: me } = useV1UsersMeRetrieve()
   const actAsUserId = useActAsStore((state) => state.actAsUserId)
   const blockedForSuperuser = Boolean(me?.is_superuser) && !actAsUserId
+  // `blockedForSuperuser` reads false while `me` is still loading (unknown,
+  // not confirmed unblocked) — act-as-scoped queries need `Boolean(me)` too,
+  // or a superuser without a chosen owner fires them one beat too early and
+  // gets a 400 "X-Act-As-User header required".
+  const queriesEnabled = Boolean(me) && !blockedForSuperuser
 
-  const { data: hotelsData } = useV1HotelsList({ page: 1 }, { query: { enabled: !blockedForSuperuser } })
+  const { data: hotelsData } = useV1HotelsList({ page: 1 }, { query: { enabled: queriesEnabled } })
   // GET /hotels/ hides archived hotels by default now, same as units — a
   // second fetch keeps the name lookup below working for a unit whose own
   // hotel got archived (e.g. cascaded along with it), which only ever shows
   // up under the "Архивные" filter anyway.
   const { data: archivedHotelsData } = useV1HotelsList(
     { page: 1, is_active: false },
-    { query: { enabled: !blockedForSuperuser } },
+    { query: { enabled: queriesEnabled } },
   )
-  const { data: categoriesData } = useV1UnitCategoriesList({}, { query: { enabled: !blockedForSuperuser } })
+  const { data: categoriesData } = useV1UnitCategoriesList({}, { query: { enabled: queriesEnabled } })
   const {
     data,
     isLoading,
@@ -87,7 +92,7 @@ export function UnitsListPage() {
       is_active: statusFilter === 'archived' ? false : undefined,
       page,
     },
-    { query: { placeholderData: keepPreviousData, enabled: !blockedForSuperuser } },
+    { query: { placeholderData: keepPreviousData, enabled: queriesEnabled } },
   )
 
   const setActiveMutation = useSetUnitActive()

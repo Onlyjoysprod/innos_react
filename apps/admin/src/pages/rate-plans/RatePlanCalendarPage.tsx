@@ -40,9 +40,14 @@ export function RatePlanCalendarPage() {
   const { data: me } = useV1UsersMeRetrieve()
   const actAsUserId = useActAsStore((state) => state.actAsUserId)
   const blockedForSuperuser = Boolean(me?.is_superuser) && !actAsUserId
+  // `blockedForSuperuser` reads false while `me` is still loading (unknown,
+  // not confirmed unblocked) — act-as-scoped queries need `Boolean(me)` too,
+  // or a superuser without a chosen owner fires them one beat too early and
+  // gets a 400 "X-Act-As-User header required".
+  const queriesEnabled = Boolean(me) && !blockedForSuperuser
 
   const { data: ratePlan, isLoading: isRatePlanLoading } = useV1RatePlansRetrieve(id, {
-    query: { enabled: !blockedForSuperuser },
+    query: { enabled: queriesEnabled },
   })
 
   const [cursor, setCursor] = useState(() => {
@@ -56,13 +61,13 @@ export function RatePlanCalendarPage() {
 
   const { data: unitsData } = useV1UnitsList(
     { page: 1, page_size: 200 },
-    { query: { enabled: !blockedForSuperuser } },
+    { query: { enabled: queriesEnabled } },
   )
   const { data: categoriesData } = useV1UnitCategoriesList(
     { page: 1, page_size: 200 },
-    { query: { enabled: !blockedForSuperuser } },
+    { query: { enabled: queriesEnabled } },
   )
-  const { data: hotelsData } = useV1HotelsList({ page: 1 }, { query: { enabled: !blockedForSuperuser } })
+  const { data: hotelsData } = useV1HotelsList({ page: 1 }, { query: { enabled: queriesEnabled } })
 
   const [selectedTimezone, setSelectedTimezone] = useState<string | undefined>(undefined)
   const timeZone = selectedTimezone ?? me?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -82,7 +87,7 @@ export function RatePlanCalendarPage() {
   } = useV1RatePlansCalendarRetrieve(
     id,
     { unit_ids: attachedUnitIdList.join(','), start_date: startDate, end_date: endDate },
-    { query: { enabled: !blockedForSuperuser && attachedUnitIdList.length > 0 } },
+    { query: { enabled: queriesEnabled && attachedUnitIdList.length > 0 } },
   )
 
   const baseRows = buildUnitGroupRows(attachedUnits, categoriesData?.results ?? [], hotelsData?.results ?? [], {
