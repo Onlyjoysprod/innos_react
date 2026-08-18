@@ -2,13 +2,13 @@
 
 The "Guests" section is a shared directory of every guest ever entered on a booking, with a search by name, email, and phone.
 
-![List of guests](/help/guests/list.jpg)
+![List of guests](/help/guests/list-en.jpg)
 
 ## Guest data
 
 Adding or editing a guest exposes the following fields:
 
-![Guest form](/help/guests/form.jpg)
+![Guest form](/help/guests/form-en.jpg)
 
 Only last and first name are required. Everything else — email, phone, date of birth, gender, citizenship, document type and number — can be filled in as needed, for example at check-in.
 

@@ -2,13 +2,13 @@
 
 When a guest books a unit, they can automatically receive an email with the booking details. The "Email templates" section lets you add your own block of text to that email — for example, check-in instructions or a personal offer.
 
-![List of templates](/help/email-templates/list.jpg)
+![List of templates](/help/email-templates/list-en.jpg)
 
 ## Creating a template
 
 Click "Add" and fill in:
 
-![Template form](/help/email-templates/form.jpg)
+![Template form](/help/email-templates/form-en.jpg)
 
 - **Block title** — for your own reference; the guest doesn't see it.
 - **Template type** — which email the block is added to (currently one type is available — "Booking email").

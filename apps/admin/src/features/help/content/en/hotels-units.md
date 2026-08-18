@@ -6,13 +6,13 @@ In innOS, anything that can be booked is called a "unit" — it can be a room in
 
 The "Hotels" section lists all your properties.
 
-![List of hotels](/help/hotels-units/hotels-list.jpg)
+![List of hotels](/help/hotels-units/hotels-list-en.jpg)
 
 Click "Add hotel" and fill in the basics: name, property type, country, city, address, contacts. Timezone, language, and check-in/check-out time can be left blank — they'll be inherited from your profile settings.
 
 Each hotel's page has three tabs:
 
-![Hotel detail page](/help/hotels-units/hotel-detail.jpg)
+![Hotel detail page](/help/hotels-units/hotel-detail-en.jpg)
 
 - **Categories** — groups of rooms that share the same characteristics (e.g. "Standard", "Deluxe"). Handy when several rooms share a description and photos, so you don't have to upload them separately for each one.
 - **Units** — the hotel's actual bookable rooms.
@@ -22,11 +22,11 @@ Each hotel's page has three tabs:
 
 All units — hotel rooms and standalone units alike — are also listed together in the "Units" section in the left menu, with a hotel filter.
 
-![List of a hotel's units](/help/hotels-units/units-list.jpg)
+![List of a hotel's units](/help/hotels-units/units-list-en.jpg)
 
 Click "Add unit" to open the unit form:
 
-![Unit form](/help/hotels-units/unit-form.jpg)
+![Unit form](/help/hotels-units/unit-form-en.jpg)
 
 The required fields are a hotel (or "Standalone unit" if it doesn't belong to any hotel), a name, and adult capacity. Everything else can be filled in later:
 

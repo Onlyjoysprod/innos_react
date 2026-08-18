@@ -6,7 +6,7 @@ The easiest way to manage bookings is the chessboard — a visual occupancy cale
 
 The "Chessboard" tab on the dashboard shows every unit as a row and the days of the month as columns. Each booking is a colored block spanning its dates.
 
-![Booking chessboard](/help/bookings/chessboard.jpg)
+![Booking chessboard](/help/bookings/chessboard-en.jpg)
 
 - Click an empty cell, or click "Add booking", to create a new booking.
 - Click an existing booking to open its detail card.
@@ -19,7 +19,7 @@ When creating a booking manually, you can send the guest an email with its detai
 
 Clicking a booking opens a detail card:
 
-![Booking detail card](/help/bookings/booking-detail.jpg)
+![Booking detail card](/help/bookings/booking-detail-en.jpg)
 
 From there you can view and edit: dates, check-in status, guest list, additional services, amount and payment, deposit, and a comment. It also has "Confirm"/"Void" buttons and "Send booking to guest" (emails the booking details).
 
@@ -27,7 +27,7 @@ From there you can view and edit: dates, check-in status, guest list, additional
 
 The "Bookings" section in the left menu is a table of every booking, with filters by status, hotel, check-in and creation date ranges, and a search by guest/unit/hotel.
 
-![List of bookings](/help/bookings/list.jpg)
+![List of bookings](/help/bookings/list-en.jpg)
 
 ### Booking statuses
 

@@ -6,7 +6,7 @@ This article gets you up and running with innOS: register an account, confirm yo
 
 Go to the registration page and fill in the basic information: username, email, phone, company name, and password.
 
-![Registration form](/help/getting-started/register.jpg)
+![Registration form](/help/getting-started/register-en.jpg)
 
 The "Optional" section doesn't need to be filled in right away — this data (legal name, tax ID, timezone, currency, language, default check-in/check-out time) can always be set or changed later in your profile.
 
@@ -22,7 +22,7 @@ If the email doesn't arrive, the registration page has a "Didn't get the email?"
 
 Sign in with your username (or email) and password.
 
-![Login form](/help/getting-started/login.jpg)
+![Login form](/help/getting-started/login-en.jpg)
 
 Check "Remember me" if you don't want to re-enter your password on every visit.
 
@@ -30,7 +30,7 @@ Check "Remember me" if you don't want to re-enter your password on every visit.
 
 A free trial period is available right after your account is confirmed. To keep working after it ends, or to switch to a tariff with higher limits (number of hotels, units, managers, etc.), go to the "Tariffs" section.
 
-![List of tariffs](/help/getting-started/tariffs.jpg)
+![List of tariffs](/help/getting-started/tariffs-en.jpg)
 
 Paying for a tariff activates or extends your subscription immediately. If you already have an active subscription to a different tariff, paying for a new one switches your account to it right away, and any remaining time on the previous tariff is lost.
 

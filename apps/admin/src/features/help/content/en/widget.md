@@ -6,7 +6,7 @@ A widget is a booking block you embed on your own website: the guest picks dates
 
 The "Widgets" section lists every widget you've created and its status, and below it a "Testing" block lets you expand any widget and try it with your account's real data right inside the admin panel.
 
-![List of widgets](/help/widget/list.jpg)
+![List of widgets](/help/widget/list-en.jpg)
 
 There are two widget types:
 
@@ -17,7 +17,7 @@ There are two widget types:
 
 Open a widget for editing — the form is split into tabs:
 
-![Widget settings](/help/widget/form.jpg)
+![Widget settings](/help/widget/form-en.jpg)
 
 - **General** — the widget's language, scope (all hotels/units or only selected ones), search button text, layout (horizontal/vertical).
 - **Appearance** — background, border, text, and button colors, with a live preview of how the widget will look.

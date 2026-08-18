@@ -1,23 +1,32 @@
 import { Anchor, Container, Divider, Group, Text, Typography } from '@mantine/core'
 import { IconArrowLeft, IconArrowRight } from '@tabler/icons-react'
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import ReactMarkdown from 'react-markdown'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { getArticle } from '../../features/help/content/loadArticles'
 import { getOrderedArticles } from '../../features/help/content/registry'
 import remarkGfm from 'remark-gfm'
+import { HelpImageLightbox } from './HelpImageLightbox'
 
 export function HelpArticlePage() {
   const { slug = '' } = useParams()
   const { t, i18n } = useTranslation()
   const article = getArticle(i18n.language, slug)
+  const [lightboxIndex, setLightboxIndex] = useState(-1)
+
+  const articleImages = useMemo(() => {
+    if (!article) return []
+    const matches = article.body.matchAll(/!\[[^\]]*]\(([^)]+)\)/g)
+    return Array.from(matches, (match) => match[1])
+  }, [article])
 
   // React Router doesn't reset scroll on navigation — without this, clicking
   // a prev/next link from the bottom of a long article opens the next one
   // already scrolled down instead of at its top.
   useEffect(() => {
     window.scrollTo({ top: 0 })
+    setLightboxIndex(-1)
   }, [slug])
 
   const { prevMeta, nextMeta } = useMemo(() => {
@@ -73,7 +82,21 @@ export function HelpArticlePage() {
 
       {article ? (
         <Typography>
-          <ReactMarkdown remarkPlugins={[remarkGfm]}>{article.body}</ReactMarkdown>
+          <ReactMarkdown
+            remarkPlugins={[remarkGfm]}
+            components={{
+              img: ({ src, alt }) => (
+                <img
+                  src={src}
+                  alt={alt}
+                  style={{ cursor: 'zoom-in' }}
+                  onClick={() => setLightboxIndex(articleImages.indexOf(src ?? ''))}
+                />
+              ),
+            }}
+          >
+            {article.body}
+          </ReactMarkdown>
         </Typography>
       ) : (
         <Text c="dimmed" mt="md">
@@ -87,6 +110,13 @@ export function HelpArticlePage() {
           {prevNextNav}
         </>
       )}
+
+      <HelpImageLightbox
+        images={articleImages}
+        index={lightboxIndex}
+        onClose={() => setLightboxIndex(-1)}
+        onIndexChange={setLightboxIndex}
+      />
     </Container>
   )
 }

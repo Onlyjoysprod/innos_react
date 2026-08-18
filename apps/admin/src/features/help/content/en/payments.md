@@ -2,7 +2,7 @@
 
 The "Payments" section shows every money movement on your account: guests who paid through the widget, and your own payments (balance top-ups, tariff payments).
 
-![List of payments](/help/payments/list.jpg)
+![List of payments](/help/payments/list-en.jpg)
 
 ## Payment types
 
@@ -24,7 +24,7 @@ Created → Processing → Paid (or Failed). An already-paid service fee can lat
 
 The "Balance" tab shows your current account balance and its transaction history: top-ups, subscription charges, refunds, platform commission.
 
-![Balance](/help/payments/balance.jpg)
+![Balance](/help/payments/balance-en.jpg)
 
 ## What's next
 

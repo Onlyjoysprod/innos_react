@@ -6,7 +6,7 @@ The "Staff" section lets you create separate accounts for managers and give each
 
 Click "Add" and enter a username, email, and password — that's enough to create the account.
 
-![New staff member form](/help/staff/form.jpg)
+![New staff member form](/help/staff/form-en.jpg)
 
 After creation, the staff member's card lets you fill in more:
 

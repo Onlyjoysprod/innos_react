@@ -2,7 +2,7 @@
 
 The "Profile" section is the central place for the data that applies to all your hotels and units by default, unless a hotel or unit has its own individual settings.
 
-![Profile, legal information, default settings](/help/profile-settings/top.jpg)
+![Profile, legal information, default settings](/help/profile-settings/top-en.jpg)
 
 ## Basic information
 
@@ -23,6 +23,6 @@ The age up to which a child counts as a free guest, and up to which age the chil
 
 ## Changing your password
 
-![Changing password](/help/profile-settings/bottom.jpg)
+![Changing password](/help/profile-settings/bottom-en.jpg)
 
 Requires your current password and a new one (at least 8 characters), entered twice to confirm.

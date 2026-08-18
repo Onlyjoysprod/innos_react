@@ -6,13 +6,13 @@ A rate plan is the rule that gives a unit a price. A unit needs at least one act
 
 The "Rate plans" section lists all your rate plans: how the price is calculated, minimum nights, status, and how many units it's attached to.
 
-![List of rate plans](/help/rate-plans/list.jpg)
+![List of rate plans](/help/rate-plans/list-en.jpg)
 
 ## 2. Creating and configuring a rate plan
 
 Click "Add rate plan" and fill in the form:
 
-![Rate plan form](/help/rate-plans/form.jpg)
+![Rate plan form](/help/rate-plans/form-en.jpg)
 
 - **Calculation method**: "Per night for the whole unit" (one price regardless of guest count) or "Per night per guest" (the price is multiplied by the number of guests).
 - **Pricing**: "Manual price" — you set the prices by date yourself in the calendar (step 3). "From another rate plan" — the price is calculated automatically as the source rate plan's price plus or minus a percentage (handy for discount or premium plans derived from a base one).
@@ -24,7 +24,7 @@ Click "Add rate plan" and fill in the form:
 
 If a rate plan uses a manual price, open its calendar (the calendar icon in the rate plans list) to set prices by date.
 
-![Price calendar](/help/rate-plans/calendar.jpg)
+![Price calendar](/help/rate-plans/calendar-en.jpg)
 
 Select a date range and units with the mouse, then click "Set price" to set an adult price (and a child price, if needed) for the whole selected period at once. The "Set restrictions" button lets you close sales, block check-in, or allow early check-in/late checkout for that same range of dates.
 
