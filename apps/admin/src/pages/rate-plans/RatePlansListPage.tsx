@@ -35,9 +35,11 @@ import { ratePlansQueryKey } from '../../features/rate-plans/api'
 import { RatePlanFormModal } from '../../features/rate-plans/RatePlanFormModal'
 import { NoOwnerSelectedNotice } from '../../features/superuser/NoOwnerSelectedNotice'
 import { useActAsStore } from '../../features/superuser/store'
+import { useCurrentTariffPlan } from '../../features/tariffs/api'
 import { extractErrorMessage } from '../../shared/api/error'
 import { listGridBodyRowStyle, stickyListHeaderStyle } from '../../shared/ui/listGrid'
 import { QueryErrorState } from '../../shared/ui/QueryErrorState'
+import { TariffUsageBadge } from '../../shared/ui/TariffUsageBadge'
 
 const gridColumns = '1.3fr 1.2fr 0.9fr 0.7fr 0.8fr 90px 120px 128px'
 
@@ -75,6 +77,8 @@ export function RatePlansListPage() {
     { page },
     { query: { placeholderData: keepPreviousData, enabled: queriesEnabled } },
   )
+
+  const currentPlan = useCurrentTariffPlan()
 
   const destroyMutation = useV1RatePlansDestroy()
   const updateChannelsMutation = useV1RatePlansPartialUpdate()
@@ -214,7 +218,14 @@ export function RatePlansListPage() {
       >
         <Stack gap="sm" pt="md" pb="sm">
           <Group justify="space-between">
-            <Title order={2}>{t('nav.ratePlans')}</Title>
+            <Group gap="sm">
+              <Title order={2}>{t('nav.ratePlans')}</Title>
+              <TariffUsageBadge
+                label={t('tariffs.card.maxRatePlans')}
+                current={data?.count}
+                limit={currentPlan?.max_rate_plans}
+              />
+            </Group>
             <Button
               leftSection={<IconPlus size={16} />}
               onClick={handleCreate}

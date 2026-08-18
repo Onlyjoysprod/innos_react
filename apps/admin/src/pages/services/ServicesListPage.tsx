@@ -22,9 +22,11 @@ import { useTranslation } from 'react-i18next'
 import { ServiceFormModal } from '../../features/services/ServiceFormModal'
 import { NoOwnerSelectedNotice } from '../../features/superuser/NoOwnerSelectedNotice'
 import { useActAsStore } from '../../features/superuser/store'
+import { useCurrentTariffPlan } from '../../features/tariffs/api'
 import { extractErrorMessage } from '../../shared/api/error'
 import { listGridBodyRowStyle, stickyListHeaderStyle } from '../../shared/ui/listGrid'
 import { QueryErrorState } from '../../shared/ui/QueryErrorState'
+import { TariffUsageBadge } from '../../shared/ui/TariffUsageBadge'
 import { formatMoney } from '../../shared/utils/currency'
 
 const servicesQueryKey = ['/api/v1/services/']
@@ -60,6 +62,8 @@ export function ServicesListPage() {
     { page },
     { query: { placeholderData: keepPreviousData, enabled: queriesEnabled } },
   )
+
+  const currentPlan = useCurrentTariffPlan()
 
   const destroyMutation = useV1ServicesDestroy()
 
@@ -109,7 +113,14 @@ export function ServicesListPage() {
       >
         <Stack gap="sm" pt="md" pb="sm">
           <Group justify="space-between">
-            <Title order={2}>{t('nav.services')}</Title>
+            <Group gap="sm">
+              <Title order={2}>{t('nav.services')}</Title>
+              <TariffUsageBadge
+                label={t('tariffs.card.maxServices')}
+                current={data?.count}
+                limit={currentPlan?.max_services}
+              />
+            </Group>
             <Button
               leftSection={<IconPlus size={16} />}
               onClick={handleCreate}

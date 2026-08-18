@@ -5,6 +5,7 @@ import {
   IconDoor,
   IconMail,
   IconPuzzle,
+  IconReportMoney,
   IconTag,
   IconUsers,
   IconWorld,
@@ -32,6 +33,12 @@ export function TariffCard({ group, onConnect, isCurrentTrial = false, onStayOnT
   const limits: Array<{ key: string; label: string; value: number | undefined; icon: typeof IconDoor }> = [
     { key: 'hotels', label: t('tariffs.card.maxHotels'), value: group.plan.max_hotels, icon: IconBuildingSkyscraper },
     { key: 'units', label: t('tariffs.card.maxUnits'), value: group.plan.max_units, icon: IconDoor },
+    {
+      key: 'ratePlans',
+      label: t('tariffs.card.maxRatePlans'),
+      value: group.plan.max_rate_plans,
+      icon: IconReportMoney,
+    },
     { key: 'services', label: t('tariffs.card.maxServices'), value: group.plan.max_services, icon: IconTag },
     { key: 'managers', label: t('tariffs.card.maxManagers'), value: group.plan.max_managers, icon: IconUsers },
     {

@@ -27,9 +27,11 @@ import { useDeleteWidgetConfig, useWidgetConfigsList } from '../../features/widg
 import { WidgetFormModal } from '../../features/widgets/WidgetFormModal'
 import { NoOwnerSelectedNotice } from '../../features/superuser/NoOwnerSelectedNotice'
 import { useActAsStore } from '../../features/superuser/store'
+import { useCurrentTariffPlan } from '../../features/tariffs/api'
 import { extractErrorMessage } from '../../shared/api/error'
 import { listGridBodyRowStyle, stickyListHeaderStyle } from '../../shared/ui/listGrid'
 import { QueryErrorState } from '../../shared/ui/QueryErrorState'
+import { TariffUsageBadge } from '../../shared/ui/TariffUsageBadge'
 
 const gridColumns = '1.5fr 1fr 1fr 1.4fr 76px'
 
@@ -58,6 +60,8 @@ export function WidgetsListPage() {
     error,
     refetch,
   } = useWidgetConfigsList({ page }, { query: { placeholderData: keepPreviousData, enabled: queriesEnabled } })
+
+  const currentPlan = useCurrentTariffPlan()
 
   const deleteMutation = useDeleteWidgetConfig()
 
@@ -130,7 +134,14 @@ export function WidgetsListPage() {
         }}
       >
         <Group justify="space-between" pt="md" pb="sm">
-          <Title order={2}>{t('widgets.list.title')}</Title>
+          <Group gap="sm">
+            <Title order={2}>{t('widgets.list.title')}</Title>
+            <TariffUsageBadge
+              label={t('tariffs.card.maxWidgets')}
+              current={data?.count}
+              limit={currentPlan?.max_widgets}
+            />
+          </Group>
           <Button leftSection={<IconPlus size={16} />} onClick={handleCreate} disabled={blockedForSuperuser}>
             {t('widgets.list.addButton')}
           </Button>

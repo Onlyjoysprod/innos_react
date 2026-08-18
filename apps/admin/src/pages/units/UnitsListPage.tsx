@@ -35,9 +35,11 @@ import { UnarchiveUnitModal } from '../../features/units/UnarchiveUnitModal'
 import { UnitFormModal } from '../../features/units/UnitFormModal'
 import { NoOwnerSelectedNotice } from '../../features/superuser/NoOwnerSelectedNotice'
 import { useActAsStore } from '../../features/superuser/store'
+import { useCurrentTariffPlan } from '../../features/tariffs/api'
 import { extractErrorMessage } from '../../shared/api/error'
 import { listGridBodyRowStyle, stickyListHeaderStyle } from '../../shared/ui/listGrid'
 import { QueryErrorState } from '../../shared/ui/QueryErrorState'
+import { TariffUsageBadge } from '../../shared/ui/TariffUsageBadge'
 
 const gridColumns = '2fr 1.3fr 1.3fr 1fr 110px 76px'
 
@@ -94,6 +96,13 @@ export function UnitsListPage() {
     },
     { query: { placeholderData: keepPreviousData, enabled: queriesEnabled } },
   )
+
+  // Separate from the (searchable/filterable) list query above — the usage
+  // badge needs the owner's true total active-unit count (rooms + standalone
+  // units combined, same as how max_units is defined), not whatever the
+  // current search/hotel/status filter narrowed it down to.
+  const { data: unitsCountData } = useV1UnitsList({ page: 1 }, { query: { enabled: queriesEnabled } })
+  const currentPlan = useCurrentTariffPlan()
 
   const setActiveMutation = useSetUnitActive()
 
@@ -201,7 +210,14 @@ export function UnitsListPage() {
       >
         <Stack gap="sm" pt="md" pb="sm">
           <Group justify="space-between">
-            <Title order={2}>{t('units.list.title')}</Title>
+            <Group gap="sm">
+              <Title order={2}>{t('units.list.title')}</Title>
+              <TariffUsageBadge
+                label={t('tariffs.card.maxUnits')}
+                current={unitsCountData?.count}
+                limit={currentPlan?.max_units}
+              />
+            </Group>
             <Group gap="xs">
               <ActionIcon
                 variant="default"

@@ -11,9 +11,11 @@ import { useDeleteStaff, useStaffList } from '../../features/staff/api'
 import { StaffFormModal } from '../../features/staff/StaffFormModal'
 import { NoOwnerSelectedNotice } from '../../features/superuser/NoOwnerSelectedNotice'
 import { useActAsStore } from '../../features/superuser/store'
+import { useCurrentTariffPlan } from '../../features/tariffs/api'
 import { extractErrorMessage } from '../../shared/api/error'
 import { listGridBodyRowStyle, stickyListHeaderStyle } from '../../shared/ui/listGrid'
 import { QueryErrorState } from '../../shared/ui/QueryErrorState'
+import { TariffUsageBadge } from '../../shared/ui/TariffUsageBadge'
 
 const gridColumns = '1.5fr 1.6fr 1.2fr 1fr 76px'
 
@@ -47,6 +49,8 @@ export function StaffListPage() {
     error,
     refetch,
   } = useStaffList({ page }, { query: { placeholderData: keepPreviousData, enabled: queriesEnabled } })
+
+  const currentPlan = useCurrentTariffPlan()
 
   const deleteMutation = useDeleteStaff()
 
@@ -92,7 +96,14 @@ export function StaffListPage() {
         }}
       >
         <Group justify="space-between" pt="md" pb="sm">
-          <Title order={2}>{t('staff.list.title')}</Title>
+          <Group gap="sm">
+            <Title order={2}>{t('staff.list.title')}</Title>
+            <TariffUsageBadge
+              label={t('tariffs.card.maxManagers')}
+              current={data?.count}
+              limit={currentPlan?.max_managers}
+            />
+          </Group>
           <Button leftSection={<IconPlus size={16} />} onClick={handleCreate} disabled={blockedForSuperuser}>
             {t('staff.list.addButton')}
           </Button>

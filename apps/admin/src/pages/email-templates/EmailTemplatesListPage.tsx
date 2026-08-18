@@ -23,9 +23,11 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useActivateEmailTemplate, useDeleteEmailTemplate, useEmailTemplatesList } from '../../features/email-templates/api'
 import { EmailTemplateFormModal } from '../../features/email-templates/EmailTemplateFormModal'
+import { useCurrentTariffPlan } from '../../features/tariffs/api'
 import { extractErrorMessage } from '../../shared/api/error'
 import { listGridBodyRowStyle, stickyListHeaderStyle } from '../../shared/ui/listGrid'
 import { QueryErrorState } from '../../shared/ui/QueryErrorState'
+import { TariffUsageBadge } from '../../shared/ui/TariffUsageBadge'
 
 const gridColumns = '1.5fr 1fr 1fr 1fr 76px'
 
@@ -41,6 +43,8 @@ export function EmailTemplatesListPage() {
     { page },
     { query: { placeholderData: keepPreviousData } },
   )
+
+  const currentPlan = useCurrentTariffPlan()
 
   const activateMutation = useActivateEmailTemplate()
   const deleteMutation = useDeleteEmailTemplate()
@@ -123,7 +127,14 @@ export function EmailTemplatesListPage() {
       >
         <Group justify="space-between" pt="md" pb="sm">
           <div>
-            <Title order={2}>{t('emailTemplates.list.title')}</Title>
+            <Group gap="sm">
+              <Title order={2}>{t('emailTemplates.list.title')}</Title>
+              <TariffUsageBadge
+                label={t('tariffs.card.maxEmailTemplates')}
+                current={data?.count}
+                limit={currentPlan?.max_email_templates}
+              />
+            </Group>
             <Text size="sm" c="dimmed">
               {t('emailTemplates.list.hint')}
             </Text>

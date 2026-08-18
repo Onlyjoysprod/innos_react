@@ -34,9 +34,11 @@ import { HotelFormModal } from '../../features/hotels/HotelFormModal'
 import { hotelsQueryKey, useSetHotelActive } from '../../features/hotels/api'
 import { NoOwnerSelectedNotice } from '../../features/superuser/NoOwnerSelectedNotice'
 import { useActAsStore } from '../../features/superuser/store'
+import { useCurrentTariffPlan } from '../../features/tariffs/api'
 import { extractErrorMessage } from '../../shared/api/error'
 import { listGridBodyRowStyle, stickyListHeaderStyle } from '../../shared/ui/listGrid'
 import { QueryErrorState } from '../../shared/ui/QueryErrorState'
+import { TariffUsageBadge } from '../../shared/ui/TariffUsageBadge'
 
 const gridColumns = '2fr 1fr 1.5fr 0.6fr 110px 76px'
 
@@ -83,6 +85,12 @@ export function HotelsListPage() {
     { search: debouncedSearch || undefined, is_active: statusFilter === 'archived' ? false : undefined, page },
     { query: { placeholderData: keepPreviousData, enabled: queriesEnabled } },
   )
+
+  // Separate from the (searchable/filterable) list query above — the usage
+  // badge needs the owner's true total active-hotel count, not whatever the
+  // current search/status filter narrowed it down to.
+  const { data: hotelsCountData } = useV1HotelsList({ page: 1 }, { query: { enabled: queriesEnabled } })
+  const currentPlan = useCurrentTariffPlan()
 
   const destroyMutation = useV1HotelsDestroy()
   const setActiveMutation = useSetHotelActive()
@@ -163,7 +171,14 @@ export function HotelsListPage() {
       >
         <Stack gap="sm" pt="md" pb="sm">
           <Group justify="space-between">
-            <Title order={2}>{t('nav.hotels')}</Title>
+            <Group gap="sm">
+              <Title order={2}>{t('nav.hotels')}</Title>
+              <TariffUsageBadge
+                label={t('tariffs.card.maxHotels')}
+                current={hotelsCountData?.count}
+                limit={currentPlan?.max_hotels}
+              />
+            </Group>
             <Button
               leftSection={<IconPlus size={16} />}
               onClick={handleCreate}
