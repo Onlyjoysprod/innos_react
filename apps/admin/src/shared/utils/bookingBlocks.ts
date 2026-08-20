@@ -13,6 +13,7 @@ export interface OccupiedDay {
   currency?: string
   guests_need_reconciliation?: boolean
   requested_early_checkin?: boolean
+  requested_late_checkout?: boolean
 }
 
 export interface BookingBlock {
@@ -50,6 +51,20 @@ export interface BookingBlock {
   // day regardless) — forced via requested_early_checkin below instead.
   arrivalCutoff: boolean
   departureCutoff: boolean
+  // The booking's own already-approved early-checkin/late-checkout flags
+  // (not derived from position like arrivalCutoff/departureCutoff above) —
+  // needed by the chessboard drag code to predict two backend rules that
+  // don't otherwise show up in the occupied-day grid at all:
+  // is_early_checkin_allowed rejects ANY update to a booking that already
+  // has requested_early_checkin, regardless of what changed, if some OTHER
+  // booking's check_out now lands exactly on its check_in (irrespective of
+  // that other booking's own flags) — and is_late_checkout_allowed mirrors
+  // this for requested_late_checkout against another booking's check_in
+  // landing on this one's check_out. Both re-validate on every save because
+  // the serializer carries the flag forward from the existing instance even
+  // when a plain move/resize's payload never touches it.
+  requestedEarlyCheckin: boolean
+  requestedLateCheckout: boolean
 }
 
 // Collapses a row of per-day occupied cells into one block per contiguous
@@ -95,6 +110,8 @@ export function groupBookingBlocks(
           endIndex: index,
           arrivalCutoff: false,
           departureCutoff: false,
+          requestedEarlyCheckin: currentEarlyCheckin,
+          requestedLateCheckout: Boolean(occupied.requested_late_checkout),
         }
       }
     } else if (current) {

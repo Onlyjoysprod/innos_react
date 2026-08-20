@@ -44,7 +44,19 @@ interface UseChessboardDragOptions {
   // Returns true when there's no data to check against (e.g. the drop
   // landed outside the currently-fetched date range after an auto month
   // switch) — that's "can't tell, let the backend decide", not "known safe".
-  isRangeAvailable: (unitId: number, checkIn: string, checkOut: string, excludeBookingId: number) => boolean
+  // requestedEarlyCheckin/requestedLateCheckout are the DRAGGED booking's own
+  // flags (not the target range's) — is_early_checkin_allowed/
+  // is_late_checkout_allowed re-validate them on every save regardless of
+  // what actually changed, so a move/resize needs to predict that too, not
+  // just plain night-overlap.
+  isRangeAvailable: (
+    unitId: number,
+    checkIn: string,
+    checkOut: string,
+    excludeBookingId: number,
+    requestedEarlyCheckin: boolean,
+    requestedLateCheckout: boolean,
+  ) => boolean
 }
 
 function clampResizeDeltaDays(
@@ -56,14 +68,30 @@ function clampResizeDeltaDays(
 ): number {
   if (edge === 'start') {
     if (rawDelta >= 0 || !neighborBefore) return rawDelta
-    const earliestCheckIn = neighborBefore.departureCutoff
-      ? neighborBefore.checkOut
-      : addDays(neighborBefore.checkOut, 1)
+    // A same-day touch against neighborBefore's own checkout is normally
+    // fine (an ordinary turnover) UNLESS one of two backend rules kicks in:
+    // neighborBefore itself has an approved late checkout (departureCutoff
+    // false — it genuinely still holds the room that whole day), OR this
+    // block itself has an approved early check-in — is_early_checkin_allowed
+    // rejects ANY other booking's checkout landing on its check-in,
+    // regardless of that other booking's own flags. Either one alone is
+    // enough to push the earliest allowed check-in a day later.
+    const earliestCheckIn =
+      !neighborBefore.departureCutoff || block.requestedEarlyCheckin
+        ? addDays(neighborBefore.checkOut, 1)
+        : neighborBefore.checkOut
     const minDelta = Math.min(daysBetween(block.checkIn, earliestCheckIn), 0)
     return Math.max(rawDelta, minDelta)
   }
   if (rawDelta <= 0 || !neighborAfter) return rawDelta
-  const latestCheckOut = neighborAfter.arrivalCutoff ? neighborAfter.checkIn : addDays(neighborAfter.checkIn, -1)
+  // Mirrors the start-edge case above: neighborAfter's own approved early
+  // check-in (arrivalCutoff false) OR this block's own approved late
+  // checkout (is_late_checkout_allowed, unconditional on neighborAfter's
+  // flags) each independently rule out touching neighborAfter's check-in day.
+  const latestCheckOut =
+    !neighborAfter.arrivalCutoff || block.requestedLateCheckout
+      ? addDays(neighborAfter.checkIn, -1)
+      : neighborAfter.checkIn
   const maxDelta = Math.max(daysBetween(block.checkOut, latestCheckOut), 0)
   return Math.min(rawDelta, maxDelta)
 }
@@ -487,7 +515,14 @@ export function useChessboardDrag({ onNavigateMonth, resolveUnitName, isRangeAva
           const nextCheckOut = edge === 'end' ? addDays(block.checkOut, finalState.deltaDays) : block.checkOut
           if (
             daysBetween(nextCheckIn, nextCheckOut) < 1 ||
-            !isRangeAvailable(unitId, nextCheckIn, nextCheckOut, block.bookingId)
+            !isRangeAvailable(
+              unitId,
+              nextCheckIn,
+              nextCheckOut,
+              block.bookingId,
+              block.requestedEarlyCheckin,
+              block.requestedLateCheckout,
+            )
           ) {
             setDrag(null)
             return
@@ -503,7 +538,16 @@ export function useChessboardDrag({ onNavigateMonth, resolveUnitName, isRangeAva
 
         const nextCheckIn = addDays(block.checkIn, finalState.deltaDays)
         const nextCheckOut = addDays(block.checkOut, finalState.deltaDays)
-        if (!isRangeAvailable(finalState.targetUnitId, nextCheckIn, nextCheckOut, block.bookingId)) {
+        if (
+          !isRangeAvailable(
+            finalState.targetUnitId,
+            nextCheckIn,
+            nextCheckOut,
+            block.bookingId,
+            block.requestedEarlyCheckin,
+            block.requestedLateCheckout,
+          )
+        ) {
           setDrag(null)
           return
         }

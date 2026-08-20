@@ -246,7 +246,14 @@ export function DashboardChessboard({
   // still validates for real; this is only meant to catch the common,
   // obviously-doomed same-page case before bothering the user with a modal).
   const isRangeAvailable = useCallback(
-    (targetUnitId: number, checkIn: string, checkOut: string, excludeBookingId: number): boolean => {
+    (
+      targetUnitId: number,
+      checkIn: string,
+      checkOut: string,
+      excludeBookingId: number,
+      requestedEarlyCheckin: boolean,
+      requestedLateCheckout: boolean,
+    ): boolean => {
       const unitOccupancy = occupancy?.[String(targetUnitId)]
       if (!unitOccupancy) return true
       for (let d = checkIn; d < checkOut; d = addDays(d, 1)) {
@@ -257,16 +264,43 @@ export function DashboardChessboard({
       // occupied grid never marks a checkout day itself (get_occupancy_by_unit
       // adds nothing there for a plain night-based stay), so the loop above
       // alone would miss a checkout landing exactly on a neighbor's own
-      // check_in day when that neighbor has an approved early check-in — the
-      // backend rejects exactly that overlap.
+      // check_in day. Two INDEPENDENT backend rules can reject this same
+      // boundary, so either one alone is enough: is_available_for_dates
+      // rejects it when the NEIGHBOR has an approved early check-in
+      // (unconditional on this booking's own flags) — and
+      // is_late_checkout_allowed separately rejects it whenever THIS booking
+      // itself has an approved late checkout, regardless of the neighbor's
+      // own flags (that validation re-runs on every save, since the
+      // serializer carries requested_late_checkout forward from the existing
+      // instance even when a plain move/resize never touches that field).
       const checkoutDayInfo = unitOccupancy[checkOut]
       if (
         checkoutDayInfo != null &&
         checkoutDayInfo.booking_id !== excludeBookingId &&
         checkoutDayInfo.check_in === checkOut &&
-        checkoutDayInfo.requested_early_checkin
+        (checkoutDayInfo.requested_early_checkin || requestedLateCheckout)
       ) {
         return false
+      }
+      // Symmetric case on the OTHER boundary: a neighbor's own approved late
+      // checkout (get_occupancy_by_unit already extends its occupied days to
+      // include its own check_out, so the plain loop above already catches
+      // that half — nothing extra needed there) OR this booking's own
+      // approved early check-in landing on a neighbor's plain checkout, which
+      // the loop can't see at all (that day isn't occupied by anyone in the
+      // grid, since a normal checkout doesn't consume a night) but
+      // is_early_checkin_allowed rejects unconditionally regardless of the
+      // neighbor's own flags. The neighbor's info lives at the day BEFORE
+      // this checkIn (their own last occupied night), not at checkIn itself.
+      if (requestedEarlyCheckin) {
+        const beforeCheckInInfo = unitOccupancy[addDays(checkIn, -1)]
+        if (
+          beforeCheckInInfo != null &&
+          beforeCheckInInfo.booking_id !== excludeBookingId &&
+          beforeCheckInInfo.check_out === checkIn
+        ) {
+          return false
+        }
       }
       return true
     },
