@@ -245,6 +245,22 @@ export function BookingBlock({
             // handles and the guest-name/price Text children below.
             userSelect: 'none',
             WebkitUserSelect: 'none',
+            // Confirmed on a real device: setPointerCapture (called once the
+            // hold timer fires) does NOT reclaim a touch gesture the browser
+            // has already committed to native scrolling — that decision
+            // happens at the compositor level, before any of our JS even
+            // runs, as soon as the finger moves at all while touch-action
+            // permits panning. 'none' takes this element out of native
+            // gesture recognition entirely from the very first touch, so our
+            // own pointerdown/move/timer logic (handlePointerDown below) is
+            // the sole authority on hold-vs-tap — the trade-off (standard
+            // for mobile drag targets) is that a scroll swipe can no longer
+            // START on top of a draggable booking; it still works starting
+            // from an empty cell or the row/header chrome. Left at the
+            // default everywhere a booking can't be dragged anyway (no timer
+            // ever runs there — see handlePointerDown), so those keep acting
+            // as an ordinary scrollable tap target.
+            touchAction: canDrag ? 'none' : undefined,
           }}
         >
           {canDrag && (

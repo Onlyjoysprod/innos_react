@@ -151,6 +151,19 @@ export function DashboardChessboard({
     { query: { enabled: queriesEnabled } },
   )
 
+  // Same [minYear, maxYear] bound the year select below offers as options —
+  // computed here first so handleNavigateMonth (chevrons + the drag-hold
+  // month flip, which shares it) can clamp against it too. Without this, the
+  // chevrons/hold-flip could walk the cursor to a year outside that range
+  // entirely (e.g. 2028 with only 2026-2027 selectable) — the grid would
+  // keep rendering that month's occupancy just fine, but the year select
+  // above it would have nothing to show as selected, silently out of sync
+  // with what's actually on screen.
+  const currentYear = new Date().getFullYear()
+  const accountYear = me?.created_at ? new Date(me.created_at).getFullYear() : currentYear
+  const minYear = Math.min(accountYear, currentYear)
+  const maxYear = currentYear + 1
+
   // Functional update — this same closure is captured ONCE by a chessboard
   // drag gesture (useChessboardDrag reads it via onNavigateMonth) and can
   // fire repeatedly from a single gesture (holding on a chevron keeps
@@ -159,9 +172,18 @@ export function DashboardChessboard({
   // drag started rather than wherever it's actually gotten to since —
   // every repeat would compute the SAME target month instead of advancing
   // further, which is exactly the "stuck after one flip" bug this fixes.
-  const handleNavigateMonth = useCallback((direction: 1 | -1) => {
-    setCursor((c) => addMonths(c.year, c.month, direction))
-  }, [])
+  // minYear/maxYear are safe to close over normally (not via the updater) —
+  // unlike `cursor` they aren't expected to change mid-gesture.
+  const handleNavigateMonth = useCallback(
+    (direction: 1 | -1) => {
+      setCursor((c) => {
+        const next = addMonths(c.year, c.month, direction)
+        if (next.year < minYear || next.year > maxYear) return c
+        return next
+      })
+    },
+    [minYear, maxYear],
+  )
 
   // Kept in sync separately (not inside the setCursor updater above) since
   // updater functions run under StrictMode's double-invoke check in dev —
@@ -184,12 +206,7 @@ export function DashboardChessboard({
   // that far ahead). Deliberately outside the chessboard-drag machinery
   // entirely (no data-month-nav-style hook into useChessboardDrag) — unlike
   // the month chevrons, hovering it mid-drag does nothing, by design.
-  const currentYear = new Date().getFullYear()
-  const accountYear = me?.created_at ? new Date(me.created_at).getFullYear() : currentYear
-  const yearOptions = Array.from(
-    { length: currentYear + 1 - Math.min(accountYear, currentYear) + 1 },
-    (_, i) => String(Math.min(accountYear, currentYear) + i),
-  )
+  const yearOptions = Array.from({ length: maxYear - minYear + 1 }, (_, i) => String(minYear + i))
   const handleYearChange = (value: string | null) => {
     if (value) setCursor((c) => ({ year: Number(value), month: c.month }))
   }
@@ -263,16 +280,6 @@ export function DashboardChessboard({
 
   return (
     <Stack gap="md">
-      {isMobile && (
-        <Select
-          data={yearOptions}
-          value={String(cursor.year)}
-          onChange={handleYearChange}
-          allowDeselect={false}
-          w={100}
-          aria-label={t('dashboard.chessboard.yearSelectLabel')}
-        />
-      )}
       <Group justify="space-between" wrap="wrap">
         <Group gap="xs" wrap="nowrap" style={isMobile ? { width: '100%' } : undefined}>
           {!isMobile && (
@@ -289,6 +296,7 @@ export function DashboardChessboard({
             data-month-nav="prev"
             variant="default"
             onClick={handleGoPrevMonth}
+            disabled={cursor.year === minYear && cursor.month === 0}
             aria-label={t('ratePlans.calendar.prevMonth')}
             // A hint that hovering here does something while a booking is
             // being dragged — otherwise there's nothing on screen to
@@ -297,6 +305,22 @@ export function DashboardChessboard({
           >
             <IconChevronLeft size={16} />
           </ActionIcon>
+          {/* Mobile only — sits between the prev chevron and the month
+              itself rather than leading the whole row (desktop's spot,
+              above) so it doesn't fight the chevron for the same edge of a
+              narrow screen. Trades away perfectly centering the month text
+              (there's a select before it now but nothing after), which is
+              fine — legible and reachable matters more here than centered. */}
+          {isMobile && (
+            <Select
+              data={yearOptions}
+              value={String(cursor.year)}
+              onChange={handleYearChange}
+              allowDeselect={false}
+              w={90}
+              aria-label={t('dashboard.chessboard.yearSelectLabel')}
+            />
+          )}
           <Select
             data={monthOptions}
             value={String(cursor.month)}
@@ -320,6 +344,7 @@ export function DashboardChessboard({
             data-month-nav="next"
             variant="default"
             onClick={handleGoNextMonth}
+            disabled={cursor.year === maxYear && cursor.month === 11}
             aria-label={t('ratePlans.calendar.nextMonth')}
             className={drag ? 'chessboard-month-nav-glow' : undefined}
           >
