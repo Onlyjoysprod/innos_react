@@ -299,9 +299,10 @@ export function DashboardChessboard({
             disabled={cursor.year === minYear && cursor.month === 0}
             aria-label={t('ratePlans.calendar.prevMonth')}
             // A hint that hovering here does something while a booking is
-            // being dragged — otherwise there's nothing on screen to
-            // suggest the chevrons are also a drop-hold target right now.
-            className={drag ? 'chessboard-month-nav-glow' : undefined}
+            // being dragged — only for kind: 'move' though, the chevrons
+            // aren't a hold-to-flip target during a resize (see tick()'s own
+            // kind === 'move' gate on checkMonthNavHold in useChessboardDrag).
+            className={drag?.kind === 'move' ? 'chessboard-month-nav-glow' : undefined}
           >
             <IconChevronLeft size={16} />
           </ActionIcon>
@@ -346,7 +347,7 @@ export function DashboardChessboard({
             onClick={handleGoNextMonth}
             disabled={cursor.year === maxYear && cursor.month === 11}
             aria-label={t('ratePlans.calendar.nextMonth')}
-            className={drag ? 'chessboard-month-nav-glow' : undefined}
+            className={drag?.kind === 'move' ? 'chessboard-month-nav-glow' : undefined}
           >
             <IconChevronRight size={16} />
           </ActionIcon>

@@ -157,6 +157,18 @@ export function useChessboardDrag({ onNavigateMonth, resolveUnitName, isRangeAva
       // entirely) so the pending target doesn't jump around meaninglessly;
       // the user is expected to come back over the grid before releasing.
       let lastValidDeltaDays = 0
+      // Same idea, for the resize branch's own FIXED-edge lookup below:
+      // whatever the fixed column's live left+offset last resolved to,
+      // reused verbatim on a tick where the query comes up empty (e.g. the
+      // fixed date is genuinely outside the rendered month) instead of
+      // falling back to the gesture-start originRect snapshot — that frozen
+      // snapshot stops matching the live column the instant the grid scrolls
+      // mid-drag (edge auto-scroll during the resize itself, or a touch
+      // scroll), so a fixedCol lookup that comes up empty for one tick right
+      // after some scrolling has already happened would otherwise make the
+      // fixed edge visibly snap back to its pre-scroll position for that
+      // tick — a real, reported "opposite edge shrinks for a moment" glitch.
+      let lastFixedPx: number | null = null
 
       const computeState = (clientX: number, clientY: number): ChessboardDragState => {
         const targetColumn = resolveTargetColumn(clientX)
@@ -182,17 +194,39 @@ export function useChessboardDrag({ onNavigateMonth, resolveUnitName, isRangeAva
           // ancestor's scroll, only its position is. Mirrors the exact offset
           // formula BookingBlock.tsx uses for its own static left/width so the
           // preview and the settled block always land on the same pixel.
+          //
+          // The two false-cutoff cases are NOT symmetric, despite looking
+          // like mirror images of each other. An approved early check-in
+          // (arrivalCutoff false) never moves which column is check-in's own
+          // — occupied-day data still starts THAT day regardless, only the
+          // half-cut is suppressed — so offset 0 from that column's left
+          // edge is always right. An approved LATE checkout (departureCutoff
+          // false) is different: get_occupancy_by_unit then marks check_out
+          // itself as occupied, so the run's last day (endIndex) IS
+          // check_out — fixedCol here resolves to that same day's column,
+          // and the block's true right edge sits at its RIGHT boundary, not
+          // its left. Reusing offset 0 here (mirroring the arrival side)
+          // anchored the fixed edge a full cellWidth too far left — visible
+          // as the whole booking appearing to shift left when resizing the
+          // opposite (check-in) edge of an early-checkin+late-checkout
+          // booking specifically. (A checkout truncated by the month
+          // boundary instead of an approved late checkout also has
+          // departureCutoff false, but block.checkOut then isn't in dayKeys
+          // at all — fixedCol comes up null and the fallback below handles
+          // it, so this cellWidth branch only ever fires for the genuine
+          // late-checkout case.)
           const fixedDateKey = edge === 'start' ? block.checkOut : block.checkIn
           const fixedOffsetPx =
             edge === 'start'
               ? block.departureCutoff
                 ? cellWidth / 2
-                : 0
+                : cellWidth
               : block.arrivalCutoff
                 ? cellWidth / 2
                 : 0
           const fixedCol = document.querySelector<HTMLElement>(`[data-column-key="${fixedDateKey}"]`)
-          const fixedPx = fixedCol ? fixedCol.getBoundingClientRect().left + fixedOffsetPx : null
+          if (fixedCol) lastFixedPx = fixedCol.getBoundingClientRect().left + fixedOffsetPx
+          const fixedPx = lastFixedPx
 
           const widthPx = edge === 'start' ? originRect.width - deltaPx : originRect.width + deltaPx
           const leftPx =
