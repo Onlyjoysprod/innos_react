@@ -107,7 +107,9 @@
       "unsellableTooltip": "Нет цены ни по одному тарифу на эту дату — забронировать через виджет нельзя",
       "unsellableLegend": "Нет цены ни по одному тарифу",
       "showArchivedToggle": "Показать архивные юниты",
-      "archivedGroupLabel": "Архивные юниты"
+      "archivedGroupLabel": "Архивные юниты",
+      "yearSelectLabel": "Год",
+      "monthSelectLabel": "Месяц"
     },
     "summary": {
       "subscriptionTitle": "Подписка",

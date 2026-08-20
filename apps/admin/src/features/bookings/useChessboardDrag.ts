@@ -169,8 +169,36 @@ export function useChessboardDrag({ onNavigateMonth, resolveUnitName, isRangeAva
         if (kind === 'resize') {
           const deltaDays = clampResizeDeltaDays(rawDeltaDays, edge as 'start' | 'end', block, neighborBefore, neighborAfter)
           const deltaPx = deltaDays * cellWidth
-          const leftPx = edge === 'start' ? originRect.left + deltaPx : originRect.left
+
+          // The FIXED edge (the one NOT being dragged) is re-resolved from the
+          // live rendered date column on every tick, not the gesture-start
+          // originRect snapshot — originRect.left is a one-time viewport-
+          // coordinate capture, so once the grid scrolls horizontally mid-drag
+          // (the edge auto-scroll below, or a touch scroll gesture on mobile)
+          // that frozen pixel no longer lines up with the same calendar date
+          // and the fixed edge visibly drifts along with the scroll instead of
+          // staying pinned to its actual check-in/check-out day. originRect.width
+          // itself needs no such fix — an element's width is unaffected by an
+          // ancestor's scroll, only its position is. Mirrors the exact offset
+          // formula BookingBlock.tsx uses for its own static left/width so the
+          // preview and the settled block always land on the same pixel.
+          const fixedDateKey = edge === 'start' ? block.checkOut : block.checkIn
+          const fixedOffsetPx =
+            edge === 'start'
+              ? block.departureCutoff
+                ? cellWidth / 2
+                : 0
+              : block.arrivalCutoff
+                ? cellWidth / 2
+                : 0
+          const fixedCol = document.querySelector<HTMLElement>(`[data-column-key="${fixedDateKey}"]`)
+          const fixedPx = fixedCol ? fixedCol.getBoundingClientRect().left + fixedOffsetPx : null
+
           const widthPx = edge === 'start' ? originRect.width - deltaPx : originRect.width + deltaPx
+          const leftPx =
+            edge === 'start'
+              ? (fixedPx != null ? fixedPx - widthPx : originRect.left + deltaPx)
+              : (fixedPx ?? originRect.left)
           return {
             ...gesture,
             deltaDays,
@@ -356,7 +384,16 @@ export function useChessboardDrag({ onNavigateMonth, resolveUnitName, isRangeAva
       // stops moving.
       const tick = () => {
         const scrolled = runEdgeScroll(lastClientX, lastClientY)
-        checkMonthNavHold(lastClientX, lastClientY)
+        // Hold-to-flip-month is a move-only gesture — a resize drag has no
+        // reason for the pointer to be anywhere near the chevrons, but on a
+        // cramped mobile viewport it can end up there anyway while chasing
+        // the edge-auto-scroll zone above, and accidentally flipping the
+        // month mid-resize would be far more disruptive than mid-move (a
+        // move already tracks unit/date by real column lookup regardless of
+        // which month is showing; a resize's neighbor-clamping is computed
+        // against the ORIGINAL month's occupancy data, which a month switch
+        // would invalidate out from under it).
+        if (kind === 'move') checkMonthNavHold(lastClientX, lastClientY)
         if (scrolled) setDrag(computeState(lastClientX, lastClientY))
       }
       const tickInterval = setInterval(tick, TICK_INTERVAL_MS)
@@ -396,10 +433,17 @@ export function useChessboardDrag({ onNavigateMonth, resolveUnitName, isRangeAva
         // booking off the table and letting go over the rest of the page)
         // must behave exactly like dropping over an invalid cell — revert in
         // place — not open the confirmation modal using whatever stale
-        // row/column was last resolved while still over the grid.
+        // row/column was last resolved while still over the grid. Only for
+        // kind: 'move' though — a mobile viewport is cramped enough that
+        // chasing the edge-auto-scroll zone on a RESIZE drag easily pushes a
+        // finger past the container's own bounds (there's no separate row to
+        // "fall into" the way a move has, so there's nothing to revert to
+        // being outside of). computeState already degrades gracefully there
+        // via lastValidDeltaDays, so finalState's delta is exactly what
+        // should be committed regardless of where the pointer ended up.
         const droppedOutsideGrid = !container || !rectContainsPoint(container.getBoundingClientRect(), finalClientX, finalClientY)
 
-        if (droppedOutsideGrid || (finalState.deltaDays === 0 && finalState.targetUnitId === unitId)) {
+        if ((droppedOutsideGrid && kind === 'move') || (finalState.deltaDays === 0 && finalState.targetUnitId === unitId)) {
           setDrag(null)
           return
         }

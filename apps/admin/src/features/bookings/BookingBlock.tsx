@@ -1,6 +1,6 @@
 import { Box, Text } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getBookingStatusBackground, getBookingStatusColorName } from '../../shared/utils/bookingStatus'
 import { currencySymbol, formatNumber } from '../../shared/utils/currency'
@@ -31,8 +31,16 @@ interface BookingBlockProps {
 
 const DESKTOP_HANDLE_WIDTH = 10
 const MOBILE_HANDLE_WIDTH = 22
-const DESKTOP_TOP_HANDLE_HEIGHT = 7
-const MOBILE_TOP_HANDLE_HEIGHT = 14
+// A move-drag no longer needs a dedicated top strip to grab — press-and-hold
+// ANYWHERE on the block body (outside the side resize handles) for this long
+// starts it; anything shorter than this, released with less than
+// TAP_MOVE_THRESHOLD_PX of movement, is a plain tap that opens the details
+// overlay instead. A pointer that moves past the threshold before the hold
+// fires is neither — it's read as the start of a scroll gesture (the
+// chessboard grid natively pans under a touch), so the pending press is
+// dropped without opening anything or starting a drag.
+const LONG_PRESS_MS = 300
+const TAP_MOVE_THRESHOLD_PX = 8
 
 export function BookingBlock({
   block,
@@ -63,14 +71,34 @@ export function BookingBlock({
   // to grab the top (move) strip at all.
   const rawHandleWidth = isMobile ? MOBILE_HANDLE_WIDTH : DESKTOP_HANDLE_WIDTH
   const handleWidth = Math.min(rawHandleWidth, Math.max(Math.floor(width / 4), 6))
-  const topHandleHeight = isMobile ? MOBILE_TOP_HANDLE_HEIGHT : DESKTOP_TOP_HANDLE_HEIGHT
 
   // Reads the block's own rect via a DOM query keyed off data-booking-block
   // instead of a ref — a ref read here (even one only reachable through this
   // handler, never during render itself) trips react-hooks/refs, since a
   // closure created during render that CAN read ref.current isn't
   // statically distinguishable from one that does so during render.
-  const startDrag = (kind: 'resize' | 'move', edge?: 'start' | 'end') => (event: React.PointerEvent) => {
+  const beginDrag = (kind: 'resize' | 'move', edge: 'start' | 'end' | undefined, targetEl: HTMLElement, clientX: number, clientY: number) => {
+    const blockEl = targetEl.closest<HTMLElement>('[data-booking-block]')
+    const originRect = blockEl?.getBoundingClientRect()
+    if (!originRect) return
+    onDragStart({
+      kind,
+      edge,
+      block,
+      unitId,
+      neighborBefore,
+      neighborAfter,
+      originRect,
+      startClientX: clientX,
+      startClientY: clientY,
+      cellWidth,
+    })
+  }
+
+  // Resize handles (the side strips below) stay instant-grab, no hold delay
+  // — they're already a small, deliberate hit target, unlike the move
+  // gesture below which now lives on the whole block body.
+  const startResizeDrag = (edge: 'start' | 'end') => (event: React.PointerEvent) => {
     event.stopPropagation()
     // Belt-and-suspenders alongside userSelect: none on the block itself —
     // without this a mousedown-drag can still kick off native text
@@ -92,21 +120,85 @@ export function BookingBlock({
     } catch {
       // ignore — see comment above
     }
-    const blockEl = (event.currentTarget as HTMLElement).closest<HTMLElement>('[data-booking-block]')
-    const originRect = blockEl?.getBoundingClientRect()
-    if (!originRect) return
-    onDragStart({
-      kind,
-      edge,
-      block,
-      unitId,
-      neighborBefore,
-      neighborAfter,
-      originRect,
-      startClientX: event.clientX,
-      startClientY: event.clientY,
-      cellWidth,
-    })
+    beginDrag('resize', edge, event.currentTarget as HTMLElement, event.clientX, event.clientY)
+  }
+
+  // Long-press-to-move / tap-to-open. Tracked via document-level listeners
+  // (like useChessboardDrag's own gesture, once actually dragging) rather
+  // than React's onPointerMove/Up on this element — a fast swipe can carry
+  // the pointer clean off the block before the next move event fires, and
+  // once that happens (without setPointerCapture, which deliberately isn't
+  // set yet during the pending/undecided phase) THIS element stops receiving
+  // pointer events entirely, since they're hit-tested to whatever's now
+  // under the pointer. A document listener keeps receiving them regardless,
+  // so the pending press still gets cancelled correctly.
+  const pressRef = useRef<{ pointerId: number; cancel: () => void } | null>(null)
+
+  useEffect(() => () => pressRef.current?.cancel(), [])
+
+  // Deliberately does NOT preventDefault/stopPropagation here (contrast
+  // startResizeDrag above) — the whole point is to let the browser's native
+  // touch-scroll gesture compete with the hold timer. If the pointer moves
+  // past TAP_MOVE_THRESHOLD_PX before the timer fires, the move listener
+  // below cancels the pending press and gets out of the way, so a normal
+  // swipe-to-scroll starting on top of a booking still scrolls the grid.
+  const handlePointerDown = (event: React.PointerEvent) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return
+    if (pressRef.current) return
+    const pointerId = event.pointerId
+    const startX = event.clientX
+    const startY = event.clientY
+    const targetEl = event.currentTarget as HTMLElement
+    let timer: ReturnType<typeof setTimeout> | null = null
+
+    const removeListeners = () => {
+      document.removeEventListener('pointermove', onMove)
+      document.removeEventListener('pointerup', onUp)
+      document.removeEventListener('pointercancel', onCancel)
+    }
+    const cancel = () => {
+      if (timer != null) clearTimeout(timer)
+      removeListeners()
+      pressRef.current = null
+    }
+
+    function onMove(moveEvent: PointerEvent) {
+      if (moveEvent.pointerId !== pointerId) return
+      if (
+        Math.abs(moveEvent.clientX - startX) > TAP_MOVE_THRESHOLD_PX ||
+        Math.abs(moveEvent.clientY - startY) > TAP_MOVE_THRESHOLD_PX
+      ) {
+        cancel()
+      }
+    }
+    function onUp(upEvent: PointerEvent) {
+      if (upEvent.pointerId !== pointerId) return
+      cancel()
+      setOpened((v) => !v)
+    }
+    function onCancel(cancelEvent: PointerEvent) {
+      if (cancelEvent.pointerId !== pointerId) return
+      cancel()
+    }
+
+    document.addEventListener('pointermove', onMove)
+    document.addEventListener('pointerup', onUp)
+    document.addEventListener('pointercancel', onCancel)
+
+    if (canDrag) {
+      timer = setTimeout(() => {
+        removeListeners()
+        pressRef.current = null
+        try {
+          targetEl.setPointerCapture(pointerId)
+        } catch {
+          // ignore — see startResizeDrag's own comment on this
+        }
+        beginDrag('move', undefined, targetEl, startX, startY)
+      }, LONG_PRESS_MS)
+    }
+
+    pressRef.current = { pointerId, cancel }
   }
 
   // paid_amount (manual) and service_fee_paid_amount are separate backend
@@ -131,7 +223,7 @@ export function BookingBlock({
       target={
         <Box
           data-booking-block
-          onClick={() => setOpened((v) => !v)}
+          onPointerDown={handlePointerDown}
           style={{
             position: 'absolute',
             top: 3,
@@ -143,7 +235,7 @@ export function BookingBlock({
             display: 'flex',
             alignItems: 'center',
             padding: `0 ${canDrag ? handleWidth + 2 : 8}px`,
-            cursor: 'pointer',
+            cursor: canDrag ? 'grab' : 'pointer',
             pointerEvents: isDragSource ? 'none' : 'auto',
             opacity: isDragSource ? 0 : 1,
             boxShadow: '0 0 0 1px var(--mantine-color-default-border)',
@@ -157,34 +249,7 @@ export function BookingBlock({
         >
           {canDrag && (
             <Box
-              onPointerDown={startDrag('move')}
-              style={{
-                position: 'absolute',
-                left: 0,
-                right: 0,
-                top: 0,
-                height: topHandleHeight,
-                cursor: 'grab',
-                touchAction: 'none',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Box
-                style={{
-                  width: isMobile ? 28 : 18,
-                  height: 3,
-                  borderRadius: 2,
-                  backgroundColor: 'rgba(0, 0, 0, 0.35)',
-                  pointerEvents: 'none',
-                }}
-              />
-            </Box>
-          )}
-          {canDrag && (
-            <Box
-              onPointerDown={startDrag('resize', 'start')}
+              onPointerDown={startResizeDrag('start')}
               style={{
                 position: 'absolute',
                 left: 0,
@@ -239,7 +304,7 @@ export function BookingBlock({
           )}
           {canDrag && (
             <Box
-              onPointerDown={startDrag('resize', 'end')}
+              onPointerDown={startResizeDrag('end')}
               style={{
                 position: 'absolute',
                 right: 0,

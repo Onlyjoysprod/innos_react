@@ -64,6 +64,12 @@ export function formatMonthYear(year: number, month: number): string {
   return `${RU_MONTHS[month]} ${year}`
 }
 
+export function formatMonthName(month: number): string {
+  return RU_MONTHS[month]
+}
+
+export const MONTH_COUNT = RU_MONTHS.length
+
 export function formatDateRu(iso: string): string {
   const [year, month, day] = iso.split('-')
   return `${day}.${month}.${year}`

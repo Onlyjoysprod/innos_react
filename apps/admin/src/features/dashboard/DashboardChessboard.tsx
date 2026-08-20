@@ -1,4 +1,4 @@
-import { ActionIcon, Box, Button, Group, LoadingOverlay, Stack, Switch, Text, Title } from '@mantine/core'
+import { ActionIcon, Box, Button, Group, LoadingOverlay, Select, Stack, Switch, Text } from '@mantine/core'
 import { useMediaQuery, useViewportSize } from '@mantine/hooks'
 import {
   useV1BookingsOccupancyRetrieve,
@@ -29,10 +29,11 @@ import {
   addDays,
   addMonths,
   formatDayOfMonth,
-  formatMonthYear,
+  formatMonthName,
   formatWeekdayShort,
   getMonthDays,
   isWeekend,
+  MONTH_COUNT,
   toIsoDate,
 } from '../../shared/utils/date'
 
@@ -177,6 +178,33 @@ export function DashboardChessboard({
   const handleGoPrevMonth = () => handleNavigateMonth(-1)
   const handleGoNextMonth = () => handleNavigateMonth(1)
 
+  // A plain jump-to-year dropdown, not another pair of chevrons — options
+  // only, from the account's creation year (there's nothing to browse
+  // before it) through a year out from now (bookings are routinely made
+  // that far ahead). Deliberately outside the chessboard-drag machinery
+  // entirely (no data-month-nav-style hook into useChessboardDrag) — unlike
+  // the month chevrons, hovering it mid-drag does nothing, by design.
+  const currentYear = new Date().getFullYear()
+  const accountYear = me?.created_at ? new Date(me.created_at).getFullYear() : currentYear
+  const yearOptions = Array.from(
+    { length: currentYear + 1 - Math.min(accountYear, currentYear) + 1 },
+    (_, i) => String(Math.min(accountYear, currentYear) + i),
+  )
+  const handleYearChange = (value: string | null) => {
+    if (value) setCursor((c) => ({ year: Number(value), month: c.month }))
+  }
+
+  // Same idea as the year select — a plain jump list, independent of the
+  // chevrons' own hold-to-flip drag behavior (data-month-nav) and not wired
+  // into it at all, by design.
+  const monthOptions = Array.from({ length: MONTH_COUNT }, (_, month) => ({
+    value: String(month),
+    label: formatMonthName(month),
+  }))
+  const handleMonthChange = (value: string | null) => {
+    if (value) setCursor((c) => ({ year: c.year, month: Number(value) }))
+  }
+
   // On mobile the grid is capped to whatever vertical space is actually left
   // below it (header/tabs/month-nav/legend), so the PAGE never scrolls —
   // only the grid's own overflow:auto box does, both directions. Measured
@@ -235,8 +263,28 @@ export function DashboardChessboard({
 
   return (
     <Stack gap="md">
+      {isMobile && (
+        <Select
+          data={yearOptions}
+          value={String(cursor.year)}
+          onChange={handleYearChange}
+          allowDeselect={false}
+          w={100}
+          aria-label={t('dashboard.chessboard.yearSelectLabel')}
+        />
+      )}
       <Group justify="space-between" wrap="wrap">
         <Group gap="xs" wrap="nowrap" style={isMobile ? { width: '100%' } : undefined}>
+          {!isMobile && (
+            <Select
+              data={yearOptions}
+              value={String(cursor.year)}
+              onChange={handleYearChange}
+              allowDeselect={false}
+              w={90}
+              aria-label={t('dashboard.chessboard.yearSelectLabel')}
+            />
+          )}
           <ActionIcon
             data-month-nav="prev"
             variant="default"
@@ -249,9 +297,25 @@ export function DashboardChessboard({
           >
             <IconChevronLeft size={16} />
           </ActionIcon>
-          <Title order={4} tt="capitalize" ta="center" style={isMobile ? { flex: 1 } : { minWidth: 160 }}>
-            {formatMonthYear(cursor.year, cursor.month)}
-          </Title>
+          <Select
+            data={monthOptions}
+            value={String(cursor.month)}
+            onChange={handleMonthChange}
+            allowDeselect={false}
+            variant="unstyled"
+            size={isMobile ? 'lg' : 'md'}
+            // No chevron — this isn't a real dropdown-affordance concern
+            // (the whole row already has two much more obvious ones either
+            // side of it), and rightSectionWidth={0} on top of that reclaims
+            // the space it would've reserved, which otherwise pushed the
+            // centered month text visibly left of true-center on mobile.
+            rightSection={null}
+            rightSectionWidth={0}
+            styles={{ input: { fontWeight: 600, textAlign: 'center', paddingRight: 0 } }}
+            style={isMobile ? { flex: 1 } : { minWidth: 160 }}
+            comboboxProps={{ width: 160, position: 'bottom' }}
+            aria-label={t('dashboard.chessboard.monthSelectLabel')}
+          />
           <ActionIcon
             data-month-nav="next"
             variant="default"
