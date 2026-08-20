@@ -1,7 +1,7 @@
 import { ActionIcon, Badge, Button, Divider, Group, Loader, Menu, Stack, Switch, Text } from '@mantine/core'
 import { notifications } from '../../shared/notifications/notify'
 import { useV1RatePlansRetrieve } from '@innos/api'
-import { IconPencil } from '@tabler/icons-react'
+import { IconPencil, IconReceiptRefund } from '@tabler/icons-react'
 import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -25,6 +25,7 @@ import { EditDatesModal } from './EditDatesModal'
 import { EditTotalPriceModal } from './EditTotalPriceModal'
 import { GuestsModal } from './GuestsModal'
 import { RecordPaymentModal } from './RecordPaymentModal'
+import { RecordRefundModal } from './RecordRefundModal'
 import { getBookingStatusColorName } from '../../shared/utils/bookingStatus'
 import { formatMoney } from '../../shared/utils/currency'
 import { formatDateRu, formatDateTimeRu, daysBetween } from '../../shared/utils/date'
@@ -73,6 +74,7 @@ export function BookingDetailsPopover({
   const queryClient = useQueryClient()
   const { data: booking, isLoading } = useBooking(bookingId, { query: { enabled: opened } })
   const [paymentModalOpened, setPaymentModalOpened] = useState(false)
+  const [refundModalOpened, setRefundModalOpened] = useState(false)
   const [datesModalOpened, setDatesModalOpened] = useState(false)
   // Captured locally (not read straight from the prop) so that clearing the
   // prop right after consuming it — see the effect below — can't race the
@@ -95,6 +97,7 @@ export function BookingDetailsPopover({
   useEffect(() => {
     onModalStateChange?.(
       paymentModalOpened ||
+        refundModalOpened ||
         datesModalOpened ||
         guestsModalOpened ||
         servicesModalOpened ||
@@ -106,6 +109,7 @@ export function BookingDetailsPopover({
     )
   }, [
     paymentModalOpened,
+    refundModalOpened,
     datesModalOpened,
     guestsModalOpened,
     servicesModalOpened,
@@ -181,6 +185,10 @@ export function BookingDetailsPopover({
   // the rest of the balance is always settled directly between the owner and
   // the guest off-platform, so the owner enters that amount themselves.
   const canRecordPayment = booking.status === 'confirmed' && Number(booking.amount_due) > 0
+  // Pure bookkeeping (bookings/services.py record_manual_refund isn't gated
+  // on booking.status — usable whether or not the booking is canceled), so
+  // this only needs canEdit plus something to actually refund.
+  const canRefund = canEdit && Number(booking.paid_amount) > 0
 
   // Manual check-in/check-out — cron/Celery will eventually auto-check-out confirmed
   // bookings on its own, this is the manual front-desk override. check_in/check_out/
@@ -490,8 +498,30 @@ export function BookingDetailsPopover({
         </Text>
       </Group>
       <Group justify="space-between">
-        <Text size="sm">{t('bookings.details.paidLabel')}</Text>
-        <Text size="sm">{formatMoney(booking.paid_amount, booking.currency)}</Text>
+        <Group gap={4} wrap="nowrap">
+          <Text size="sm">{t('bookings.details.paidLabel')}</Text>
+          {canRefund && (
+            <ActionIcon
+              size="xs"
+              variant="subtle"
+              color="orange"
+              onClick={() => setRefundModalOpened(true)}
+              aria-label={t('bookings.details.refundButton')}
+            >
+              <IconReceiptRefund size={12} />
+            </ActionIcon>
+          )}
+        </Group>
+        <Text size="sm">
+          {formatMoney(booking.paid_amount, booking.currency)}
+          {Number(booking.overpaid_amount) > 0 && (
+            <Text component="span" c="orange">
+              {t('bookings.details.overpaidSuffix', {
+                amount: formatMoney(booking.overpaid_amount, booking.currency),
+              })}
+            </Text>
+          )}
+        </Text>
       </Group>
       {Number(booking.service_fee_paid_amount) > 0 && (
         <Group justify="space-between">
@@ -509,12 +539,16 @@ export function BookingDetailsPopover({
           <Text size="sm">{formatMoney(booking.owner_settlement_amount_at_cancellation, booking.currency)}</Text>
         </Group>
       )}
-      {Number(booking.manual_refunded_amount) > 0 && (
-        <Group justify="space-between">
-          <Text size="sm">{t('bookings.details.manualRefundedLabel')}</Text>
-          <Text size="sm">{formatMoney(booking.manual_refunded_amount, booking.currency)}</Text>
-        </Group>
-      )}
+      {booking.status === 'canceled' &&
+        booking.manual_refund_amount_at_cancellation != null &&
+        Number(booking.manual_refund_amount_at_cancellation) > 0 && (
+          <Group justify="space-between">
+            <Text size="sm">{t('bookings.details.manualRefundedLabel')}</Text>
+            <Text size="sm">
+              {formatMoney(booking.manual_refund_amount_at_cancellation, booking.currency)}
+            </Text>
+          </Group>
+        )}
       {booking.guarantee_notice?.required && (
         <>
           <Divider />
@@ -607,6 +641,13 @@ export function BookingDetailsPopover({
         onClose={() => setPaymentModalOpened(false)}
         bookingId={bookingId}
         amountDue={booking.amount_due}
+        currency={booking.currency}
+      />
+      <RecordRefundModal
+        opened={refundModalOpened}
+        onClose={() => setRefundModalOpened(false)}
+        bookingId={bookingId}
+        paidAmount={booking.paid_amount}
         currency={booking.currency}
       />
       <EditDatesModal

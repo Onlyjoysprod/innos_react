@@ -328,11 +328,17 @@ export function useRecordManualPayment(bookingId: number) {
 // part, or not at all, overriding the tariff's own penalty rule if they
 // choose to). Never touches the service fee refund, which stays fully
 // automatic/independent (see cancel's own service_fee_refund_auto).
+// `atCancellation` must be true ONLY for the refund step inside
+// CancelBookingModal — it snapshots Booking.manual_refund_amount_at_cancellation
+// server-side. The standalone "record a refund" shortcut (RecordRefundModal,
+// not tied to canceling) must leave it false/omitted, or it would wrongly
+// mark an unrelated refund as "the cancellation's refund".
 export function useRecordManualRefund(bookingId: number) {
   const invalidate = useBookingActionInvalidation(bookingId)
   const mutation = useV1BookingsRecordManualRefundCreate({ mutation: { onSuccess: invalidate } })
   return {
     ...mutation,
-    mutateAsync: (amount?: string) => mutation.mutateAsync({ id: bookingId, data: { amount } }),
+    mutateAsync: (amount?: string, atCancellation?: boolean) =>
+      mutation.mutateAsync({ id: bookingId, data: { amount, at_cancellation: atCancellation } }),
   }
 }

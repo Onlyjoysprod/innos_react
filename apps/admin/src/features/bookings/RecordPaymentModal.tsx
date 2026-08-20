@@ -56,6 +56,7 @@ export function RecordPaymentModal({ opened, onClose, bookingId, amountDue, curr
           onChange={(value) => setAmount(value === '' ? '' : Number(value))}
           min={0.01}
           max={maxAmount}
+          clampBehavior="strict"
           decimalScale={2}
           suffix={` ${currencySymbol(currency)}`}
           required

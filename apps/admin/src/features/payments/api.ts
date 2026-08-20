@@ -35,10 +35,17 @@ export function useCancelPayment() {
 // (Payment.process_refund() for a manual row doesn't touch any real payment
 // rail), so it stays freely available, and usable standalone now, not just
 // from booking cancellation (e.g. "payment was logged by mistake").
+// `amount` is optional (backend defaults to the full remaining amount -
+// refunded), and only meaningful for payment_type=manual — the superuser
+// service_fee approval path always omits it (full refund only, backend-enforced).
 export function useRefundPayment() {
   const invalidate = useInvalidatePayments()
   const mutation = useV1PaymentsRefundCreate({ mutation: { onSuccess: invalidate } })
-  return { ...mutation, mutateAsync: (id: number) => mutation.mutateAsync({ id }) }
+  return {
+    ...mutation,
+    mutateAsync: (id: number, amount?: string) =>
+      mutation.mutateAsync({ id, data: amount ? { amount } : undefined }),
+  }
 }
 
 // service_fee's real refund path — doesn't move any money itself, just

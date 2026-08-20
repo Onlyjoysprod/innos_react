@@ -51,6 +51,7 @@ import {
   useRetryPayment,
 } from '../../features/payments/api'
 import { BalanceTransactionsTab } from '../../features/payments/BalanceTransactionsTab'
+import { RefundPaymentModal } from '../../features/payments/RefundPaymentModal'
 import { NoOwnerSelectedNotice } from '../../features/superuser/NoOwnerSelectedNotice'
 import { useActAsStore } from '../../features/superuser/store'
 import { extractErrorMessage } from '../../shared/api/error'
@@ -166,28 +167,7 @@ export function PaymentsListPage() {
     })
   }
 
-  const handleRefund = (payment: Payment) => {
-    modals.openConfirmModal({
-      title: t('payments.list.refundConfirmTitle'),
-      children: (
-        <Text size="sm">
-          {t('payments.list.refundConfirmBody', {
-            amount: formatMoney(payment.amount, payment.currency),
-          })}
-        </Text>
-      ),
-      labels: { confirm: t('common.confirm'), cancel: t('common.cancel') },
-      confirmProps: { color: 'red' },
-      onConfirm: async () => {
-        try {
-          await refundMutation.mutateAsync(payment.id)
-          notifications.show({ color: 'green', message: t('payments.list.refundSuccessMessage') })
-        } catch (err) {
-          notifications.show({ color: 'red', message: extractErrorMessage(err) })
-        }
-      },
-    })
-  }
+  const [refundModalPayment, setRefundModalPayment] = useState<Payment | null>(null)
 
   const handleRequestRefund = (payment: Payment) => {
     modals.openConfirmModal({
@@ -279,7 +259,7 @@ export function PaymentsListPage() {
       {REFUNDABLE_STATUSES.has(payment.status ?? '') &&
         payment.payment_type === PaymentTypeEnum.manual && (
           <Tooltip label={t('payments.list.refundButton')}>
-            <ActionIcon variant="subtle" color="orange" onClick={() => handleRefund(payment)}>
+            <ActionIcon variant="subtle" color="orange" onClick={() => setRefundModalPayment(payment)}>
               <IconReceiptRefund size={16} />
             </ActionIcon>
           </Tooltip>
@@ -613,6 +593,17 @@ export function PaymentsListPage() {
           />
         </Tabs.Panel>
       </Tabs>
+
+      {refundModalPayment && (
+        <RefundPaymentModal
+          opened
+          onClose={() => setRefundModalPayment(null)}
+          paymentId={refundModalPayment.id}
+          totalAmount={refundModalPayment.amount}
+          refundedAmount={refundModalPayment.refunded_amount}
+          currency={refundModalPayment.currency}
+        />
+      )}
     </Stack>
   )
 }

@@ -100,7 +100,7 @@ export function CancelBookingModal({
       // the owner actually gave back is a separate, optional bookkeeping
       // step — only relevant when there was manual money to begin with.
       if (manualPaid > 0) {
-        await refundMutation.mutateAsync(refundAmount === '' ? undefined : String(refundAmount))
+        await refundMutation.mutateAsync(refundAmount === '' ? undefined : String(refundAmount), true)
       }
       notifications.show({ color: 'green', message: t('bookings.cancelSuccessMessage') })
       onClose()
@@ -235,6 +235,7 @@ export function CancelBookingModal({
                   onChange={(value) => setRefundAmount(value === '' ? '' : Number(value))}
                   min={0}
                   max={manualPaid}
+                  clampBehavior="strict"
                   decimalScale={2}
                   suffix={` ${currencySymbol(currency)}`}
                   description={t('bookings.cancelPreview.refundAmountHint', {

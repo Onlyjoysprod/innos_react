@@ -136,13 +136,15 @@ export function BookingsListPage() {
           })}
         </Text>
       )}
-      {booking.status === 'canceled' && Number(booking.manual_refunded_amount) > 0 && (
-        <Text size="xs" c="dimmed">
-          {t('bookings.list.refundedLabel', {
-            amount: formatMoney(booking.manual_refunded_amount, booking.currency),
-          })}
-        </Text>
-      )}
+      {booking.status === 'canceled' &&
+        booking.manual_refund_amount_at_cancellation != null &&
+        Number(booking.manual_refund_amount_at_cancellation) > 0 && (
+          <Text size="xs" c="dimmed">
+            {t('bookings.list.refundedLabel', {
+              amount: formatMoney(booking.manual_refund_amount_at_cancellation, booking.currency),
+            })}
+          </Text>
+        )}
     </>
   )
 
