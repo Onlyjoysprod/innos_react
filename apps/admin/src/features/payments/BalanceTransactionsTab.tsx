@@ -1,5 +1,6 @@
-import { Badge, Box, Card, Group, Pagination, Stack, Text } from '@mantine/core'
+import { Badge, Box, Button, Card, Group, Pagination, Stack, Text } from '@mantine/core'
 import { TransactionTypeEnum, useV1DashboardStatsRetrieve, useV1TransactionsList } from '@innos/api'
+import { useDisclosure } from '@mantine/hooks'
 import { keepPreviousData } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -9,6 +10,7 @@ import { QueryErrorState } from '../../shared/ui/QueryErrorState'
 import { extractErrorMessage } from '../../shared/api/error'
 import { formatMoney } from '../../shared/utils/currency'
 import { formatDateTimeRu } from '../../shared/utils/date'
+import { TopUpBalanceModal } from './TopUpBalanceModal'
 
 const gridColumns = '1fr 1fr 2fr 1fr'
 
@@ -38,6 +40,7 @@ interface BalanceTransactionsTabProps {
 export function BalanceTransactionsTab({ stickyTop, blockedForSuperuser, queriesEnabled }: BalanceTransactionsTabProps) {
   const { t } = useTranslation()
   const [page, setPage] = useState(1)
+  const [topUpOpened, { open: openTopUp, close: closeTopUp }] = useDisclosure(false)
 
   const { data: stats } = useV1DashboardStatsRetrieve(undefined, {
     query: { enabled: queriesEnabled },
@@ -57,14 +60,21 @@ export function BalanceTransactionsTab({ stickyTop, blockedForSuperuser, queries
     <Stack gap="md">
       {stats && (
         <Card withBorder padding="md">
-          <Text size="sm" c="dimmed">
-            {t('payments.balance.currentBalanceLabel')}
-          </Text>
-          <Text fw={700} size="xl">
-            {formatMoney(stats.balance, 'RUB')}
-          </Text>
+          <Group justify="space-between" align="center">
+            <div>
+              <Text size="sm" c="dimmed">
+                {t('payments.balance.currentBalanceLabel')}
+              </Text>
+              <Text fw={700} size="xl">
+                {formatMoney(stats.balance, 'RUB')}
+              </Text>
+            </div>
+            <Button onClick={openTopUp}>{t('payments.balance.topUp.button')}</Button>
+          </Group>
         </Card>
       )}
+
+      <TopUpBalanceModal opened={topUpOpened} onClose={closeTopUp} />
 
       <Box pos="relative">
         <Box visibleFrom="sm">

@@ -144,13 +144,16 @@ function ProfileForm() {
   const updateMutation = useV1UsersMeUpdatePartialUpdate()
   // Auto-renew is only ever meaningful on a paid tariff (a trial can't
   // renew itself — see accounts/serializers.py's own validation rejecting
-  // auto_renew=True while tariff.is_trial). Fetched separately since
-  // User.tariff is just an id, not the full Tariff object. is_trial now
-  // lives on the nested plan (Tariff/TariffPlan split), not on Tariff itself.
+  // auto_renew=True while tariff.is_trial, and check_subscriptions.py now
+  // also requires user.balance >= tariff.price at renewal time, so a free
+  // tariff renewing itself was never actually possible). Fetched separately
+  // since User.tariff is just an id, not the full Tariff object. Gated on
+  // price (not plan.is_trial) to match "не бесплатный" literally — same
+  // hasPrice pattern as SubscribeTariffModal.
   const tariffQuery = useV1TariffsRetrieve(user?.tariff ?? 0, {
     query: { enabled: user?.tariff != null },
   })
-  const isTrialTariff = tariffQuery.data?.plan.is_trial ?? true
+  const hasPaidTariff = Number(tariffQuery.data?.price ?? 0) > 0
 
   const {
     register,
@@ -227,15 +230,14 @@ function ProfileForm() {
               {...register('company_name')}
             />
 
-            {!isTrialTariff && (
+            {hasPaidTariff && (
               <Controller
                 name="auto_renew"
                 control={control}
                 render={({ field }) => (
                   <Switch
                     label={t('profile.autoRenewLabel')}
-                    description={t('profile.autoRenewInDevelopment')}
-                    disabled
+                    description={t('profile.autoRenewDescription')}
                     checked={field.value}
                     onChange={(event) => field.onChange(event.currentTarget.checked)}
                   />

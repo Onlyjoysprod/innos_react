@@ -408,7 +408,6 @@
     "companyNameRequired": "Enter a company name",
     "autoRenewLabel": "Auto-renew subscription",
     "autoRenewDescription": "When the subscription is about to expire, a renewal payment is created automatically",
-    "autoRenewInDevelopment": "In development",
     "updatedMessage": "Profile updated",
     "childAgeSectionTitle": "Default child age settings",
     "childAgeFromHint": "Empty — children are priced as adults everywhere unless overridden. Younger than this age — free",
@@ -942,6 +941,16 @@
         "subscription": "Subscription payment",
         "refund": "Refund",
         "commission": "Platform commission"
+      },
+      "topUp": {
+        "button": "Top up balance",
+        "title": "Top up balance",
+        "amountLabel": "Top-up amount",
+        "minAmountHint": "Minimum top-up amount: {{amount}} RUB",
+        "payButton": "Top up",
+        "noProvidersMessage": "No payment methods available for a balance top-up",
+        "successMessage": "Balance topped up",
+        "paymentFailedMessage": "Payment failed. Please try again."
       }
     }
   },

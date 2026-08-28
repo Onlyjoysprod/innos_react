@@ -30,7 +30,7 @@ import {
   IconWorld,
 } from '@tabler/icons-react'
 import { ApiError, useV1DashboardStatsRetrieve, useV1UsersMeRetrieve } from '@innos/api'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink as RouterNavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { setLanguage } from '../../app/i18n'
@@ -50,6 +50,11 @@ export function AppLayout() {
   // menu also carries the subscription details block (see Menu.Dropdown
   // below), which needs more room than the plain desktop menu items do.
   const isMobile = useMediaQuery('(max-width: 48em)')
+  // Same closeOnClickOutside-suspend pattern as HeaderSubscriptionSummary's
+  // own Popover — this Menu embeds SubscriptionSummaryDetails on mobile,
+  // which opens TopUpBalanceModal; without this, a click inside that portaled
+  // modal reads as "outside" and closes the Menu (unmounting the modal).
+  const [profileMenuChildModalOpen, setProfileMenuChildModalOpen] = useState(false)
   const navigate = useNavigate()
   const location = useLocation()
   const clear = useAuthStore((state) => state.clear)
@@ -143,7 +148,13 @@ export function AppLayout() {
               </Menu.Dropdown>
             </Menu>
 
-            <Menu position="bottom-end" shadow="md" width={isMobile ? 300 : 200}>
+            <Menu
+              position="bottom-end"
+              shadow="md"
+              width={isMobile ? 300 : 200}
+              zIndex={150}
+              closeOnClickOutside={!profileMenuChildModalOpen}
+            >
               <Menu.Target>
                 <UnstyledButton>
                   <Group gap={6} wrap="nowrap">
@@ -161,7 +172,10 @@ export function AppLayout() {
                 {dashboardStats && (
                   <>
                     <Box hiddenFrom="sm" px="sm" py={4}>
-                      <SubscriptionSummaryDetails stats={dashboardStats} />
+                      <SubscriptionSummaryDetails
+                        stats={dashboardStats}
+                        onTopUpModalStateChange={setProfileMenuChildModalOpen}
+                      />
                     </Box>
                     <Menu.Divider hiddenFrom="sm" />
                   </>

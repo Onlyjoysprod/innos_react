@@ -1,6 +1,11 @@
 import {
+  PaymentCreatePaymentTypeEnum,
+  getV1DashboardStatsRetrieveQueryKey,
+  getV1TransactionsListQueryKey,
   httpClientBlob,
+  useV1PaymentProvidersList,
   useV1PaymentsCancelCreate,
+  useV1PaymentsCreate,
   useV1PaymentsRefundCreate,
   useV1PaymentsRequestRefundCreate,
   useV1PaymentsRetryCreate,
@@ -10,9 +15,52 @@ import { useQueryClient } from '@tanstack/react-query'
 
 export const paymentsQueryKey = ['/api/v1/payments/']
 
+// Mirrors core/constants.py's MIN_BALANCE_TOPUP_AMOUNT['RUB'] — not exposed
+// via the API (a plain server-side constant, not a model field), so kept as
+// a client-side minimum for the amount input; the server's own 400 stays
+// authoritative if this ever drifts.
+export const MIN_BALANCE_TOPUP_AMOUNT_RUB = 500
+
 function useInvalidatePayments() {
   const queryClient = useQueryClient()
   return () => queryClient.invalidateQueries({ queryKey: paymentsQueryKey })
+}
+
+// Same "exclude the balance provider itself" filter a balance top-up needs
+// on top of the active-only filter already used by SubscribeTariffModal —
+// paying a top-up out of the balance you're trying to top up makes no sense.
+export function useTopUpPaymentProviders() {
+  const query = useV1PaymentProvidersList()
+  return {
+    ...query,
+    data: query.data?.results.filter((provider) => provider.is_active && provider.slug !== 'balance') ?? [],
+  }
+}
+
+// Balance/transactions history + the header's DashboardStats-derived balance
+// figure all need refreshing once a top-up actually pays out.
+export function useInvalidateBalanceData() {
+  const queryClient = useQueryClient()
+  return () => {
+    queryClient.invalidateQueries({ queryKey: getV1DashboardStatsRetrieveQueryKey() })
+    queryClient.invalidateQueries({ queryKey: getV1TransactionsListQueryKey() })
+  }
+}
+
+export function useTopUpBalance() {
+  const mutation = useV1PaymentsCreate()
+  return {
+    ...mutation,
+    mutateAsync: (input: { amount: string; providerId: number; customerEmail: string }) =>
+      mutation.mutateAsync({
+        data: {
+          payment_type: PaymentCreatePaymentTypeEnum.balance,
+          amount: input.amount,
+          provider_id: input.providerId,
+          customer_email: input.customerEmail,
+        },
+      }),
+  }
 }
 
 // retry/cancel got @extend_schema on 2026-07-28 — generated hooks are now
