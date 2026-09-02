@@ -39,7 +39,7 @@ const MOBILE_HANDLE_WIDTH = 22
 // fires is neither — it's read as the start of a scroll gesture (the
 // chessboard grid natively pans under a touch), so the pending press is
 // dropped without opening anything or starting a drag.
-const LONG_PRESS_MS = 300
+const LONG_PRESS_MS = 100
 const TAP_MOVE_THRESHOLD_PX = 8
 
 export function BookingBlock({

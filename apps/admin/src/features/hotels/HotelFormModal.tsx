@@ -6,6 +6,7 @@ import {
   Modal,
   NumberInput,
   Select,
+  SimpleGrid,
   Stack,
   Switch,
   Text,
@@ -236,7 +237,7 @@ export function HotelFormModal({ opened, onClose, hotel, onSuccess }: HotelFormM
             <TextInput label={t('hotels.form.addressLatinLabel')} {...register('address_latin')} />
           </Group>
 
-          <Group grow>
+          <SimpleGrid cols={{ base: 1, sm: 2 }}>
             <Controller
               name="phone"
               control={control}
@@ -256,7 +257,7 @@ export function HotelFormModal({ opened, onClose, hotel, onSuccess }: HotelFormM
               error={errors.email?.message}
               {...register('email')}
             />
-          </Group>
+          </SimpleGrid>
 
           <Controller
             name="is_active"

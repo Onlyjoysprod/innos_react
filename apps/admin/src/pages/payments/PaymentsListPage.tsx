@@ -319,7 +319,10 @@ export function PaymentsListPage() {
     )
   }
 
-  const filterFields = (
+  // fullWidth: true inside the mobile filters Drawer (a vertical Stack,
+  // where each field should fill its full width) — false in the desktop
+  // toolbar Group, where the maw caps keep the row compact.
+  const renderFilterFields = (fullWidth: boolean) => (
     <>
       <Select
         placeholder={t('payments.list.typeFilterPlaceholder')}
@@ -330,7 +333,7 @@ export function PaymentsListPage() {
           setPaymentType(value)
           setPage(1)
         }}
-        maw={220}
+        maw={fullWidth ? undefined : 220}
       />
       <Select
         placeholder={t('payments.list.statusFilterPlaceholder')}
@@ -341,7 +344,7 @@ export function PaymentsListPage() {
           setStatus(value)
           setPage(1)
         }}
-        maw={220}
+        maw={fullWidth ? undefined : 220}
       />
       <TextInput
         placeholder={t('payments.list.bookingNumberPlaceholder')}
@@ -350,7 +353,7 @@ export function PaymentsListPage() {
           setBookingNumber(event.currentTarget.value)
           setPage(1)
         }}
-        maw={180}
+        maw={fullWidth ? undefined : 180}
       />
       <DatePickerInput
         type="range"
@@ -362,7 +365,7 @@ export function PaymentsListPage() {
           setPage(1)
         }}
         clearable
-        maw={260}
+        maw={fullWidth ? undefined : 260}
       />
     </>
   )
@@ -397,29 +400,34 @@ export function PaymentsListPage() {
             }}
           >
             <Stack gap="sm" pb="sm">
-              <Group justify="flex-end">
-                <Group gap="xs">
-                  <ActionIcon
-                    variant="default"
-                    size="lg"
-                    hiddenFrom="sm"
-                    onClick={openFilters}
-                    aria-label={t('payments.list.filtersButton')}
-                  >
-                    <IconFilter size={16} />
-                  </ActionIcon>
-                  <Button
-                    variant="default"
-                    leftSection={<IconDownload size={16} />}
-                    onClick={handleExport}
-                    disabled={blockedForSuperuser}
-                  >
-                    {t('payments.list.exportButton')}
-                  </Button>
-                </Group>
+              {/* Filters (desktop) / filter icon (mobile) on the left, CSV
+                  export pinned to the far right via marginLeft: auto — that
+                  (not justify="space-between") is what keeps it right-aligned
+                  even in the bookingIdFilter case below, where it's the only
+                  visible item in this row. */}
+              <Group wrap="wrap" gap="sm">
+                <ActionIcon
+                  variant="default"
+                  size="lg"
+                  hiddenFrom="sm"
+                  onClick={openFilters}
+                  aria-label={t('payments.list.filtersButton')}
+                >
+                  <IconFilter size={16} />
+                </ActionIcon>
+                {bookingIdFilter == null && <Group visibleFrom="sm">{renderFilterFields(false)}</Group>}
+                <Button
+                  variant="default"
+                  leftSection={<IconDownload size={16} />}
+                  onClick={handleExport}
+                  disabled={blockedForSuperuser}
+                  style={{ marginLeft: 'auto' }}
+                >
+                  {t('payments.list.exportButton')}
+                </Button>
               </Group>
 
-              {bookingIdFilter != null ? (
+              {bookingIdFilter != null && (
                 <Group justify="space-between">
                   <Text size="sm" c="dimmed">
                     {t('payments.list.filteredByBookingLabel', { id: bookingIdFilter })}
@@ -428,8 +436,6 @@ export function PaymentsListPage() {
                     {t('payments.list.clearBookingFilterButton')}
                   </Button>
                 </Group>
-              ) : (
-                <Group visibleFrom="sm">{filterFields}</Group>
               )}
             </Stack>
           </Box>
@@ -443,7 +449,7 @@ export function PaymentsListPage() {
             size="85%"
           >
             <Stack>
-              {filterFields}
+              {renderFilterFields(true)}
               <Button onClick={closeFilters}>{t('common.apply')}</Button>
             </Stack>
           </Drawer>

@@ -105,11 +105,12 @@
     "chessboard": {
       "free": "Свободно",
       "unsellableTooltip": "Нет цены ни по одному тарифу на эту дату — забронировать через виджет нельзя",
-      "unsellableLegend": "Нет цены ни по одному тарифу",
       "showArchivedToggle": "Показать архивные юниты",
       "archivedGroupLabel": "Архивные юниты",
       "yearSelectLabel": "Год",
-      "monthSelectLabel": "Месяц"
+      "monthSelectLabel": "Месяц",
+      "filterButtonLabel": "Фильтры",
+      "resetFiltersButton": "Сбросить фильтры"
     },
     "summary": {
       "subscriptionTitle": "Подписка",
@@ -523,8 +524,8 @@
       "nameRequired": "Введите название",
       "createdMessage": "Тариф создан",
       "updatedMessage": "Тариф обновлён",
-      "pricingModePerUnit": "За сутки на весь номер",
-      "pricingModePerGuest": "За сутки за 1 человека",
+      "pricingModePerUnit": "Сутки/весь юнит",
+      "pricingModePerGuest": "Сутки/1 чел.",
       "priceModeManual": "Ручная цена",
       "priceModeDerived": "От другого тарифа",
       "derivedFromLabel": "Тариф-источник",
@@ -536,7 +537,7 @@
       "minNightsBlockTitle": "Минимум ночей",
       "guestsBlockTitle": "Минимум и максимум гостей",
       "minNightsModeManual": "Задать вручную",
-      "minNightsModeInherited": "Наследовать от другого тарифа",
+      "minNightsModeInherited": "От другого тарифа",
       "minNightsLabel": "Минимум ночей",
       "minNightsSourceLabel": "Тариф-источник",
       "minGuestsLabel": "Минимум гостей",

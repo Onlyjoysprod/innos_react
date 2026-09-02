@@ -254,14 +254,25 @@ export function BookingDetailsPopover({
 
   return (
     <Stack gap={6} miw={fullWidth ? undefined : 280} maw={fullWidth ? undefined : 340} w={fullWidth ? '100%' : undefined}>
-      <Group justify="space-between" wrap="nowrap">
-        <Text fw={600} truncate>
-          {mainGuest?.full_name ?? t('bookings.details.noGuest')}
-        </Text>
-        <Badge color={statusColor} size="sm">
-          {statusLabel}
-        </Badge>
-      </Group>
+      {fullWidth ? (
+        <Stack gap={4}>
+          <Text fw={600} truncate>
+            {mainGuest?.full_name ?? t('bookings.details.noGuest')}
+          </Text>
+          <Badge color={statusColor} size="sm" style={{ alignSelf: 'flex-start' }}>
+            {statusLabel}
+          </Badge>
+        </Stack>
+      ) : (
+        <Group justify="space-between" wrap="nowrap">
+          <Text fw={600} truncate>
+            {mainGuest?.full_name ?? t('bookings.details.noGuest')}
+          </Text>
+          <Badge color={statusColor} size="sm">
+            {statusLabel}
+          </Badge>
+        </Group>
+      )}
 
       <Text size="xs" c="dimmed">
         {t('bookings.details.numberLabel')}: {booking.booking_number}

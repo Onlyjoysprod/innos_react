@@ -103,9 +103,10 @@
     "chessboard": {
       "free": "Free",
       "unsellableTooltip": "No price under any rate plan for this date — can't be booked via the widget",
-      "unsellableLegend": "No price under any rate plan",
       "yearSelectLabel": "Year",
-      "monthSelectLabel": "Month"
+      "monthSelectLabel": "Month",
+      "filterButtonLabel": "Filters",
+      "resetFiltersButton": "Reset filters"
     },
     "summary": {
       "subscriptionTitle": "Subscription",

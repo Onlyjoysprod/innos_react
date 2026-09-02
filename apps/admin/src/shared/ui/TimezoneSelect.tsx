@@ -16,10 +16,17 @@ interface TimezoneSelectProps {
 // *effective* zone (Hotel/Unit.get_effective() — falls back up the chain,
 // ultimately to the profile's, when there's no override of its own),
 // deduplicated by zone value so entries sharing a zone with the profile (or
-// each other) don't produce redundant options. Renders nothing when there's
-// only one distinct zone to offer — a selector with a single, forced option
-// isn't a real choice.
-export function TimezoneSelect({ value, onChange, profileTimezone, hotels, units }: TimezoneSelectProps) {
+// each other) don't produce redundant options. There's nothing to pick when
+// there's only one distinct zone to offer — a selector with a single, forced
+// option isn't a real choice — so callers that wrap TimezoneSelect in their
+// own layout (e.g. a centering Group) should check this first: TimezoneSelect
+// itself renders nothing in that case, but an unconditional wrapper around it
+// would still take up space.
+export function useTimezoneOptions(
+  profileTimezone: string | null | undefined,
+  hotels: Hotel[],
+  units: Unit[],
+): { value: string; label: string }[] {
   const { t } = useTranslation()
 
   const options: { value: string; label: string }[] = []
@@ -44,6 +51,13 @@ export function TimezoneSelect({ value, onChange, profileTimezone, hotels, units
     seen.add(tz)
     options.push({ value: tz, label: `${unit.name} — ${tz} (${getGmtOffsetLabel(tz)})` })
   }
+
+  return options
+}
+
+export function TimezoneSelect({ value, onChange, profileTimezone, hotels, units }: TimezoneSelectProps) {
+  const { t } = useTranslation()
+  const options = useTimezoneOptions(profileTimezone, hotels, units)
 
   if (options.length <= 1) return null
 

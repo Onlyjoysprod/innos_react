@@ -352,43 +352,45 @@ export function EditDatesModal({
           />
         )}
 
-        <NumberInput
-          label={
-            <Group justify="space-between" wrap="nowrap" gap="xs" style={{ width: '100%' }}>
-              <span>{t('bookings.customPriceLabel')}</span>
-              <Button
-                variant="subtle"
-                size="compact-xs"
-                onClick={() => {
-                  setPriceTouched(true)
-                  setCustomPrice(Number(currentTotalPrice))
-                }}
-              >
-                {t('bookings.usePreviousPriceButton')}
-              </Button>
-            </Group>
-          }
-          description={
-            isTariffless
+        <Stack gap={4}>
+          <Text size="sm" fw={500}>
+            {t('bookings.customPriceLabel')}
+          </Text>
+          <Text size="xs" c="dimmed">
+            {isTariffless
               ? t('bookings.customPriceHintNoTariff', { current: formatMoney(currentTotalPrice, currency) })
               : pricePreview
                 ? t('bookings.customPriceHintWithPreview', {
                     current: formatMoney(currentTotalPrice, currency),
                     suggested: formatMoney(pricePreview.total_price, currency),
                   })
-                : t('bookings.customPriceHintCurrentOnly', { current: formatMoney(currentTotalPrice, currency) })
-          }
-          placeholder={t('bookings.customPricePlaceholder')}
-          value={displayedPrice}
-          onChange={(value) => {
-            setPriceTouched(true)
-            setCustomPrice(value === '' ? '' : Number(value))
-          }}
-          min={0}
-          decimalScale={2}
-          suffix={` ${currencySymbol(currency)}`}
-          required={isTariffless}
-        />
+                : t('bookings.customPriceHintCurrentOnly', { current: formatMoney(currentTotalPrice, currency) })}
+          </Text>
+          <Group justify="flex-end">
+            <Button
+              variant="subtle"
+              size="compact-xs"
+              onClick={() => {
+                setPriceTouched(true)
+                setCustomPrice(Number(currentTotalPrice))
+              }}
+            >
+              {t('bookings.usePreviousPriceButton')}
+            </Button>
+          </Group>
+          <NumberInput
+            placeholder={t('bookings.customPricePlaceholder')}
+            value={displayedPrice}
+            onChange={(value) => {
+              setPriceTouched(true)
+              setCustomPrice(value === '' ? '' : Number(value))
+            }}
+            min={0}
+            decimalScale={2}
+            suffix={` ${currencySymbol(currency)}`}
+            required={isTariffless}
+          />
+        </Stack>
         <Group justify="flex-end" mt="xs">
           <Button variant="default" onClick={onClose}>
             {t('common.cancel')}

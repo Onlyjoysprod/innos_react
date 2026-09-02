@@ -1,4 +1,4 @@
-import { ActionIcon, Box, Button, Group, LoadingOverlay, Select, Stack, Switch, Text } from '@mantine/core'
+import { ActionIcon, Box, Button, Checkbox, Divider, Group, LoadingOverlay, Popover, Select, Stack } from '@mantine/core'
 import { useMediaQuery, useViewportSize } from '@mantine/hooks'
 import {
   useV1BookingsOccupancyRetrieve,
@@ -6,9 +6,10 @@ import {
   useV1HotelsList,
   useV1UnitCategoriesList,
   useV1UnitsList,
+  type UnitCategory,
   type User,
 } from '@innos/api'
-import { IconChevronLeft, IconChevronRight, IconPlus } from '@tabler/icons-react'
+import { IconChevronLeft, IconChevronRight, IconFilter, IconPlus } from '@tabler/icons-react'
 import { keepPreviousData } from '@tanstack/react-query'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -22,7 +23,7 @@ import { useChessboardDrag } from '../bookings/useChessboardDrag'
 import { extractErrorMessage } from '../../shared/api/error'
 import { ChessboardGrid, type ChessboardColumn, type ChessboardRow } from '../../shared/ui/ChessboardGrid'
 import { QueryErrorState } from '../../shared/ui/QueryErrorState'
-import { TimezoneSelect } from '../../shared/ui/TimezoneSelect'
+import { TimezoneSelect, useTimezoneOptions } from '../../shared/ui/TimezoneSelect'
 import { groupBookingBlocks } from '../../shared/utils/bookingBlocks'
 import { buildUnitGroupRows } from '../../shared/utils/unitGroups'
 import {
@@ -79,6 +80,37 @@ export function DashboardChessboard({
 
   const [showArchived, setShowArchived] = useState(false)
 
+  // Row-visibility filters — purely client-side, over whatever hotels/
+  // categories the currently loaded units actually contain ("по найденным
+  // результатам"). A hotel toggle hides ALL of that hotel's units regardless
+  // of category; a category toggle hides just that category's units within
+  // an otherwise-visible hotel.
+  const [excludedHotelIds, setExcludedHotelIds] = useState<Set<number>>(new Set())
+  const [excludedCategoryIds, setExcludedCategoryIds] = useState<Set<number>>(new Set())
+  const [standaloneExcluded, setStandaloneExcluded] = useState(false)
+  const toggleExcludedHotel = (hotelId: number) =>
+    setExcludedHotelIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(hotelId)) next.delete(hotelId)
+      else next.add(hotelId)
+      return next
+    })
+  const toggleExcludedCategory = (categoryId: number) =>
+    setExcludedCategoryIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(categoryId)) next.delete(categoryId)
+      else next.add(categoryId)
+      return next
+    })
+  const resetRowFilters = () => {
+    setExcludedHotelIds(new Set())
+    setExcludedCategoryIds(new Set())
+    setStandaloneExcluded(false)
+    setShowArchived(false)
+  }
+  const activeRowFilterCount =
+    excludedHotelIds.size + excludedCategoryIds.size + (standaloneExcluded ? 1 : 0) + (showArchived ? 1 : 0)
+
   const { data: unitsData } = useV1UnitsList(
     { page: 1, page_size: 200 },
     { query: { enabled: queriesEnabled } },
@@ -107,18 +139,61 @@ export function DashboardChessboard({
     [showArchived, archivedUnitsData],
   )
   const allUnits = useMemo(() => [...activeUnits, ...archivedUnits], [activeUnits, archivedUnits])
+  const timezoneOptions = useTimezoneOptions(me?.timezone, hotelsData?.results ?? [], allUnits)
+
+  const passesRowFilters = useCallback(
+    (unit: (typeof activeUnits)[number]) => {
+      if (!unit.hotel) return !standaloneExcluded
+      if (excludedHotelIds.has(unit.hotel)) return false
+      if (unit.category && excludedCategoryIds.has(unit.category)) return false
+      return true
+    },
+    [excludedHotelIds, excludedCategoryIds, standaloneExcluded],
+  )
+  const filteredActiveUnits = useMemo(
+    () => activeUnits.filter(passesRowFilters),
+    [activeUnits, passesRowFilters],
+  )
+  const filteredArchivedUnits = useMemo(
+    () => archivedUnits.filter(passesRowFilters),
+    [archivedUnits, passesRowFilters],
+  )
+
+  // Filter options are built from the FULL (unfiltered) unit list so a
+  // hotel/category toggled off doesn't make its own checkbox disappear.
+  const filterableHotels = useMemo(() => {
+    const hotelIdsWithUnits = new Set(activeUnits.flatMap((u) => (u.hotel ? [u.hotel] : [])))
+    return (hotelsData?.results ?? []).filter((h) => hotelIdsWithUnits.has(h.id))
+  }, [activeUnits, hotelsData])
+  const filterableCategoriesByHotelId = useMemo(() => {
+    const categoryIdsWithUnits = new Set(activeUnits.flatMap((u) => (u.category ? [u.category] : [])))
+    const map = new Map<number, UnitCategory[]>()
+    for (const category of categoriesData?.results ?? []) {
+      if (!categoryIdsWithUnits.has(category.id)) continue
+      if (!map.has(category.hotel)) map.set(category.hotel, [])
+      map.get(category.hotel)!.push(category)
+    }
+    return map
+  }, [activeUnits, categoriesData])
+  const hasStandaloneUnits = useMemo(() => activeUnits.some((u) => !u.hotel), [activeUnits])
+
   const rows = useMemo(() => {
-    const activeRows = buildUnitGroupRows(activeUnits, categoriesData?.results ?? [], hotelsData?.results ?? [], {
-      standalone: t('ratePlans.calendar.standaloneGroupLabel'),
-      noCategory: t('ratePlans.calendar.noCategoryGroupLabel'),
-    })
-    if (archivedUnits.length === 0) return activeRows
+    const activeRows = buildUnitGroupRows(
+      filteredActiveUnits,
+      categoriesData?.results ?? [],
+      hotelsData?.results ?? [],
+      {
+        standalone: t('ratePlans.calendar.standaloneGroupLabel'),
+        noCategory: t('ratePlans.calendar.noCategoryGroupLabel'),
+      },
+    )
+    if (filteredArchivedUnits.length === 0) return activeRows
     const archivedRows: ChessboardRow[] = [
       { type: 'group', key: 'archived', label: t('dashboard.chessboard.archivedGroupLabel') },
-      ...archivedUnits.map((unit) => ({ type: 'item' as const, key: String(unit.id), label: unit.name })),
+      ...filteredArchivedUnits.map((unit) => ({ type: 'item' as const, key: String(unit.id), label: unit.name })),
     ]
     return [...activeRows, ...archivedRows]
-  }, [activeUnits, archivedUnits, categoriesData, hotelsData, t])
+  }, [filteredActiveUnits, filteredArchivedUnits, categoriesData, hotelsData, t])
 
   const columns: ChessboardColumn[] = monthDays.map((d) => ({
     key: toIsoDate(d),
@@ -402,8 +477,58 @@ export function DashboardChessboard({
           </Button>
         )}
       </Group>
-      {isMobile && (
-        <Group justify="center">
+      <Group justify="flex-start" wrap="wrap" gap="xs">
+        <Popover position="bottom-start" withArrow shadow="md">
+          <Popover.Target>
+            <Button variant="default" size="xs" leftSection={<IconFilter size={14} />}>
+              {t('dashboard.chessboard.filterButtonLabel')}
+              {activeRowFilterCount > 0 ? ` (${activeRowFilterCount})` : ''}
+            </Button>
+          </Popover.Target>
+          <Popover.Dropdown>
+            <Stack gap={6} miw={220} style={{ maxHeight: 360, overflowY: 'auto' }}>
+              <Checkbox
+                label={t('dashboard.chessboard.showArchivedToggle')}
+                checked={showArchived}
+                onChange={(event) => setShowArchived(event.currentTarget.checked)}
+              />
+              {(filterableHotels.length > 0 || hasStandaloneUnits) && <Divider />}
+              {filterableHotels.map((hotel) => (
+                <Stack key={hotel.id} gap={2}>
+                  <Checkbox
+                    label={hotel.name}
+                    checked={!excludedHotelIds.has(hotel.id)}
+                    onChange={() => toggleExcludedHotel(hotel.id)}
+                  />
+                  {(filterableCategoriesByHotelId.get(hotel.id) ?? []).map((category) => (
+                    <Checkbox
+                      key={category.id}
+                      ml="lg"
+                      size="xs"
+                      label={category.name}
+                      disabled={excludedHotelIds.has(hotel.id)}
+                      checked={!excludedHotelIds.has(hotel.id) && !excludedCategoryIds.has(category.id)}
+                      onChange={() => toggleExcludedCategory(category.id)}
+                    />
+                  ))}
+                </Stack>
+              ))}
+              {hasStandaloneUnits && (
+                <Checkbox
+                  label={t('ratePlans.calendar.standaloneGroupLabel')}
+                  checked={!standaloneExcluded}
+                  onChange={(event) => setStandaloneExcluded(!event.currentTarget.checked)}
+                />
+              )}
+              {activeRowFilterCount > 0 && (
+                <Button variant="subtle" size="compact-xs" style={{ alignSelf: 'flex-start' }} onClick={resetRowFilters}>
+                  {t('dashboard.chessboard.resetFiltersButton')}
+                </Button>
+              )}
+            </Stack>
+          </Popover.Dropdown>
+        </Popover>
+        {isMobile && timezoneOptions.length > 1 && (
           <TimezoneSelect
             value={timeZone}
             onChange={setSelectedTimezone}
@@ -411,22 +536,7 @@ export function DashboardChessboard({
             hotels={hotelsData?.results ?? []}
             units={allUnits}
           />
-        </Group>
-      )}
-
-      <Group justify="space-between" wrap="wrap" gap="xs">
-        <Group gap={6}>
-          <Box style={{ width: 12, height: 12, borderRadius: 2, backgroundColor: 'var(--mantine-color-red-1)' }} />
-          <Text size="xs" c="dimmed">
-            {t('dashboard.chessboard.unsellableLegend')}
-          </Text>
-        </Group>
-        <Switch
-          size="sm"
-          label={t('dashboard.chessboard.showArchivedToggle')}
-          checked={showArchived}
-          onChange={(event) => setShowArchived(event.currentTarget.checked)}
-        />
+        )}
       </Group>
 
       <Box pos="relative" ref={gridWrapperRef}>

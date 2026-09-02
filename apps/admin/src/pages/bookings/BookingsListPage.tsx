@@ -153,7 +153,10 @@ export function BookingsListPage() {
     label: t(`bookings.status.${value}`),
   }))
 
-  const filterFields = (
+  // fullWidth: true inside the mobile filters Drawer (a vertical Stack,
+  // where each field should fill its full width) — false in the desktop
+  // toolbar Group, where the maw caps keep the row compact.
+  const renderFilterFields = (fullWidth: boolean) => (
     <>
       <TextInput
         placeholder={t('bookings.list.searchPlaceholder')}
@@ -163,8 +166,8 @@ export function BookingsListPage() {
           setSearch(event.currentTarget.value)
           setPage(1)
         }}
-        maw={280}
-        style={{ flex: 1 }}
+        maw={fullWidth ? undefined : 280}
+        style={fullWidth ? undefined : { flex: 1 }}
       />
       <Select
         placeholder={t('bookings.list.statusFilterPlaceholder')}
@@ -175,7 +178,7 @@ export function BookingsListPage() {
           setStatusFilter(value)
           setPage(1)
         }}
-        maw={220}
+        maw={fullWidth ? undefined : 220}
       />
       <Select
         placeholder={t('bookings.list.hotelFilterPlaceholder')}
@@ -186,7 +189,7 @@ export function BookingsListPage() {
           setHotelFilter(value)
           setPage(1)
         }}
-        maw={220}
+        maw={fullWidth ? undefined : 220}
       />
       <DatePickerInput
         type="range"
@@ -198,7 +201,7 @@ export function BookingsListPage() {
           setPage(1)
         }}
         clearable
-        maw={260}
+        maw={fullWidth ? undefined : 260}
       />
       <DatePickerInput
         type="range"
@@ -210,7 +213,7 @@ export function BookingsListPage() {
           setPage(1)
         }}
         clearable
-        maw={260}
+        maw={fullWidth ? undefined : 260}
       />
     </>
   )
@@ -260,7 +263,7 @@ export function BookingsListPage() {
               </Button>
             </Group>
           ) : (
-            <Group visibleFrom="sm">{filterFields}</Group>
+            <Group visibleFrom="sm">{renderFilterFields(false)}</Group>
           )}
         </Stack>
       </Box>
@@ -274,7 +277,7 @@ export function BookingsListPage() {
         size="85%"
       >
         <Stack>
-          {filterFields}
+          {renderFilterFields(true)}
           <Button onClick={closeFilters}>{t('common.apply')}</Button>
         </Stack>
       </Drawer>
