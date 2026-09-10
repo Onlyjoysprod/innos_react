@@ -1,6 +1,6 @@
 import { ActionIcon, Badge, Button, Divider, Group, Loader, Menu, Stack, Switch, Text } from '@mantine/core'
 import { notifications } from '../../shared/notifications/notify'
-import { useV1RatePlansRetrieve } from '@innos/api'
+import { useV1RatePlansRetrieve, useV1UsersMeRetrieve } from '@innos/api'
 import { IconPencil, IconReceiptRefund } from '@tabler/icons-react'
 import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
@@ -72,6 +72,12 @@ export function BookingDetailsPopover({
 }: BookingDetailsPopoverProps) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
+  const { data: me } = useV1UsersMeRetrieve()
+  // Настоящий флаг суперпользователя, а не "сейчас под видом владельца" —
+  // отражает bookings/services.py assert_booking_not_completed_for_owner,
+  // который освобождает суперпользователя от лока завершённой брони вне
+  // зависимости от X-Act-As-User.
+  const isSuperuser = Boolean(me?.is_superuser)
   const { data: booking, isLoading } = useBooking(bookingId, { query: { enabled: opened } })
   const [paymentModalOpened, setPaymentModalOpened] = useState(false)
   const [refundModalOpened, setRefundModalOpened] = useState(false)
@@ -176,7 +182,10 @@ export function BookingDetailsPopover({
   // outright without one), so there's nothing to toggle for a plain manual
   // booking.
   const canEditCheckinOptions =
-    canEdit && booking.status !== 'completed' && booking.status !== 'canceled' && booking.rate_plan != null
+    canEdit &&
+    (isSuperuser || booking.status !== 'completed') &&
+    booking.status !== 'canceled' &&
+    booking.rate_plan != null
   const canConfirm = CONFIRMABLE_STATUSES.has(booking.status ?? '') && booking.source !== 'channel'
   const canCancel = CANCELABLE_STATUSES.has(booking.status ?? '')
   // Available for ANY confirmed booking with a balance left, not just manual
@@ -330,7 +339,7 @@ export function BookingDetailsPopover({
             {checkInTime ? ` (${checkInTime})` : ''} – {formatDateRu(booking.check_out)}
             {checkOutTime ? ` (${checkOutTime})` : ''}
           </Text>
-          {booking.status !== 'completed' && booking.status !== 'canceled' && canEdit && (
+          {(isSuperuser || booking.status !== 'completed') && booking.status !== 'canceled' && canEdit && (
             <ActionIcon
               size="xs"
               variant="subtle"
@@ -475,7 +484,7 @@ export function BookingDetailsPopover({
           ))}
         </Stack>
       )}
-      {canEdit && (
+      {canEdit && (isSuperuser || booking.status !== 'completed') && (
         <Group justify="flex-end">
           <Button size="compact-xs" variant="subtle" onClick={() => setServicesModalOpened(true)}>
             {t('bookings.services.manageButton')}
@@ -488,7 +497,7 @@ export function BookingDetailsPopover({
         <Text size="xs" fw={500}>
           {t('bookings.details.amountSectionLabel')}
         </Text>
-        {booking.status !== 'completed' && booking.status !== 'canceled' && canEdit && (
+        {(isSuperuser || booking.status !== 'completed') && booking.status !== 'canceled' && canEdit && (
           <ActionIcon
             size="xs"
             variant="subtle"
@@ -609,7 +618,11 @@ export function BookingDetailsPopover({
         <Switch
           size="sm"
           checked={Boolean(booking.auto_send_guest_emails)}
-          disabled={!canEdit || autoSendGuestEmailsMutation.isPending}
+          disabled={
+            !canEdit ||
+            autoSendGuestEmailsMutation.isPending ||
+            (booking.status === 'completed' && !isSuperuser)
+          }
           onChange={(e) => handleToggleAutoSendGuestEmails(e.currentTarget.checked)}
           aria-label={t('bookings.details.autoSendGuestEmailsLabel')}
         />
