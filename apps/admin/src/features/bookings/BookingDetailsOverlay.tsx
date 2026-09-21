@@ -13,12 +13,13 @@ interface BookingDetailsOverlayProps {
   onDatesRangeOverrideConsumed?: () => void
 }
 
-// Shared by the dashboard chessboard's BookingBlock and the bookings list
-// page's BookingDetailsTrigger — on desktop, booking details still open in
-// the existing anchored Popover; on mobile that popover had no reliable
-// size/position (could render off-screen or get clipped by the viewport)
-// and no way to close it besides tapping outside, so it becomes a real
-// Modal instead: fixed height, its own scroll, a proper close button.
+// Используется совместно BookingBlock дашборд-шахматки и BookingDetailsTrigger
+// страницы списка броней — на десктопе детали брони по-прежнему открываются
+// в существующем заякоренном Popover; на мобильном у этого popover не было
+// надёжного размера/позиции (мог отрендериться за пределами экрана или
+// обрезаться вьюпортом) и не было способа закрыть его кроме тапа снаружи,
+// поэтому он вместо этого становится настоящим Modal: фиксированная высота,
+// собственный скролл, нормальная кнопка закрытия.
 export function BookingDetailsOverlay({
   bookingId,
   opened,
@@ -29,12 +30,12 @@ export function BookingDetailsOverlay({
 }: BookingDetailsOverlayProps) {
   const { t } = useTranslation()
   const isMobile = useMediaQuery('(max-width: 48em)')
-  // Only relevant on desktop — nested Modals (payment/dates/guests/...)
-  // portal outside the Popover's own DOM subtree, so a click inside one
-  // would otherwise read as "outside" and close this popover out from
-  // under the user. A mobile Modal doesn't have this problem: nested
-  // Modals stack on top of it with their own overlay, no click-outside
-  // conflict to suppress.
+  // Актуально только на десктопе — вложенные Modal (payment/dates/guests/...)
+  // портал'ятся за пределы собственного DOM-поддерева Popover, поэтому клик
+  // внутри одного из них иначе прочитался бы как "снаружи" и закрыл бы этот
+  // popover прямо из-под пользователя. У мобильного Modal этой проблемы нет:
+  // вложенные Modal накладываются поверх него со своим собственным overlay,
+  // никакого конфликта click-outside подавлять не нужно.
   const [childModalOpen, setChildModalOpen] = useState(false)
 
   if (isMobile) {

@@ -14,9 +14,10 @@ export interface NotificationHistoryEntry {
 
 interface NotificationHistoryState {
   entries: NotificationHistoryEntry[]
-  // Bumped when a toast actually closes (not when it's archived — archiving
-  // happens immediately on show, for reliable capture) so the bell icon can
-  // animate at the moment the toast visually disappears, per the user's ask.
+  // Увеличивается, когда тост реально закрывается (а не когда он архивируется —
+  // архивирование происходит сразу при показе, для надёжного захвата), чтобы иконка
+  // колокольчика могла анимироваться в момент визуального исчезновения тоста,
+  // как просил пользователь.
   pulseToken: number
   add: (entry: Omit<NotificationHistoryEntry, 'id' | 'createdAt'>) => void
   triggerPulse: () => void
@@ -28,12 +29,12 @@ export const useNotificationHistoryStore = create<NotificationHistoryState>()(
     (set) => ({
       entries: [],
       pulseToken: 0,
-      // randomId() (Mantine's own Math.random-based generator, same one
-      // notifications.show() itself uses) — not crypto.randomUUID(), which
-      // is undefined outside a secure context (HTTPS or localhost) and would
-      // throw on any plain-HTTP staging/QA deploy. A local, ephemeral toast-
-      // history id has no uniqueness/security requirement that needs real
-      // crypto randomness anyway.
+      // randomId() (собственный генератор Mantine на основе Math.random, тот же,
+      // что использует сам notifications.show()) — а не crypto.randomUUID(), который
+      // не определён вне безопасного контекста (HTTPS или localhost) и упал бы
+      // на любом обычном HTTP-деплое staging/QA. Локальный, эфемерный id записи
+      // истории тостов в любом случае не имеет требований к уникальности/безопасности,
+      // которым нужна настоящая криптографическая случайность.
       add: (entry) =>
         set((state) => ({
           entries: [{ ...entry, id: randomId(), createdAt: Date.now() }, ...state.entries].slice(0, MAX_ENTRIES),

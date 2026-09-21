@@ -24,17 +24,18 @@ export function OwnerSwitcher() {
     { query: { enabled: opened } },
   )
 
-  // role=owner can also match superuser accounts (the two flags are independent
-  // on the backend) — superusers aren't a valid "act as" target, so drop them here.
+  // role=owner может также совпадать с аккаунтами суперпользователей (эти два флага
+  // независимы на backend) — суперпользователи не являются валидной целью "act as", поэтому здесь их отбрасываем.
   const owners = data?.results.filter((owner) => !owner.is_superuser) ?? []
 
   const handleSelect = (id: number, label: string) => {
     setActAs(id, label)
     setSearch('')
     close()
-    // Owner-scoped queries are keyed by URL/params, not by the act-as header,
-    // so switching owners needs an explicit invalidation or the UI would keep
-    // showing whatever was cached under the previous (or no) owner context.
+    // Запросы, привязанные к владельцу, кэшируются по URL/параметрам, а не по
+    // заголовку act-as, поэтому переключение владельца требует явной инвалидации,
+    // иначе UI продолжал бы показывать то, что закэшировано в предыдущем
+    // (или отсутствующем) контексте владельца.
     queryClient.invalidateQueries()
   }
 

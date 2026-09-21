@@ -4,13 +4,13 @@ import { API_BASE_URL } from '../../app/apiBaseUrl'
 import { useAuthStore } from '../auth/store'
 import { useActAsStore } from '../superuser/store'
 
-// notifications/consumers.py pushes the raw NotificationSerializer payload
-// with no envelope on every new notification for the connected user — we
-// don't need to parse it here, just invalidate the queries that read it.
-// Auth is via JWT in the query string (notifications/middleware.py) since a
-// browser WebSocket handshake can't carry a custom Authorization header —
-// act_as travels the same way for the same reason (mirrors the REST
-// X-Act-As-User header, backend relay 2026-08-12).
+// notifications/consumers.py отправляет сырой payload NotificationSerializer
+// без обёртки на каждое новое уведомление для подключённого пользователя — нам
+// не нужно парсить его здесь, достаточно инвалидировать запросы, которые его читают.
+// Аутентификация через JWT в query string (notifications/middleware.py), так как
+// handshake браузерного WebSocket не может нести кастомный заголовок Authorization —
+// act_as передаётся так же по той же причине (зеркалирует REST-заголовок
+// X-Act-As-User, backend relay 2026-08-12).
 function wsUrl(accessToken: string, actAsUserId: number | null): string {
   const wsBase = API_BASE_URL.replace(/^http/, 'ws')
   const params = new URLSearchParams({ token: accessToken })

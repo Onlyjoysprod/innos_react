@@ -9,11 +9,11 @@ interface ChessboardMoveConfirmModalProps {
   onClose: () => void
 }
 
-// A chessboard drag-and-drop has no natural anchor element to Popover
-// against — the row/block that started the gesture may not even be on
-// screen anymore if the drag crossed a month boundary — so this is always a
-// plain Modal, unlike the click-to-view flow (BookingDetailsOverlay), which
-// still uses a desktop Popover anchored to the block itself.
+// У drag-and-drop на шахматке нет естественного элемента-якоря для Popover —
+// строка/блок, начавшие жест, могут вообще уже не быть на экране, если drag
+// пересёк границу месяца — поэтому это всегда обычный Modal, в отличие от
+// потока клик-для-просмотра (BookingDetailsOverlay), который на десктопе
+// всё ещё использует Popover, заякоренный на сам блок.
 export function ChessboardMoveConfirmModal({ pendingMove, onClose }: ChessboardMoveConfirmModalProps) {
   const { t } = useTranslation()
   const { data: booking, isLoading } = useBooking(pendingMove.bookingId)

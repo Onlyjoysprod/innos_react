@@ -24,8 +24,8 @@ export function CategoryServicesSection({ categoryId, currency }: CategoryServic
   const updateMutation = useUpdateCategoryServiceAvailability(categoryId)
   const removeMutation = useRemoveCategoryServices(categoryId)
 
-  // Same stable-order concern as UnitServicesSection — the list endpoint can
-  // reshuffle after a toggle/refetch.
+  // Та же забота о стабильном порядке, что и в UnitServicesSection — endpoint
+  // списка может перетасовать порядок после toggle/refetch.
   const sortedCategoryServices = [...(categoryServices ?? [])].sort((a, b) => a.id - b.id)
   const attachedServiceIds = new Set(sortedCategoryServices.map((cs) => cs.service))
   const serviceOptions = (catalogData?.results ?? [])

@@ -7,34 +7,34 @@ import en from './locales/en.json'
 import ru from './locales/ru.json'
 
 interface WidgetI18nProviderProps {
-  /** Widget.default_language from the public config — a plain, non-inherited field (no live fallback-to-owner-profile semantics, unlike Hotel/Unit.language). */
+  /** Widget.default_language из публичного конфига — обычное, ненаследуемое поле (без семантики живого фолбэка на профиль владельца, в отличие от Hotel/Unit.language). */
   language: string
   children: ReactNode
 }
 
 const RESOURCES = { ru: { translation: ru }, en: { translation: en } }
 
-// A separate, isolated i18next instance per rendered widget — deliberately
-// NOT the host app's ambient i18next singleton (apps/admin has its own full
-// one; apps/widget's embed bundle can't assume the host page has any i18next
-// at all). Forced to `language`, never browser/navigator-detected and never
-// runtime-switchable from within the widget itself — the owner picks the
-// widget's language once, in the admin form (see WidgetFormModal.tsx).
+// Отдельный, изолированный экземпляр i18next для каждого отрендеренного виджета — намеренно
+// НЕ общий singleton i18next хост-приложения (у apps/admin есть свой полноценный
+// экземпляр; embed-бандл apps/widget не может предполагать, что на хост-странице вообще есть
+// какой-либо i18next). Жёстко привязан к `language`, никогда не определяется браузером/navigator и никогда
+// не переключается в рантайме изнутри самого виджета — владелец выбирает
+// язык виджета один раз, в форме админки (см. WidgetFormModal.tsx).
 //
-// Deliberately does NOT `.use(initReactI18next)` on this instance.
-// `<I18nextProvider i18n={instance}>` already makes every `useTranslation()`
-// inside `children` resolve against THIS instance via React context — that
-// part doesn't need the plugin at all. `initReactI18next.init()` has a
-// second, much less obvious effect: it calls react-i18next's own internal
-// `setI18n(instance)`, a MODULE-LEVEL (not React-context-scoped) global
-// used as the fallback for every OTHER `useTranslation()` call in the
-// entire app that isn't wrapped in its own provider — i.e. apps/admin's own
-// pages. Registering the plugin here would silently hijack that global
-// fallback the instant this component ever rendered anywhere (confirmed
-// live: opening any widget's edit form broke translations app-wide, on
-// every other page, until a hard refresh — because admin's own root
-// `app/i18n.ts` had already called the exact same `setI18n()` once at
-// startup, and this component's `useMemo` re-firing overwrote it).
+// Намеренно НЕ вызывает `.use(initReactI18next)` на этом экземпляре.
+// `<I18nextProvider i18n={instance}>` уже заставляет каждый `useTranslation()`
+// внутри `children` разрешаться относительно ИМЕННО ЭТОГО экземпляра через React-контекст — для
+// этой части плагин вообще не нужен. У `initReactI18next.init()` есть
+// второй, гораздо менее очевидный эффект: он вызывает собственный внутренний
+// `setI18n(instance)` react-i18next — глобальную переменную УРОВНЯ МОДУЛЯ (а не React-контекста),
+// используемую как фолбэк для КАЖДОГО ДРУГОГО вызова `useTranslation()` во
+// всём приложении, который не обёрнут в собственный провайдер — то есть для собственных
+// страниц apps/admin. Регистрация плагина здесь незаметно перехватила бы этот глобальный
+// фолбэк в момент первого же рендера этого компонента где угодно (подтверждено
+// вживую: открытие формы редактирования любого виджета ломало переводы во всём приложении, на
+// каждой другой странице, вплоть до жёсткой перезагрузки — потому что собственный корневой
+// `app/i18n.ts` админки уже один раз вызвал точно такой же `setI18n()` при
+// старте, а повторное срабатывание `useMemo` этого компонента перезаписывало его).
 // Также задаёт локаль календаря (@mantine/dates DatesProvider) — это
 // отдельный от i18next механизм (dayjs-локаль, а не react-i18next), иначе
 // названия месяцев/дней недели в DatePicker остаются английскими независимо

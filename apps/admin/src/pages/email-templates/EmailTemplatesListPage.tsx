@@ -98,11 +98,11 @@ export function EmailTemplatesListPage() {
     </Badge>
   )
 
-  // Enabled (not disabled) even for the already-active template — a
-  // disabled Mantine Switch renders muted grey regardless of checked state,
-  // which made it impossible to visually tell which one was active in the
-  // very similar "contact guest" toggle. Left clickable with a no-op
-  // handler instead, so it keeps its normal "on" color.
+  // Включён (не disabled) даже для уже активного шаблона — disabled Switch
+  // от Mantine отображается приглушённо-серым независимо от состояния
+  // checked, из-за чего в очень похожем тумблере "контактный гость" было
+  // невозможно визуально отличить активный вариант. Оставлен кликабельным с
+  // no-op обработчиком вместо этого, чтобы сохранить обычный цвет "включено".
   const activeSwitch = (template: EmailTemplate) => (
     <Switch
       size="sm"
@@ -148,7 +148,7 @@ export function EmailTemplatesListPage() {
       <Box pos="relative">
         <LoadingOverlay visible={isFetching} zIndex={100} overlayProps={{ blur: 1 }} />
 
-        {/* Desktop/tablet: grid "table" with a sticky header row */}
+        {/* Десктоп/планшет: grid-"таблица" с прилипающей строкой заголовка */}
         <Box visibleFrom="sm">
           <Box style={{ ...stickyListHeaderStyle(toolbarHeight), display: 'grid', gridTemplateColumns: gridColumns }}>
             <Text fw={600} size="sm">{t('emailTemplates.list.columnTitle')}</Text>
@@ -179,7 +179,7 @@ export function EmailTemplatesListPage() {
           ))}
         </Box>
 
-        {/* Mobile: card list instead of a cramped/scrolling table */}
+        {/* Мобильный: список карточек вместо тесной/скроллящейся таблицы */}
         <Stack gap="xs" hiddenFrom="sm">
           {data?.results.map((template) => (
             <Card key={template.id} withBorder padding="sm">

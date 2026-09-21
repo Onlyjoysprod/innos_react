@@ -18,10 +18,11 @@ import { useSyncEffect } from '../../shared/utils/useSyncEffect'
 import { useResizeBooking } from './api'
 
 const RESIZE_HORIZON_DAYS = 365
-// Sentinel Select value for "Без тарифа" — Mantine's Select treats a `null`
-// value as "nothing selected" rather than an actively chosen option, so the
-// tariff-less choice needs its own non-null string to behave like a normal
-// selectable item (highlighted, comparable, etc.) instead of an empty state.
+// Sentinel-значение Select для "Без тарифа" — Select из Mantine трактует
+// значение `null` как "ничего не выбрано", а не как активно выбранный
+// вариант, поэтому выбору "без тарифа" нужна собственная непустая строка,
+// чтобы вести себя как обычный выбираемый пункт (подсветка, сравнение и
+// т.д.), а не как пустое состояние.
 const NO_TARIFF_OPTION = '__none__'
 
 interface EditDatesModalProps {
@@ -31,16 +32,17 @@ interface EditDatesModalProps {
   unitId: number
   checkIn: string
   checkOut: string
-  /** Preset from a chessboard drag-resize gesture — takes priority over [checkIn, checkOut] while set. */
+  /** Пресет от жеста drag-resize на шахматке — имеет приоритет над [checkIn, checkOut], пока задан. */
   initialRangeOverride?: [string, string] | null
-  /** Preset from a chessboard top-drag (move to a different unit) — takes priority over `unitId` while set. */
+  /** Пресет от top-drag на шахматке (перемещение в другой юнит) — имеет приоритет над `unitId`, пока задан. */
   initialUnitOverride?: { unitId: number; unitName: string } | null
   currentTotalPrice: string
   currency: string
-  /** The booking's CURRENT tariff — null if it doesn't have one (yet). Either way, the
-   * selector below always offers every tariff that covers the target unit/dates, plus
-   * "Без тарифа", so a tariff-less booking can pick one up on a move just as easily as
-   * a tariffed one can lose or switch its. */
+  /** ТЕКУЩИЙ тариф брони — null, если у неё его (пока) нет. В любом случае
+   * селектор ниже всегда предлагает все тарифы, покрывающие целевой
+   * юнит/даты, плюс "Без тарифа", так что безтарифная бронь может подобрать
+   * себе тариф при перемещении так же легко, как тарифная может потерять
+   * или сменить свой. */
   ratePlanId: number | null
 }
 
@@ -73,47 +75,53 @@ export function EditDatesModal({
   ratePlanId,
 }: EditDatesModalProps) {
   const { t } = useTranslation()
-  // Lazy initializer (not just [checkIn, checkOut]) so a fresh mount already
-  // reflects a preset override from the start — this modal is now sometimes
-  // mounted fresh with the override already set (ChessboardMoveConfirmModal,
-  // after a chessboard drag), where useSyncEffect's own "trust the initial
-  // state, don't fire on mount" rule would otherwise silently ignore it: its
-  // deps snapshot itself on that same first render, so it never sees a
-  // "change" to sync.
+  // Ленивый инициализатор (а не просто [checkIn, checkOut]), чтобы свежий
+  // mount уже отражал предустановленный override с самого начала — эта
+  // модалка теперь иногда монтируется свежей с уже заданным override
+  // (ChessboardMoveConfirmModal, после drag на шахматке), где собственное
+  // правило useSyncEffect "доверяй начальному состоянию, не срабатывай при
+  // mount" иначе молча его проигнорировало бы: его зависимости делают
+  // снимок самого себя на этом же первом рендере, поэтому он никогда не
+  // видит "изменения" для синхронизации.
   const [range, setRange] = useState<[string | null, string | null]>(() => initialRangeOverride ?? [checkIn, checkOut])
-  // Holds ONLY an explicit manual override — the suggested default (current
-  // price for "без тарифа", fetched preview once a tariff's number arrives)
-  // is a plain derived value below (suggestedPrice), recomputed fresh every
-  // render from live props/query data. Deliberately NOT synced into state via
-  // an effect: an effect keyed on "did the suggestion's value change" is
-  // exactly what silently went stale here before — e.g. isTariffless reads
-  // `true` both before coverage-checking has resolved AND once it settles on
-  // "confirmed no tariff covers this", so a change-only effect could see no
-  // difference to react to and never re-fire; a derived value can't go stale
-  // like that since it's recomputed unconditionally on every render.
+  // Хранит ТОЛЬКО явный ручной override — предлагаемое значение по
+  // умолчанию (текущая цена для "без тарифа", загруженное превью после
+  // появления числа от тарифа) — это обычное производное значение ниже
+  // (suggestedPrice), пересчитываемое заново на каждом рендере из живых
+  // props/данных запроса. Намеренно НЕ синхронизируется в state через
+  // эффект: эффект, завязанный на "изменилось ли значение предложения", —
+  // это именно то, что здесь раньше молча устаревало — например,
+  // isTariffless читается как `true` и до того, как проверка покрытия
+  // разрешилась, И после того, как она устаканилась на "подтверждено, что
+  // ни один тариф это не покрывает", поэтому эффект, реагирующий только на
+  // изменение, мог не увидеть разницы, на которую нужно реагировать, и
+  // никогда не сработать заново; производное значение не может так
+  // устареть, поскольку оно безусловно пересчитывается на каждом рендере.
   const [customPrice, setCustomPrice] = useState<number | ''>('')
-  // Once the admin types into the price field themselves (or hits "прежняя
-  // цена"), the derived suggestion above stops driving what's shown/saved —
-  // same "explicit value always wins" convention as the backend's own
-  // total_price handling.
+  // Как только админ сам вводит значение в поле цены (или нажимает "прежняя
+  // цена"), производное предложение выше перестаёт определять, что
+  // показывается/сохраняется — та же конвенция "явное значение всегда
+  // побеждает", что и в собственной обработке total_price на backend.
   const [priceTouched, setPriceTouched] = useState(false)
-  // undefined — no explicit pick yet, use the auto-computed default (current
-  // tariff if still compatible with the target unit/dates, else the first
-  // other compatible one, else "без тарифа"). null is itself a valid explicit
-  // pick ("без тарифа" chosen on purpose) — kept distinct from undefined so
-  // effectiveRatePlanId below can tell "never touched" from "chose none".
+  // undefined — явного выбора ещё нет, используется автовычисленное
+  // значение по умолчанию (текущий тариф, если он всё ещё совместим с
+  // целевым юнитом/датами, иначе первый другой совместимый, иначе "без
+  // тарифа"). null сам по себе — валидный явный выбор ("без тарифа" выбран
+  // намеренно) — держится отдельно от undefined, чтобы effectiveRatePlanId
+  // ниже мог отличить "никогда не трогали" от "выбрали отсутствие".
   const [ratePlanOverride, setRatePlanOverride] = useState<number | null | undefined>(undefined)
   const mutation = useResizeBooking(bookingId)
 
-  // A pending unit move (chessboard top-drag) checks availability against
-  // the TARGET unit, not the booking's current one — that's the unit these
-  // dates would actually land in if saved.
+  // Ожидающее перемещение юнита (top-drag на шахматке) проверяет доступность
+  // относительно ЦЕЛЕВОГО юнита, а не текущего юнита брони — это тот юнит, в
+  // котором эти даты реально окажутся при сохранении.
   const effectiveUnitId = initialUnitOverride?.unitId ?? unitId
 
   const todayIso = useMemo(() => toIsoDate(new Date()), [])
-  // Resizing can also move a booking's dates into the past (backdating a
-  // manual entry) — look behind "today" too, or past dates would default to
-  // "free" just because they were never fetched.
+  // Resize также может переместить даты брони в прошлое (задним числом
+  // оформленная ручная запись) — нужно смотреть и назад от "сегодня", иначе
+  // прошедшие даты по умолчанию считались бы "свободными" просто потому что
+  // они никогда не загружались.
   const { data: occupancy } = useV1BookingsOccupancyRetrieve(
     {
       unit_ids: String(effectiveUnitId),
@@ -122,10 +130,11 @@ export function EditDatesModal({
     },
     { query: { enabled: opened } },
   )
-  // Own dates show up as occupied too (this booking still holds them) —
-  // excluded by booking_id so resizing within/around the current range isn't
-  // blocked by the booking itself. Irrelevant (nothing to exclude) once the
-  // unit itself is changing, since this booking never held any days there.
+  // Собственные даты тоже показываются как занятые (эта бронь всё ещё их
+  // держит) — исключаются по booking_id, чтобы resize внутри/вокруг текущего
+  // диапазона не блокировался самой бронью. Неактуально (нечего исключать),
+  // как только меняется сам юнит, поскольку эта бронь никогда не занимала
+  // там дни.
   const occupiedDates = useMemo(() => {
     const dates = new Set<string>()
     for (const [date, info] of Object.entries(occupancy?.[String(effectiveUnitId)] ?? {})) {
@@ -133,15 +142,15 @@ export function EditDatesModal({
     }
     return dates
   }, [occupancy, effectiveUnitId, bookingId])
-  // get_occupancy_by_unit deliberately does NOT add an extra day for
-  // requested_early_checkin (unlike late_checkout, which adds check_out) —
-  // the conflict falls on the neighbor's own check_in day, which is always
-  // occupied anyway as its first night. That's enough to block it as a
-  // normal START, but the END/checkout role below only checks nights
-  // strictly *before* the date, never the end date itself — so it'd
-  // otherwise miss this exact conflict (is_available_for_dates rejects a
-  // checkout landing on a neighbor's check_in when early check-in is
-  // approved there).
+  // get_occupancy_by_unit намеренно НЕ добавляет лишний день для
+  // requested_early_checkin (в отличие от late_checkout, который добавляет
+  // check_out) — конфликт приходится на собственный день check_in соседа,
+  // который в любом случае уже занят как его первая ночь. Этого достаточно,
+  // чтобы заблокировать его как обычное НАЧАЛО, но роль КОНЦА/checkout ниже
+  // проверяет только ночи строго *до* этой даты, никогда саму конечную дату
+  // — поэтому она иначе пропустила бы именно этот конфликт
+  // (is_available_for_dates отклоняет checkout, попадающий на check_in
+  // соседа, когда там одобрен ранний заезд).
   const earlyCheckinArrivalDates = useMemo(() => {
     const dates = new Set<string>()
     for (const [date, info] of Object.entries(occupancy?.[String(effectiveUnitId)] ?? {})) {
@@ -161,10 +170,11 @@ export function EditDatesModal({
     }
   })
 
-  // Checkout doesn't consume a night, so a date blocked by a neighboring
-  // booking's own check-in can still be picked as this range's END, as long
-  // as no night strictly between the chosen start and it is itself blocked,
-  // and the end date itself isn't a neighbor's early-checkin arrival day.
+  // Checkout не потребляет ночь, поэтому дату, заблокированную собственным
+  // check-in соседней брони, всё ещё можно выбрать как КОНЕЦ этого
+  // диапазона, пока ни одна ночь строго между выбранным началом и ей самой
+  // не заблокирована, и сама конечная дата не является днём заезда соседа с
+  // ранним check-in.
   const [rangeStart, rangeEnd] = range
   const isSelectingEnd = rangeStart != null && rangeEnd == null
   const excludeDate = (date: string) => {
@@ -177,18 +187,19 @@ export function EditDatesModal({
     return false
   }
 
-  // Tariff compatibility is now checked unconditionally — a tariff-less
-  // booking can pick one up on a move exactly like a tariffed one can switch
-  // or drop its, so there's no separate "only bother if it already had one"
-  // branch anymore (see the unification note on ratePlanId above).
+  // Совместимость с тарифом теперь проверяется безусловно — безтарифная
+  // бронь может подобрать себе тариф при перемещении точно так же, как
+  // тарифная может сменить или сбросить свой, поэтому отдельной ветки
+  // "заморачиваться только если он уже был" больше нет (см. заметку об
+  // унификации у ratePlanId выше).
   const { data: ratePlansData } = useV1RatePlansList({ page: 1 }, { query: { enabled: opened } })
-  // Only ACTIVE rate plans attached to the TARGET unit can possibly cover
-  // it. is_active matters here specifically because the backend's rate_plan
-  // field (both on BookingSerializer and the price_preview action) only
-  // accepts active tariffs — a booking can still reference an inactive one
-  // from before it was deactivated, but that reference can't be re-selected
-  // or previewed going forward, so it's excluded from candidates entirely
-  // rather than offered as a choice that would then fail to save.
+  // Покрыть это может только АКТИВНЫЙ тарифный план, привязанный к
+  // ЦЕЛЕВОМУ юниту. is_active важен здесь именно потому, что поле rate_plan
+  // на backend (и у BookingSerializer, и у action price_preview) принимает
+  // только активные тарифы — бронь всё ещё может ссылаться на неактивный,
+  // если он был деактивирован после её создания, но эту ссылку больше нельзя
+  // ни переизбрать, ни предпросмотреть, поэтому он полностью исключается из
+  // кандидатов, а не предлагается как вариант, который затем не сохранится.
   const candidateRatePlans = useMemo(
     () => (ratePlansData?.results ?? []).filter((rp) => rp.is_active && rp.unit_ids.includes(effectiveUnitId)),
     [ratePlansData, effectiveUnitId],
@@ -211,18 +222,18 @@ export function EditDatesModal({
   const isCheckingCoverage =
     Boolean(rangeStart) && Boolean(rangeEnd) && (ratePlansData === undefined || calendarQueries.some((q) => q.isLoading))
 
-  // Default selection: the booking's current tariff if it's still compatible
-  // with the target unit/dates; otherwise the first other compatible one —
-  // but ONLY when the booking already had some tariff to begin with. A
-  // booking that started tariff-less stays defaulted to "без тарифа" even
-  // when the target happens to have compatible options available — picking
-  // one up is something the admin opts into via the selector, not something
-  // that happens to it just because a move landed somewhere sellable. An
-  // explicit pick (ratePlanOverride, including an explicit "без тарифа" —
-  // that's `null`, distinct from `undefined`/"never touched") is honored as
-  // long as it's still valid, and silently falls through to this same
-  // default the moment a range/unit edit invalidates it, rather than sending
-  // a now-invalid rate plan id.
+  // Выбор по умолчанию: текущий тариф брони, если он всё ещё совместим с
+  // целевым юнитом/датами; иначе первый другой совместимый — но ТОЛЬКО
+  // когда у брони изначально уже был какой-то тариф. Бронь, начавшаяся
+  // безтарифной, остаётся по умолчанию на "без тарифа", даже если у цели
+  // случайно есть совместимые варианты — подбор тарифа это то, на что админ
+  // явно соглашается через селектор, а не то, что происходит с бронью
+  // просто потому что перемещение попало куда-то продаваемое. Явный выбор
+  // (ratePlanOverride, включая явное "без тарифа" — это `null`, отдельно от
+  // `undefined`/"никогда не трогали") соблюдается, пока остаётся валидным, и
+  // молча откатывается к этому же значению по умолчанию в момент, когда
+  // редактирование диапазона/юнита делает его невалидным, вместо отправки
+  // теперь уже невалидного id тарифного плана.
   const overrideIsValid =
     ratePlanOverride !== undefined && (ratePlanOverride === null || compatibleRatePlans.some((rp) => rp.id === ratePlanOverride))
   const defaultRatePlanId =
@@ -234,11 +245,12 @@ export function EditDatesModal({
   const effectiveRatePlanId = overrideIsValid ? ratePlanOverride : defaultRatePlanId
   const isTariffless = effectiveRatePlanId == null
 
-  // Preview of what this booking would cost under effectiveRatePlanId for
-  // the target unit/dates — lets the price field show a real number instead
-  // of staying blank until save, and re-fetches (via the query key) whenever
-  // the admin switches tariffs in the selector above, so comparing
-  // candidates doesn't require actually saving each one to see its price.
+  // Превью того, сколько будет стоить эта бронь при effectiveRatePlanId для
+  // целевого юнита/дат — позволяет полю цены показывать реальное число
+  // вместо того, чтобы оставаться пустым до сохранения, и перезагружается
+  // (через ключ запроса) каждый раз, когда админ переключает тарифы в
+  // селекторе выше, так что сравнение кандидатов не требует реального
+  // сохранения каждого из них, чтобы увидеть его цену.
   const previewEnabled =
     opened && !isCheckingCoverage && !isTariffless && Boolean(rangeStart) && Boolean(rangeEnd)
   const { data: pricePreview } = useV1BookingsPricePreviewRetrieve(
@@ -247,21 +259,23 @@ export function EditDatesModal({
     { query: { enabled: previewEnabled } },
   )
 
-  // The suggested default for whatever the selection currently resolves to —
-  // a plain derived value (not synced into state), so it can never go stale:
-  // recomputed fresh on every render straight from live props/query data,
-  // with no dependency-array/"did the effect actually re-fire" question to
-  // get wrong. This replaced an earlier useSyncEffect version that had
-  // exactly that bug: isTariffless reads `true` both before coverage-checking
-  // has resolved AND once it settles on "confirmed no tariff covers this" —
-  // whenever the real answer matched the initial guess, the dependency array
-  // never visibly changed, so the effect silently never re-fired and the
-  // field was left showing a stale/empty value (the reported "цена не всегда
-  // подставляется" bug). '' while still determining coverage (don't flash a
-  // guess ahead of the real answer), the previous total for "без тарифа"
-  // (nothing to recompute from), or the fetched preview once a tariff's
-  // number has actually arrived (still '' for the brief window between a
-  // tariff resolving and its preview finishing).
+  // Предлагаемое значение по умолчанию для того, во что сейчас разрешается
+  // выбор — обычное производное значение (не синхронизируется в state), так
+  // что оно никогда не может устареть: пересчитывается заново на каждом
+  // рендере прямо из живых props/данных запроса, без вопроса про
+  // dependency-array/"действительно ли эффект перезапустился", в котором
+  // можно ошибиться. Это заменило более раннюю версию с useSyncEffect,
+  // у которой была именно эта ошибка: isTariffless читается как `true` и до
+  // того, как проверка покрытия разрешилась, И после того, как она
+  // устаканилась на "подтверждено, что ни один тариф это не покрывает" —
+  // всякий раз когда реальный ответ совпадал с начальной догадкой,
+  // dependency-array видимо не менялся, поэтому эффект молча никогда не
+  // перезапускался, и поле оставалось показывать устаревшее/пустое значение
+  // (та самая баг-репорт "цена не всегда подставляется"). '' — пока
+  // покрытие ещё определяется (не мелькать догадкой раньше реального
+  // ответа), предыдущий итог для "без тарифа" (нечего пересчитывать), либо
+  // загруженное превью, как только число от тарифа реально пришло (всё ещё
+  // '' на короткое окно между разрешением тарифа и завершением его превью).
   const suggestedPrice: number | '' = isCheckingCoverage
     ? ''
     : isTariffless
@@ -269,9 +283,9 @@ export function EditDatesModal({
       : pricePreview
         ? Number(pricePreview.total_price)
         : ''
-  // What's actually shown/submitted — the admin's own typed-in value once
-  // they've touched the field (or hit "прежняя цена"), the live suggestion
-  // otherwise.
+  // Что реально показывается/отправляется — собственное введённое значение
+  // админа, как только он тронул поле (или нажал "прежняя цена"), иначе
+  // живое предложение.
   const displayedPrice = priceTouched ? customPrice : suggestedPrice
 
   const handleSubmit = async () => {
@@ -319,12 +333,13 @@ export function EditDatesModal({
           value={range}
           onChange={setRange}
           excludeDate={excludeDate}
-          // Without this the popup calendar opens on today's month regardless
-          // of `value` — harmless when editing a booking in the current
-          // month, but after a chessboard drag lands a preset range in a
-          // DIFFERENT month (initialRangeOverride), the text field shows the
-          // right dates while the calendar itself would still open on the
-          // wrong month, so it wouldn't even highlight the selected range.
+          // Без этого всплывающий календарь открывается на месяце
+          // "сегодня" независимо от `value` — безобидно при редактировании
+          // брони в текущем месяце, но после того как drag на шахматке
+          // задаёт предустановленный диапазон в ДРУГОМ месяце
+          // (initialRangeOverride), текстовое поле показывает правильные
+          // даты, а сам календарь всё равно открылся бы на неправильном
+          // месяце, так что даже не подсветил бы выбранный диапазон.
           defaultDate={range[0] ?? undefined}
         />
 
@@ -341,10 +356,11 @@ export function EditDatesModal({
             data={ratePlanSelectOptions}
             value={effectiveRatePlanId != null ? String(effectiveRatePlanId) : NO_TARIFF_OPTION}
             onChange={(value) => {
-              // An explicit tariff switch should always show that tariff's
-              // own price — overrides a previously typed-in custom price the
-              // same way picking a different tariff would if done from
-              // scratch, so comparing candidates stays meaningful.
+              // Явное переключение тарифа всегда должно показывать
+              // собственную цену этого тарифа — перекрывает ранее введённую
+              // произвольную цену так же, как это сделал бы выбор другого
+              // тарифа с нуля, поэтому сравнение кандидатов остаётся
+              // осмысленным.
               setPriceTouched(false)
               setRatePlanOverride(value === NO_TARIFF_OPTION || !value ? null : Number(value))
             }}

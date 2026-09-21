@@ -17,9 +17,9 @@ interface WidgetGuestsPickerProps {
   onAdultsChange: (value: number) => void
   childAges: number[]
   onChildAgesChange: (ages: number[]) => void
-  /** Radius of the containing widget shell — the trigger field blends into it, the popup content never does. */
+  /** Радиус скругления содержащей виджет оболочки — поле-триггер вписывается в него, содержимое всплывающего окна — никогда. */
   triggerRadius?: number
-  /** Owner-configurable label color (theme.container.text_color) — undefined leaves the default. */
+  /** Задаваемый владельцем цвет лейбла (theme.container.text_color) — undefined оставляет значение по умолчанию. */
   labelColor?: string
 }
 
@@ -75,10 +75,10 @@ export function WidgetGuestsPicker({
               border: '1px solid var(--mantine-color-gray-4)',
               borderRadius: triggerRadius,
               padding: '8px 12px',
-              // Explicit, matching the date field's own opaque input background —
-              // without it the transparent UnstyledButton lets the widget
-              // container's configurable background_color show through, so this
-              // field would visually "inherit" a color the date field never does.
+              // Задан явно, совпадает с собственным непрозрачным фоном инпута поля даты —
+              // без этого прозрачная UnstyledButton пропускала бы настраиваемый
+              // background_color контейнера виджета, из-за чего это поле визуально
+              // "наследовало" бы цвет, чего поле даты никогда не делает.
               backgroundColor: 'var(--mantine-color-body)',
             }}
           >

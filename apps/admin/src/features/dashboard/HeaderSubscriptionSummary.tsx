@@ -12,18 +12,19 @@ interface HeaderSubscriptionSummaryProps {
   stats: DashboardStats | undefined
 }
 
-// Desktop-only trigger (>=sm) — a Popover showing SubscriptionSummaryDetails.
-// On mobile the same details render directly inside the profile avatar's
-// Menu.Dropdown instead (see AppLayout.tsx) since there's no room for a
-// separate header block there.
+// Триггер только для десктопа (>=sm) — Popover, показывающий
+// SubscriptionSummaryDetails. На мобильном те же детали вместо этого
+// рендерятся прямо внутри Menu.Dropdown аватара профиля (см. AppLayout.tsx),
+// поскольку там нет места для отдельного блока в шапке.
 export function HeaderSubscriptionSummary({ stats }: HeaderSubscriptionSummaryProps) {
   const { t } = useTranslation()
-  // TopUpBalanceModal (opened from SubscriptionSummaryDetails below) portals
-  // outside this Popover's own DOM subtree, so a click inside it would
-  // otherwise read as "outside" and close this popover out from under the
-  // user — same closeOnClickOutside-suspend-while-a-child-modal-is-open
-  // pattern as BookingDetailsOverlay.tsx's Popover. zIndex is lowered too
-  // (Mantine's own default has Popover at 300, above Modal's 200).
+  // TopUpBalanceModal (открывается из SubscriptionSummaryDetails ниже)
+  // рендерится порталом вне собственного DOM-поддерева этого Popover, так
+  // что клик внутри неё иначе был бы воспринят как «снаружи» и закрыл бы
+  // этот popover из-под пользователя — тот же паттерн приостановки
+  // closeOnClickOutside-пока-открыта-дочерняя-модалка, что и у Popover в
+  // BookingDetailsOverlay.tsx. zIndex тоже понижен (у Mantine по умолчанию
+  // Popover на 300, выше, чем у Modal — 200).
   const [childModalOpen, setChildModalOpen] = useState(false)
 
   if (!stats) return null
@@ -66,10 +67,11 @@ export function HeaderSubscriptionSummary({ stats }: HeaderSubscriptionSummaryPr
 
 interface SubscriptionSummaryDetailsProps {
   stats: DashboardStats
-  // Only passed by HeaderSubscriptionSummary (desktop Popover) and
-  // AppLayout.tsx's mobile profile Menu — both need to suspend their own
-  // closeOnClickOutside while TopUpBalanceModal is open. Optional since
-  // nothing else renders this component standalone.
+  // Передаётся только из HeaderSubscriptionSummary (десктопный Popover) и
+  // мобильного профильного Menu в AppLayout.tsx — обоим нужно
+  // приостанавливать собственный closeOnClickOutside, пока открыта
+  // TopUpBalanceModal. Опционально, поскольку больше никто не рендерит
+  // этот компонент отдельно.
   onTopUpModalStateChange?: (opened: boolean) => void
 }
 

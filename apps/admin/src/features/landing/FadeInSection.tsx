@@ -5,9 +5,9 @@ interface FadeInSectionProps {
   delayMs?: number
 }
 
-// Plain IntersectionObserver reveal — no animation library needed for a
-// single fade+rise-on-scroll effect. Disconnects after first reveal so it
-// never re-triggers on scroll-back-up.
+// Простое появление через IntersectionObserver — библиотека анимаций не
+// нужна для одного эффекта fade+rise-on-scroll. Отключается после первого
+// показа, чтобы не срабатывать повторно при прокрутке назад вверх.
 export function FadeInSection({ children, delayMs = 0 }: FadeInSectionProps) {
   const ref = useRef<HTMLDivElement>(null)
   const [visible, setVisible] = useState(false)

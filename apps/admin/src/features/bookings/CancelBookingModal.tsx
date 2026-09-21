@@ -30,21 +30,22 @@ export function CancelBookingModal({
 }: CancelBookingModalProps) {
   const { t } = useTranslation()
   const { data: currentUser } = useV1UsersMeRetrieve()
-  // A regular owner can't cancel a channel-sourced booking directly (its
-  // status is owned by the sales channel) — this action only requests a
-  // cancellation from support instead, see bookings/services.py
-  // request_channel_booking_cancellation. A superuser bypasses that and
-  // cancels for real, same as any other booking.
+  // Обычный владелец не может напрямую отменить бронь с source=channel (её
+  // статус принадлежит каналу продаж) — вместо этого действие только
+  // запрашивает отмену у поддержки, см. bookings/services.py
+  // request_channel_booking_cancellation. Суперпользователь обходит это и
+  // отменяет по-настоящему, как и любую другую бронь.
   const isChannelRequestFlow = source === 'channel' && !currentUser?.is_superuser
   const [preview, setPreview] = useState<CancellationPreview | null>(null)
   const [previewLoading, setPreviewLoading] = useState(false)
   const [refundAmount, setRefundAmount] = useState<number | ''>('')
   const [comment, setComment] = useState('')
-  // Only booking+refund-amount decisions need a second look — neither can be
-  // undone afterwards (no un-cancel endpoint, and record_manual_refund is
-  // just an accounting note nobody double-checks later). Skipped entirely
-  // when there's no manual refund amount to get wrong (manualPaid === 0) —
-  // a plain service_fee cancellation has nothing here worth re-confirming.
+  // Второй взгляд нужен только на решения об отмене брони+сумме возврата —
+  // ни то, ни другое потом нельзя отменить (нет эндпоинта un-cancel, а
+  // record_manual_refund — это просто бухгалтерская запись, которую никто
+  // потом не перепроверяет). Полностью пропускается, когда нет суммы
+  // ручного возврата, в которой можно ошибиться (manualPaid === 0) — в
+  // обычной отмене с service_fee здесь нечего лишний раз подтверждать.
   const [confirmingSummary, setConfirmingSummary] = useState(false)
   const cancelMutation = useCancelBooking(bookingId)
   const refundMutation = useRecordManualRefund(bookingId)
@@ -59,7 +60,7 @@ export function CancelBookingModal({
 
   useEffect(() => {
     if (!opened || isChannelRequestFlow) return
-    // Kicks off the fetch below; there's no data yet to compute this from during render.
+    // Запускает загрузку ниже; во время рендера ещё нет данных, из которых это можно было бы вычислить.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setPreviewLoading(true)
     getCancellationPreview(bookingId)
@@ -96,9 +97,10 @@ export function CancelBookingModal({
         onClose()
         return
       }
-      // Manual money never passed through the platform, so recording what
-      // the owner actually gave back is a separate, optional bookkeeping
-      // step — only relevant when there was manual money to begin with.
+      // Ручные деньги никогда не проходили через платформу, поэтому запись
+      // того, что владелец реально вернул, — отдельный, необязательный
+      // бухгалтерский шаг — актуален только если изначально были ручные
+      // деньги.
       if (manualPaid > 0) {
         await refundMutation.mutateAsync(refundAmount === '' ? undefined : String(refundAmount), true)
       }

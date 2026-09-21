@@ -1,15 +1,15 @@
-// Confirmed bookings don't get their own single color — per the backend's own
-// guidance, payment fact (amount_due) is what actually matters to an owner at
-// a glance, not the status label itself: a confirmed booking with a
-// remaining balance (deposit paid, rest due at check-in) needs to look
-// different from one that's fully settled, even though both are `confirmed`.
+// Подтверждённые бронирования не получают свой единый цвет — согласно собственным
+// указаниям бэкенда, владельцу при беглом взгляде на самом деле важен факт оплаты
+// (amount_due), а не сама метка статуса: подтверждённое бронирование с оставшимся
+// балансом (депозит оплачен, остальное — при заезде) должно выглядеть иначе, чем
+// полностью рассчитанное, хотя оба они `confirmed`.
 //
-// Pass `amountDue: undefined` (as opposed to `null`/a number) when the caller
-// genuinely doesn't know the payment state — falls back to a neutral
-// "confirmed" color rather than guessing green. Was needed for the
-// dashboard's compact chessboard block before 2026-07-21 (occupancy didn't
-// carry amount_due yet); now occupancy includes it too, so this path is only
-// hit if a future caller has some other reason not to know it.
+// Передавайте `amountDue: undefined` (в отличие от `null`/числа), когда вызывающий
+// код действительно не знает состояние оплаты — тогда используется нейтральный
+// цвет "confirmed" вместо угадывания зелёного. Это было нужно для компактного блока
+// шахматки на дашборде до 2026-07-21 (occupancy тогда ещё не нёс amount_due);
+// теперь occupancy тоже его включает, так что этот путь срабатывает, только если
+// у будущего вызывающего кода есть какая-то другая причина не знать это значение.
 export function getBookingStatusColorName(status: string | undefined, amountDue: string | number | null | undefined): string {
   switch (status) {
     case 'awaiting_payment':
@@ -30,8 +30,9 @@ export function getBookingStatusColorName(status: string | undefined, amountDue:
   }
 }
 
-// gray-2 reads too close to the default page background to register as a
-// tinted cell/block — bumped one shade darker than the rest.
+// gray-2 воспринимается слишком близко к фону страницы по умолчанию, чтобы
+// восприниматься как затенённая ячейка/блок — сдвинуто на один оттенок темнее
+// остальных.
 const BACKGROUND_SHADE: Record<string, string> = { gray: '3' }
 
 export function getBookingStatusBackground(colorName: string): string {

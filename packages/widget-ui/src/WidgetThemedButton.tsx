@@ -9,10 +9,10 @@ interface WidgetThemedButtonProps extends Omit<ButtonProps, 'style'> {
   style?: React.CSSProperties
 }
 
-// Shared "button" theme block — used for both the booking search CTA and the
-// catalog card's "Посмотреть даты" button (same appearance settings, just the
-// latter has no configurable text). Hover state is simulated locally since
-// this is an inline-styled preview, not real CSS :hover.
+// Общий блок темы "button" — используется и для CTA поиска бронирования, и для
+// кнопки "Посмотреть даты" карточки каталога (одни и те же настройки внешнего вида, просто у
+// второй нет настраиваемого текста). Состояние наведения имитируется локально, поскольку
+// это предпросмотр с инлайн-стилями, а не настоящий CSS :hover.
 export function WidgetThemedButton({ theme, style, ...buttonProps }: WidgetThemedButtonProps) {
   const [hovered, setHovered] = useState(false)
 

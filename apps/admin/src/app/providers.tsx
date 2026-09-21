@@ -13,12 +13,12 @@ import { theme } from './theme'
 const queryClient = new QueryClient({
   queryCache: new QueryCache({
     onError: (error) => {
-      // 401/403 already trigger a dedicated session-loss redirect (onAuthFailure in
-      // api-config.ts, AppLayout's /users/me safety net) — a generic toast right
-      // before that redirect would just be noise.
+      // 401/403 уже вызывают отдельный редирект при потере сессии (onAuthFailure в
+      // api-config.ts, страховка AppLayout через /users/me) — обычный тост прямо
+      // перед этим редиректом был бы просто шумом.
       if (error instanceof ApiError && (error.status === 401 || error.status === 403)) return
       notifications.show({
-        id: 'query-error', // stable id collapses simultaneously-failing queries into one toast
+        id: 'query-error', // стабильный id схлопывает одновременно падающие запросы в один тост
         color: 'red',
         message: extractErrorMessage(error),
       })

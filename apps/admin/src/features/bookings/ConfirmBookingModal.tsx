@@ -34,9 +34,10 @@ export function ConfirmBookingModal({
   const handleConfirm = async () => {
     try {
       await confirmMutation.mutateAsync()
-      // Deposit money never passes through the platform — the owner is the
-      // only one who knows it actually landed, so this is the one moment we
-      // can save them a second trip back in to record it separately.
+      // Деньги депозита никогда не проходят через платформу — только
+      // владелец знает, что они реально поступили, поэтому это тот самый
+      // момент, когда можно избавить его от повторного захода, чтобы
+      // записать это отдельно.
       if (depositAmount && depositPaid) {
         await recordPaymentMutation.mutateAsync(depositAmount)
       }

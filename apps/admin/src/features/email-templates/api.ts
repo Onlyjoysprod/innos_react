@@ -30,9 +30,9 @@ export function useDeleteEmailTemplate() {
   return useV1EmailTemplatesDestroy({ mutation: { onSuccess: invalidate } })
 }
 
-// Activating one template auto-deactivates whichever other template of the
-// same type was active before (backend: EmailTemplate.save()) — a plain
-// PATCH{is_active: true} is enough, no need to also PATCH the previous one.
+// Активация одного шаблона автоматически деактивирует другой активный
+// шаблон того же типа (backend: EmailTemplate.save()) — достаточно простого
+// PATCH{is_active: true}, не нужно дополнительно делать PATCH для предыдущего.
 export function useActivateEmailTemplate() {
   const mutation = useUpdateEmailTemplate()
   return {

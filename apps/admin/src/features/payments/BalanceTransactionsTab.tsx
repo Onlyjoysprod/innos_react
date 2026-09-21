@@ -14,10 +14,10 @@ import { TopUpBalanceModal } from './TopUpBalanceModal'
 
 const gridColumns = '1fr 1fr 2fr 1fr'
 
-// Positive/negative read straight off the signed amount rather than
-// transaction_type — the backend's amount pattern already allows a sign
-// (^-?\d{0,8}...), so this stays correct regardless of which types the
-// backend treats as debits vs credits.
+// Положительное/отрицательное значение читается прямо из знака amount, а не
+// из transaction_type — паттерн amount на backend уже допускает знак
+// (^-?\d{0,8}...), поэтому это остаётся корректным независимо от того, какие типы
+// backend считает дебетом, а какие — кредитом.
 const TYPE_COLORS: Record<string, string> = {
   [TransactionTypeEnum.deposit]: 'green',
   [TransactionTypeEnum.refund]: 'green',
@@ -29,11 +29,11 @@ const TYPE_COLORS: Record<string, string> = {
 interface BalanceTransactionsTabProps {
   stickyTop: number
   blockedForSuperuser: boolean
-  // Separate from `blockedForSuperuser` because that flag reads false while
-  // the parent's `me` is still loading (unknown, not confirmed unblocked) —
-  // firing these act-as-scoped queries on that false would 400 for a
-  // superuser who hasn't picked an owner yet, one beat before the flag flips
-  // to true. `queriesEnabled` additionally requires `me` to have resolved.
+  // Отдельно от `blockedForSuperuser`, потому что этот флаг читается как false, пока
+  // родительский `me` ещё загружается (неизвестно, а не подтверждённо разблокировано) —
+  // запуск этих act-as-запросов на этом false вернёт 400 для суперпользователя,
+  // который ещё не выбрал владельца, за один тик до того, как флаг переключится
+  // в true. `queriesEnabled` дополнительно требует, чтобы `me` уже разрешился.
   queriesEnabled: boolean
 }
 

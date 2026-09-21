@@ -6,13 +6,13 @@ interface UnitGroupLabels {
   noCategory: string
 }
 
-// Shared Y-axis grouping for chessboard pages (rate-plan calendar, dashboard
-// occupancy overview): every owner unit, grouped under its category (with
-// the hotel name prefixed for disambiguation across hotels), a per-hotel
-// "no category" bucket, and a "standalone units" bucket for hotel-less units.
-// Row order: hotels in `hotels` array order, each hotel's own categories (in
-// `categories` array order) followed by that hotel's "no category" bucket,
-// then once every hotel is done, the standalone bucket last.
+// Общая группировка по оси Y для страниц шахматки (календарь тарифных планов,
+// обзор загрузки на дашборде): каждый юнит владельца группируется по своей категории
+// (с префиксом названия отеля для устранения неоднозначности между отелями),
+// корзина "без категории" на каждый отель и корзина "автономные юниты" для юнитов без отеля.
+// Порядок строк: отели в порядке массива `hotels`, собственные категории каждого отеля (в
+// порядке массива `categories`), затем корзина "без категории" этого отеля,
+// а когда все отели пройдены — корзина автономных юнитов в самом конце.
 export function buildUnitGroupRows(
   units: Unit[],
   categories: UnitCategory[],
@@ -20,9 +20,9 @@ export function buildUnitGroupRows(
   labels: UnitGroupLabels,
 ): ChessboardRow[] {
   const categoryById = new Map(categories.map((c) => [c.id, c]))
-  // hotelId -> (categoryId -> units), keeps orphan category ids (referenced by
-  // a unit but missing from `categories`) alongside known ones so nothing is
-  // silently dropped.
+  // hotelId -> (categoryId -> units), хранит id категорий-сирот (на которые
+  // ссылается юнит, но которых нет в `categories`) вместе с известными,
+  // чтобы ничего не терялось незаметно.
   const categoryUnitsByHotel = new Map<number, Map<number, Unit[]>>()
   const noCategoryUnitsByHotel = new Map<number, Unit[]>()
   const standaloneUnits: Unit[] = []
@@ -41,8 +41,8 @@ export function buildUnitGroupRows(
     }
   }
 
-  // Hotels referenced by a unit but missing from `hotels` (deleted/stale)
-  // still get their bucket rendered, appended after the known hotels.
+  // Отели, на которые ссылается юнит, но которых нет в `hotels` (удалённые/устаревшие),
+  // всё равно получают свою корзину — она добавляется после известных отелей.
   const knownHotelIds = new Set(hotels.map((h) => h.id))
   const extraHotelIds = [...new Set([...categoryUnitsByHotel.keys(), ...noCategoryUnitsByHotel.keys()])].filter(
     (id) => !knownHotelIds.has(id),

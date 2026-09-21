@@ -20,12 +20,12 @@ export const theme = createTheme({
   defaultRadius: 'md',
   colors: { accent },
   components: {
-    // Switch's root has no width of its own — inside a Stack (flex column,
-    // default align-items: stretch) it silently expands to the Stack's full
-    // width, so clicking the empty space next to the visually small track
-    // toggles it. Constraining it to its own content width fixes every
-    // Switch in the app at once; it's a no-op wherever a Switch already sits
-    // in a row (Group) that never stretched it in the first place.
+    // У root у Switch нет собственной ширины — внутри Stack (flex column,
+    // align-items: stretch по умолчанию) он молча растягивается на всю ширину
+    // Stack, поэтому клик по пустому месту рядом с визуально маленьким
+    // треком тоже переключает его. Ограничение шириной собственного контента
+    // чинит все Switch в приложении разом; это no-op там, где Switch уже
+    // сидит в строке (Group), которая изначально его не растягивала.
     Switch: Switch.extend({
       styles: { root: { width: 'fit-content' } },
     }),

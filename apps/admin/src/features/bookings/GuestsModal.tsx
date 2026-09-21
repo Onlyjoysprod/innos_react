@@ -25,10 +25,11 @@ export function GuestsModal({ opened, onClose, booking, onSaved }: GuestsModalPr
   const { data: me } = useV1UsersMeRetrieve()
 
   const unit = unitsData?.results.find((u) => u.id === booking.unit)
-  // A child can be added to any booking regardless of the rate plan's
-  // use_child_pricing setting — that flag only controls whether a separate
-  // child price is applied, not whether a child guest can be registered at
-  // all (backend: bookings/models.py BookingGuest.clean(), relaxed 2026-07-22).
+  // Ребёнка можно добавить к любой брони независимо от настройки
+  // use_child_pricing тарифного плана — этот флаг управляет только тем,
+  // применяется ли отдельная детская цена, а не тем, можно ли вообще
+  // зарегистрировать гостя-ребёнка (backend: bookings/models.py
+  // BookingGuest.clean(), смягчено 2026-07-22).
   const maxChildAge = unit ? getMaxChildAge(unit, categoriesData?.results ?? [], hotelsData?.results ?? [], me) : 0
   const childAgeOptions = Array.from({ length: maxChildAge + 1 }, (_, age) => ({
     value: String(age),
@@ -39,10 +40,11 @@ export function GuestsModal({ opened, onClose, booking, onSaved }: GuestsModalPr
   const addGuestMutation = useAddGuest(booking.id)
   const removeGuestMutation = useRemoveGuest(booking.id)
 
-  // Sorted by id (add order) rather than left in whatever order the backend
-  // returned — the API doesn't guarantee row order, and toggling is_main
-  // (an UPDATE on two rows) was visibly reshuffling this list on every
-  // switch, which read as the app losing track of who's who.
+  // Отсортировано по id (порядку добавления), а не оставлено в том порядке,
+  // в котором вернул backend — API не гарантирует порядок строк, и
+  // переключение is_main (UPDATE на двух строках) заметно перетасовывало
+  // этот список при каждом переключении, что выглядело так, будто
+  // приложение теряет из виду, кто есть кто.
   const sortedBookingGuests = [...booking.booking_guests].sort((a, b) => a.id - b.id)
   const childGuests = sortedBookingGuests.filter((bg) => bg.child_age != null)
   const adultGuests = sortedBookingGuests.filter((bg) => bg.child_age == null)
@@ -59,10 +61,11 @@ export function GuestsModal({ opened, onClose, booking, onSaved }: GuestsModalPr
     }
   }
 
-  // A blank adult slot isn't a real BookingGuest row yet — it's just the gap
-  // between guests_count and what's actually registered, so "removing" one
-  // just lowers guests_count back down. No confirmation needed (nothing is
-  // lost), consistent with GuestSlotForm's own empty-form delete behavior.
+  // Пустой слот взрослого — ещё не настоящая строка BookingGuest — это
+  // просто разрыв между guests_count и тем, что реально зарегистрировано,
+  // поэтому "удаление" одного просто снижает guests_count обратно.
+  // Подтверждение не нужно (ничего не теряется), согласуется с собственным
+  // поведением удаления пустой формы в GuestSlotForm.
   const handleRemoveBlankAdult = async () => {
     try {
       await updateGuestsCountMutation.mutateAsync(guestsCount - 1)
@@ -75,9 +78,10 @@ export function GuestsModal({ opened, onClose, booking, onSaved }: GuestsModalPr
   const handleAddChild = async () => {
     try {
       await addGuestMutation.mutateAsync({ child_age: Number(newChildAge) })
-      // Keeps already-registered/blank adult slots stable — without this the
-      // new child would silently "eat" one of them, since adult slot count
-      // is derived from guests_count minus registered children.
+      // Сохраняет уже зарегистрированные/пустые слоты взрослых стабильными
+      // — без этого новый ребёнок молча "съел" бы один из них, поскольку
+      // количество слотов взрослых выводится как guests_count минус
+      // зарегистрированные дети.
       await updateGuestsCountMutation.mutateAsync(guestsCount + 1)
       onSaved()
     } catch (error) {

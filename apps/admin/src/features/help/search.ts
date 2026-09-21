@@ -26,8 +26,8 @@ export function getSearchableArticles(lang: string): SearchableArticle[] {
   })
 }
 
-// Weighted title > synonym tags > full body — approximates "search by
-// meaning" via manually curated synonyms instead of a real embeddings API.
+// Взвешивание title > синонимы-теги > полный текст — приближение к «поиску
+// по смыслу» через вручную подобранные синонимы вместо настоящего embeddings API.
 export function createHelpSearchIndex(lang: string) {
   return new Fuse(getSearchableArticles(lang), {
     keys: [

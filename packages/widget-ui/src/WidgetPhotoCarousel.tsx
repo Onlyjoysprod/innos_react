@@ -10,7 +10,7 @@ interface WidgetPhotoCarouselProps {
   alt: string
   radius?: number
   height?: number | string
-  /** When provided, shows an expand icon and makes the image itself clickable — opens at the currently active slide. */
+  /** Если передано, показывает иконку разворачивания и делает саму картинку кликабельной — открывает на текущем активном слайде. */
   onExpand?: (index: number) => void
 }
 
@@ -24,9 +24,9 @@ export function WidgetPhotoCarousel({
   const [index, setIndex] = useState(0)
   const touchStartX = useRef(0)
   const touchDeltaX = useRef(0)
-  // Set when a touch gesture just crossed the swipe threshold, so the
-  // synthetic `click` browsers fire after `touchend` doesn't also open the
-  // lightbox — a tap (no swipe) still falls through to the onClick below.
+  // Устанавливается, когда touch-жест только что пересёк порог свайпа, чтобы
+  // синтетический `click`, который браузеры генерируют после `touchend`, тоже не открывал
+  // лайтбокс — тап (без свайпа) по-прежнему проваливается в onClick ниже.
   const didSwipeRef = useRef(false)
 
   if (images.length === 0) {

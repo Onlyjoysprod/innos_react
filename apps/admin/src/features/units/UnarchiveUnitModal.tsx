@@ -12,12 +12,12 @@ interface UnarchiveUnitModalProps {
   onSuccess?: () => void
 }
 
-// Restoring a unit whose own hotel is itself still archived can't put it
-// back "in place" — the backend requires transferring it to a different
-// active hotel in the same request instead (units/views.py perform_update),
-// which also resets the unit's category server-side. A standalone unit, or
-// one whose hotel is still active, restores with a plain confirm — this
-// modal only grows the hotel picker once it's actually needed.
+// Восстановить юнит, чей отель сам всё ещё в архиве, "на место" нельзя —
+// backend вместо этого требует перенести его в другой активный отель в том же
+// запросе (units/views.py perform_update), что также сбрасывает категорию
+// юнита на сервере. Отдельный (standalone) юнит, или юнит, чей отель всё ещё
+// активен, восстанавливается простым подтверждением — эта модалка добавляет
+// выбор отеля только тогда, когда он реально нужен.
 export function UnarchiveUnitModal({ unit, onClose, onSuccess }: UnarchiveUnitModalProps) {
   const { t } = useTranslation()
   const [newHotelId, setNewHotelId] = useState<string | null>(null)
@@ -27,8 +27,8 @@ export function UnarchiveUnitModal({ unit, onClose, onSuccess }: UnarchiveUnitMo
   })
   const needsNewHotel = Boolean(unit?.hotel) && !isHotelLoading && currentHotel != null && !currentHotel.is_active
 
-  // Default GET /hotels/ list already excludes archived ones — exactly the
-  // set that's valid to transfer into.
+  // Стандартный список GET /hotels/ уже исключает архивные отели — это как раз
+  // тот набор, в который допустим перенос.
   const { data: hotelsData } = useV1HotelsList({ page: 1 }, { query: { enabled: needsNewHotel } })
   const hotelOptions = (hotelsData?.results ?? []).map((h) => ({ value: String(h.id), label: h.name }))
 

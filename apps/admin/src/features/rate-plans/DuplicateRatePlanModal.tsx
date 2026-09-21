@@ -16,9 +16,9 @@ export function DuplicateRatePlanModal({ ratePlan, onClose, onSuccess }: Duplica
   const { t } = useTranslation()
   const [name, setName] = useState('')
 
-  // ratePlan is undefined between renders after close (opened state is derived
-  // from its presence) — mutate hook needs a stable id, so fall back to 0 and
-  // never actually invoke it while the modal is closed.
+  // ratePlan становится undefined между рендерами после закрытия (состояние opened
+  // выводится из его наличия) — хуку мутации нужен стабильный id, поэтому используем
+  // 0 как запасной вариант и никогда фактически не вызываем его, пока окно закрыто.
   const duplicateMutation = useDuplicateRatePlan(ratePlan?.id ?? 0)
 
   const handleClose = () => {

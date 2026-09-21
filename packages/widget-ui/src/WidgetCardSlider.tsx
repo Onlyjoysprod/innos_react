@@ -5,11 +5,11 @@ import { useState } from 'react'
 
 const GAP = 12
 
-// Container-width breakpoints, not viewport — the widget can embed in an
-// arbitrary-width host-page column, same reasoning as WidgetLivePreview's
-// own layout_breakpoint handling (see its comment). Below 576px effectively
-// a phone-width column, 576-991 a tablet-width one, everything else uses the
-// owner-configured desktop count.
+// Брейкпоинты по ширине контейнера, а не вьюпорта — виджет может встраиваться в
+// колонку хост-страницы произвольной ширины, та же логика, что и у собственной
+// обработки layout_breakpoint в WidgetLivePreview (см. её комментарий). Ниже 576px —
+// фактически колонка ширины телефона, 576-991 — ширины планшета, во всех остальных случаях
+// используется заданное владельцем десктопное количество.
 const MOBILE_MAX_WIDTH = 576
 const TABLET_MAX_WIDTH = 992
 
@@ -24,16 +24,16 @@ interface WidgetCardSliderProps<T> {
   items: T[]
   renderCard: (item: T) => React.ReactNode
   getKey: (item: T) => string | number
-  /** Owner-configured cards-per-view on desktop (1-6) — tablet/mobile are fixed (2/1). */
+  /** Заданное владельцем число карточек на экран на десктопе (1-6) — планшет/мобильный фиксированы (2/1). */
   desktopCardsPerView: number
 }
 
-// Always advances by exactly one card regardless of how many are visible at
-// once (explicit product requirement — a "page-at-a-time" grid read badly
-// here since the catalog rarely divides evenly into full pages). Card width
-// is measured in px (not %) so the translateX math stays exact regardless of
-// gap/rounding — see resolveCardsPerView for why this reads container width,
-// not viewport width.
+// Всегда продвигается ровно на одну карточку независимо от того, сколько видно
+// одновременно (явное продуктовое требование — сетка "по странице за раз" здесь
+// читалась плохо, так как каталог редко делится на полные страницы поровну). Ширина карточки
+// измеряется в px (а не в %), чтобы математика translateX оставалась точной независимо
+// от зазора/округления — см. resolveCardsPerView, почему здесь читается ширина контейнера,
+// а не ширина вьюпорта.
 export function WidgetCardSlider<T>({ items, renderCard, getKey, desktopCardsPerView }: WidgetCardSliderProps<T>) {
   const { ref, width: containerWidth } = useElementSize()
   const [page, setPage] = useState(0)

@@ -8,9 +8,9 @@ import { TariffCatalogGrid } from './TariffCatalogGrid'
 
 type PromptMode = 'checking' | 'none' | 'single' | 'full'
 
-// Mounted once in AppLayout — fires at most once per registration (the
-// underlying flag is single-use, see pendingTariffStorage), regardless of
-// how many times this component itself re-mounts across logins.
+// Монтируется один раз в AppLayout — срабатывает максимум один раз на регистрацию
+// (лежащий в основе флаг одноразовый, см. pendingTariffStorage), независимо от
+// того, сколько раз сам этот компонент перемонтируется при логинах.
 export function PostRegistrationTariffPrompt() {
   const { t } = useTranslation()
   const [mode, setMode] = useState<PromptMode>('checking')
@@ -20,21 +20,21 @@ export function PostRegistrationTariffPrompt() {
 
   const { data: dashboardStats } = useV1DashboardStatsRetrieve()
 
-  // consumeJustRegistered() is single-use (clears localStorage on read) —
-  // StrictMode's dev-only double-invoke of mount effects would otherwise
-  // consume it on the first pass and find nothing on the second, silently
-  // swallowing the prompt every time. The ref survives both passes.
+  // consumeJustRegistered() одноразовый (очищает localStorage при чтении) —
+  // иначе двойной вызов mount-эффектов в StrictMode (только в dev) потребил
+  // бы его на первом проходе и не нашёл бы ничего на втором, каждый раз тихо
+  // проглатывая prompt. Ref переживает оба прохода.
   const consumedRef = useRef(false)
   useEffect(() => {
     if (consumedRef.current) return
     consumedRef.current = true
     const intent = consumeJustRegistered()
     if (!intent) {
-      // consumeJustRegistered() clears the one-time localStorage flag as a
-      // side effect — this must stay a real effect (not the render-time
-      // useSyncEffect pattern used elsewhere in this file), since a mutation
-      // like that isn't safe to run from a render function React may call
-      // speculatively/more than once.
+      // consumeJustRegistered() очищает одноразовый флаг localStorage как побочный
+      // эффект — это должно оставаться настоящим эффектом (а не паттерном
+      // useSyncEffect времени рендера, используемым в остальном файле), так как
+      // такую мутацию небезопасно выполнять из функции рендера, которую React
+      // может вызвать спекулятивно/более одного раза.
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setMode('none')
       return
@@ -54,9 +54,9 @@ export function PostRegistrationTariffPrompt() {
     [pendingTariffId, pendingTariffQuery.isLoading, pendingTariffQuery.isSuccess, pendingTariffQuery.data],
     () => {
       if (pendingTariffId == null || pendingTariffQuery.isLoading) return
-      // A trial link (nothing to remember) or a fetch that failed (e.g. the
-      // tariff got deactivated meanwhile) both fall back to the same full
-      // catalog a plain, no-link registration would get.
+      // Trial-ссылка (запоминать нечего) или неудавшийся запрос (например, тариф
+      // тем временем деактивировали) — оба случая откатываются к тому же полному
+      // каталогу, что получила бы обычная регистрация без ссылки.
       if (pendingTariffQuery.isSuccess && !pendingTariffQuery.data.plan.is_trial) {
         setRestrictPlanId(pendingTariffQuery.data.plan.id)
         setMode('single')

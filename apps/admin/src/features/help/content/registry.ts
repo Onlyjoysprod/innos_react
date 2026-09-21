@@ -13,8 +13,8 @@ export interface HelpArticleMeta {
   }
 }
 
-// Flat reading order across sections — drives the prev/next footer on
-// article pages, so it stays correct automatically as articles are added.
+// Плоский порядок чтения по всем разделам — управляет футером prev/next на
+// страницах статей, поэтому он остаётся корректным автоматически при добавлении статей.
 export function getOrderedArticles(): HelpArticleMeta[] {
   const sectionOrder = new Map(HELP_SECTIONS.map((section) => [section.id, section.order]))
   return [...HELP_ARTICLES].sort((a, b) => {

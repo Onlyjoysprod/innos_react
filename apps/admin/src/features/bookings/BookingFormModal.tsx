@@ -93,9 +93,10 @@ export function BookingFormModal({
   )
   const [adjustmentValue, setAdjustmentValue] = useState<number | ''>('')
   const [totalPrice, setTotalPrice] = useState<number | ''>('')
-  // Once the owner types into the price field themselves, the price-preview
-  // auto-fill below backs off — same "explicit value always wins" convention
-  // as the rest of the app's price-preview fields (EditDatesModal).
+  // Как только владелец сам вводит значение в поле цены, автозаполнение
+  // из price-preview ниже отступает — та же конвенция "явное значение всегда
+  // побеждает", что и у остальных полей price-preview в приложении
+  // (EditDatesModal).
   const [priceTouched, setPriceTouched] = useState(false)
 
   useSyncEffect([opened, initialUnitId, initialRatePlanId], () => {
@@ -140,10 +141,11 @@ export function BookingFormModal({
   const effectiveIsManual = requireManual || isManual
 
   const selectedUnit = unitsData?.results.find((u) => String(u.id) === unitId)
-  // A child can be added to any booking regardless of the rate plan's
-  // use_child_pricing setting — that flag only controls whether a separate
-  // child price is applied, not whether a child guest can be registered at
-  // all (backend: bookings/models.py BookingGuest.clean(), relaxed 2026-07-22).
+  // Ребёнка можно добавить к любой брони независимо от настройки
+  // use_child_pricing тарифного плана — этот флаг управляет только тем,
+  // применяется ли отдельная детская цена, а не тем, можно ли вообще
+  // зарегистрировать гостя-ребёнка (backend: bookings/models.py
+  // BookingGuest.clean(), смягчено 2026-07-22).
   const maxChildAge = selectedUnit
     ? getMaxChildAge(selectedUnit, categoriesData?.results ?? [], hotelsData?.results ?? [], me)
     : 0
@@ -152,20 +154,22 @@ export function BookingFormModal({
     label: age === 0 ? t('bookings.form.childAgeUnderOne') : t('bookings.form.childAgeYears', { age }),
   }))
 
-  // Unit capacity is split the same way the backend enforces it
-  // (bookings/utils.py validate_occupancy): adult_capacity is universal
-  // (adult or child), child_capacity is child-only. Adults alone are capped
-  // by adult_capacity; total heads by adult_capacity + child_capacity.
+  // Вместимость юнита разбивается так же, как это обеспечивает backend
+  // (bookings/utils.py validate_occupancy): adult_capacity универсальна
+  // (взрослый или ребёнок), child_capacity только для детей. Одни взрослые
+  // ограничены adult_capacity; общее число человек — adult_capacity +
+  // child_capacity.
   const unitAdultCapacity = selectedUnit?.adult_capacity ?? 1
   const unitChildCapacity = selectedUnit?.child_capacity ?? 0
   const unitTotalCapacity = unitAdultCapacity + unitChildCapacity
   const maxGuestsCount = unitId != null ? Math.min(unitTotalCapacity, unitAdultCapacity + children.length) : undefined
   const childrenAtCapacity = unitId == null || children.length >= Math.max(unitTotalCapacity - 1, 0)
 
-  // guestsCount is the total headcount sent to the backend — keep it at
-  // least large enough to cover the main guest plus every added child, and
-  // never above what the unit can actually hold, so the created booking's
-  // guest slots line up with what's on screen and with validate_occupancy.
+  // guestsCount — общее число человек, отправляемое на backend — держим
+  // его не меньше значения, покрывающего главного гостя плюс каждого
+  // добавленного ребёнка, и никогда не больше того, что реально вмещает
+  // юнит, чтобы гостевые слоты созданной брони совпадали с тем, что на
+  // экране, и с validate_occupancy.
   useSyncEffect([children.length, maxGuestsCount], () => {
     const minCount = 1 + children.length
     setGuestsCount((prev) => {
@@ -175,14 +179,16 @@ export function BookingFormModal({
     })
   })
 
-  // Only rate-plan-priced dates are selectable — a manual booking with no
-  // rate plan has no per-day prices to check against, so no restriction.
+  // Выбирать можно только даты, оценённые тарифным планом — у ручной брони
+  // без тарифного плана нет посуточных цен, с которыми можно было бы
+  // сверяться, поэтому ограничения нет.
   const todayIso = useMemo(() => toIsoDate(new Date()), [])
   const horizonEndIso = useMemo(() => addDays(todayIso, BOOKING_HORIZON_DAYS), [todayIso])
-  // Owners can backdate a manual booking (no rate plan) to log a walk-in or
-  // historical stay, so the occupancy check has to look behind "today" too —
-  // otherwise past dates default to "free" simply for lack of fetched data,
-  // not because the unit was actually free.
+  // Владельцы могут задним числом оформить ручную бронь (без тарифного
+  // плана), чтобы зафиксировать заезд без брони или историческое проживание,
+  // поэтому проверка занятости должна заглядывать и назад от "сегодня" —
+  // иначе прошедшие даты по умолчанию считались бы "свободными" просто из-за
+  // отсутствия загруженных данных, а не потому что юнит реально был свободен.
   const horizonStartIso = useMemo(() => addDays(todayIso, -BOOKING_HORIZON_DAYS), [todayIso])
   const { data: priceCalendar } = useV1RatePlansCalendarRetrieve(
     Number(ratePlanId),
@@ -198,10 +204,10 @@ export function BookingFormModal({
     return dates
   }, [priceCalendar, unitId])
 
-  // Rate-plan pricing only says a date is sellable, not that the unit is
-  // actually free — the picker also needs occupancy so staff can't pick a
-  // range that overlaps an existing booking (previously only caught at
-  // submit time by the backend).
+  // Цена тарифного плана говорит лишь о том, что дата продаваема, но не о
+  // том, что юнит реально свободен — пикеру также нужна занятость, чтобы
+  // персонал не мог выбрать диапазон, пересекающийся с существующей бронью
+  // (раньше это ловилось только backend'ом при отправке).
   const { data: occupancy } = useV1BookingsOccupancyRetrieve(
     { unit_ids: unitId ?? '', start_date: horizonStartIso, end_date: horizonEndIso },
     { query: { enabled: opened && unitId != null } },
@@ -214,15 +220,16 @@ export function BookingFormModal({
     }
     return dates
   }, [occupancy, unitId])
-  // get_occupancy_by_unit deliberately does NOT add an extra day for
-  // requested_early_checkin (unlike late_checkout, which adds check_out) —
-  // the conflict falls on the neighbor's own check_in day, which is always
-  // occupied anyway as its first night. That's enough to block it as a
-  // normal START, but the END/checkout role only checks nights strictly
-  // *before* the date (checkout doesn't consume a night) — so it never looks
-  // at the end date itself, and would otherwise miss this exact conflict:
-  // is_available_for_dates rejects a new checkout landing on a neighbor's
-  // check_in when that neighbor has an approved early check-in.
+  // get_occupancy_by_unit намеренно НЕ добавляет лишний день для
+  // requested_early_checkin (в отличие от late_checkout, который добавляет
+  // check_out) — конфликт приходится на собственный день check_in соседа,
+  // который в любом случае уже занят как его первая ночь. Этого достаточно,
+  // чтобы заблокировать его как обычное НАЧАЛО, но роль КОНЦА/checkout
+  // проверяет только ночи строго *до* этой даты (checkout не потребляет
+  // ночь) — поэтому она никогда не смотрит на саму конечную дату и иначе
+  // пропустила бы именно этот конфликт: is_available_for_dates отклоняет
+  // новый checkout, попадающий на check_in соседа, когда у этого соседа
+  // одобрен ранний заезд.
   const earlyCheckinArrivalDates = useMemo(() => {
     const dates = new Set<string>()
     const unitOccupancy = unitId != null ? occupancy?.[unitId] : undefined
@@ -237,11 +244,11 @@ export function BookingFormModal({
   })
 
   const [checkIn, checkOut] = range
-  // A date is "blocked" (occupied, or unpriced when a rate plan is
-  // selected) — but checkout doesn't consume a night, so a blocked date can
-  // still be picked as the END of a range as long as no night strictly
-  // between the chosen check-in and it is itself blocked, and the end date
-  // itself isn't a neighbor's early-checkin arrival day.
+  // Дата "заблокирована" (занята, либо не оценена, когда выбран тарифный
+  // план) — но checkout не потребляет ночь, поэтому заблокированную дату
+  // всё ещё можно выбрать как КОНЕЦ диапазона, пока ни одна ночь строго
+  // между выбранным check-in и ей самой не заблокирована, и сама конечная
+  // дата не является днём заезда соседа с ранним check-in.
   const isDateBlocked = (date: string) => occupiedDates.has(date) || (hasRatePlan && !pricedDates.has(date))
   const isSelectingEnd = checkIn != null && checkOut == null
   const excludeDate = (date: string) => {
@@ -266,12 +273,13 @@ export function BookingFormModal({
     setLateCheckoutHours('')
   })
 
-  // Preview of what this booking would cost under the selected tariff/unit/
-  // dates/guests (and, if set, the manual adjustment) — lets "Итоговая цена"
-  // show a real suggested number instead of an empty field the owner has to
-  // fill in by hand. Only meaningful once there's a full set of inputs to
-  // price against; adjustment fields are optional (an unset adjustment just
-  // previews the plain tariff price).
+  // Превью того, сколько будет стоить эта бронь при выбранном
+  // тарифе/юните/датах/гостях (и, если задана, ручной корректировке) —
+  // позволяет "Итоговая цена" показывать реальное предложенное число вместо
+  // пустого поля, которое владельцу пришлось бы заполнять вручную. Имеет
+  // смысл только когда есть полный набор вводных для расчёта цены; поля
+  // корректировки необязательны (незаданная корректировка просто
+  // предпросматривает обычную тарифную цену).
   const adultsCount = (guestsCount === '' ? 1 : guestsCount) - children.length
   const previewEnabled =
     opened && hasRatePlan && isManual && unitId != null && Boolean(checkIn) && Boolean(checkOut)
@@ -328,10 +336,11 @@ export function BookingFormModal({
       }
       if (!guestId) return
 
-      // The backend always derives guests_count from guests.length, so extra
-      // adult headcount beyond the main guest needs its own (nameless for
-      // now) slots here to be reflected — those show up afterwards as
-      // "missing guest data" prompts, same as any other unnamed slot.
+      // Backend всегда выводит guests_count из guests.length, поэтому
+      // дополнительным взрослым сверх главного гостя нужны здесь свои
+      // (пока безымянные) слоты, чтобы это отразилось — впоследствии они
+      // проявляются как подсказки "не заполнены данные гостя", как и любой
+      // другой безымянный слот.
       const extraAdults = Math.max((guestsCount === '' ? 1 : guestsCount) - 1 - children.length, 0)
       const guests = [
         { guest_id: guestId },
@@ -348,9 +357,10 @@ export function BookingFormModal({
           check_out: range[1],
           guests_count: guestsCount === '' ? undefined : guestsCount,
           comment: comment.trim() ? comment.trim() : undefined,
-          // Omitted (not false) when left on — true is already the model
-          // default, so this keeps the payload minimal and matches the
-          // other optional booleans below.
+          // Опускается (не false), когда оставлено включённым — true уже
+          // значение по умолчанию у модели, так что это делает payload
+          // минимальным и соответствует остальным опциональным булевым
+          // полям ниже.
           auto_send_guest_emails: autoSendGuestEmails ? undefined : false,
           is_manual: effectiveIsManual,
           price_adjustment_type: effectiveIsManual && hasRatePlan && adjustmentValue !== '' ? adjustmentType : undefined,

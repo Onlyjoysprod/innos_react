@@ -9,19 +9,20 @@ import {
 } from '@innos/api'
 import { useQueryClient } from '@tanstack/react-query'
 
-// Same pattern as TariffCatalogGrid's current-plan lookup — the user only
-// carries a tariff id, its plan (with the max_* limit fields) is a separate
-// fetch. Used by list pages to show "current / limit" usage next to the Add
-// button; undefined/null max_* fields mean that resource isn't limited.
+// Тот же паттерн, что и поиск текущего плана в TariffCatalogGrid — у пользователя
+// хранится только id тарифа, его план (с полями лимита max_*) запрашивается
+// отдельно. Используется страницами списков, чтобы показать использование
+// "текущее / лимит" рядом с кнопкой добавления; undefined/null в полях max_*
+// означает, что этот ресурс не ограничен.
 export function useCurrentTariffPlan() {
   const { data: me } = useV1UsersMeRetrieve()
   const tariffQuery = useV1TariffsRetrieve(me?.tariff ?? 0, { query: { enabled: me?.tariff != null } })
   return tariffQuery.data?.plan
 }
 
-// TariffViewSet.queryset already filters is_active=True, is_for_all=True
-// server-side — the trial plan (registration-only) is excluded client-side
-// in groupTariffsByPlan instead, since is_for_all alone doesn't rule it out.
+// TariffViewSet.queryset уже фильтрует is_active=True, is_for_all=True на
+// стороне сервера — trial-план (только для регистрации) вместо этого исключается
+// на клиенте в groupTariffsByPlan, так как одного is_for_all недостаточно, чтобы его отсечь.
 export function useTariffsList() {
   return useV1TariffsList()
 }
@@ -35,9 +36,9 @@ export function useSubscribeTariff() {
   return useV1TariffsSubscribeCreate()
 }
 
-// Call once a purchase actually completes (balance path resolves
-// synchronously; the redirect-provider path only after polling confirms
-// status=paid) so the header badge/profile page pick up the new tariff.
+// Вызывать, когда покупка реально завершена (путь через баланс разрешается
+// синхронно; путь через redirect-провайдера — только после того, как опрос
+// подтвердит status=paid), чтобы бейдж в шапке/страница профиля подхватили новый тариф.
 export function useInvalidateSubscriptionData() {
   const queryClient = useQueryClient()
   return () => {

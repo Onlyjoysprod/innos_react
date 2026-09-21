@@ -60,10 +60,10 @@ export function RatePlansListPage() {
   const { data: me } = useV1UsersMeRetrieve()
   const actAsUserId = useActAsStore((state) => state.actAsUserId)
   const blockedForSuperuser = Boolean(me?.is_superuser) && !actAsUserId
-  // `blockedForSuperuser` reads false while `me` is still loading (unknown,
-  // not confirmed unblocked) — act-as-scoped queries need `Boolean(me)` too,
-  // or a superuser without a chosen owner fires them one beat too early and
-  // gets a 400 "X-Act-As-User header required".
+  // `blockedForSuperuser` возвращает false, пока `me` ещё загружается (неизвестно,
+  // а не подтверждённо разблокировано) — запросам, зависящим от act-as, тоже нужен `Boolean(me)`,
+  // иначе суперпользователь без выбранного владельца отправляет их на мгновение раньше
+  // и получает 400 «X-Act-As-User header required».
   const queriesEnabled = Boolean(me) && !blockedForSuperuser
 
   const {
@@ -83,11 +83,11 @@ export function RatePlansListPage() {
   const destroyMutation = useV1RatePlansDestroy()
   const updateChannelsMutation = useV1RatePlansPartialUpdate()
 
-  // Optimistic per-row overrides for the "Область применения" toggles —
-  // keeps the switch snapped to what the user just clicked while the PATCH
-  // is in flight, instead of it visually reverting for a beat until the
-  // list refetches. Cleared once the refetch that follows a successful save
-  // lands (so it never drifts from server truth), or immediately on error.
+  // Оптимистичные переопределения на уровне строки для переключателей «Область применения» —
+  // удерживают переключатель в положении, которое пользователь только что выбрал, пока PATCH
+  // ещё выполняется, вместо того чтобы он визуально откатывался на мгновение до перезапроса
+  // списка. Очищаются, как только приходит перезапрос после успешного сохранения
+  // (чтобы никогда не расходиться с состоянием на сервере), либо сразу при ошибке.
   const [channelOverrides, setChannelOverrides] = useState<Record<number, Partial<Record<ChannelField, boolean>>>>({})
 
   const nameById = new Map((data?.results ?? []).map((rp) => [rp.id, rp.name]))
@@ -244,7 +244,7 @@ export function RatePlansListPage() {
           <>
         <LoadingOverlay visible={isFetching} zIndex={100} overlayProps={{ blur: 1 }} />
 
-        {/* Desktop/tablet: grid "table" with a sticky header row */}
+        {/* Десктоп/планшет: grid-«таблица» с прилипающей строкой заголовка */}
         <Box visibleFrom="sm">
           <Box style={{ ...stickyListHeaderStyle(toolbarHeight), display: 'grid', gridTemplateColumns: gridColumns }}>
             <Text fw={600} size="sm">{t('ratePlans.list.columnName')}</Text>
@@ -293,7 +293,7 @@ export function RatePlansListPage() {
           ))}
         </Box>
 
-        {/* Mobile: card list instead of a cramped/scrolling table */}
+        {/* Мобильные: список карточек вместо тесной/прокручиваемой таблицы */}
         <Stack gap="xs" hiddenFrom="sm">
           {data?.results.map((ratePlan) => (
             <Card key={ratePlan.id} withBorder padding="sm">

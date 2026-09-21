@@ -1,10 +1,10 @@
 import { Container, Text, Title } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
 
-// Public, unauthenticated route (see router.tsx — sibling of /login, outside
-// RequireAuth) — linked from the widget's booking-consent checkbox
-// (WidgetBookingModal.tsx), opened in a new tab. Placeholder content until
-// the real policy text is provided.
+// Публичный, неавторизованный маршрут (см. router.tsx — соседний с /login, вне
+// RequireAuth) — на него ссылается чекбокс согласия на бронирование в виджете
+// (WidgetBookingModal.tsx), открывается в новой вкладке. Заглушка вместо
+// контента до предоставления настоящего текста политики.
 export function PrivacyPolicyPage() {
   const { t } = useTranslation()
 

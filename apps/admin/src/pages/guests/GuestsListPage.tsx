@@ -103,7 +103,7 @@ export function GuestsListPage() {
       <Box pos="relative">
         <LoadingOverlay visible={isFetching} zIndex={100} overlayProps={{ blur: 1 }} />
 
-        {/* Desktop/tablet: grid "table" with a sticky header row */}
+        {/* Десктоп/планшет: grid-"таблица" с прилипающей строкой заголовка */}
         <Box visibleFrom="sm">
           <Box style={{ ...stickyListHeaderStyle(toolbarHeight), display: 'grid', gridTemplateColumns: gridColumns }}>
             <Text fw={600} size="sm">{t('guests.list.columnName')}</Text>
@@ -134,7 +134,7 @@ export function GuestsListPage() {
           ))}
         </Box>
 
-        {/* Mobile: card list instead of a cramped/scrolling table */}
+        {/* Мобильный: список карточек вместо тесной/скроллящейся таблицы */}
         <Stack gap="xs" hiddenFrom="sm">
           {data?.results.map((guest) => (
             <Card key={guest.id} withBorder padding="sm">

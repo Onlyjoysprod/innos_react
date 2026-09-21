@@ -1,12 +1,12 @@
 import { createContext, useContext } from 'react'
 
-// Every Mantine portal-based component used in this package (Modal, Popover,
-// Select/Combobox) reads this to know where to render its portaled content.
-// `undefined` (the default — apps/admin's own live-preview usage never
-// provides one) falls back to Mantine's normal document.body portaling.
-// apps/widget's Shadow DOM mount provides an element living INSIDE the
-// shadow root instead, so portaled dropdowns/modals stay within the
-// isolated style boundary rather than escaping to the host page's body.
+// Каждый компонент из этого пакета, использующий портал Mantine (Modal, Popover,
+// Select/Combobox), читает это, чтобы знать, куда рендерить свой портальный контент.
+// `undefined` (значение по умолчанию — собственное использование live-preview в apps/admin
+// никогда его не задаёт) откатывается к обычному порталу Mantine в document.body.
+// Shadow DOM mount в apps/widget вместо этого предоставляет элемент, живущий ВНУТРИ
+// shadow root, поэтому портальные дропдауны/модалки остаются внутри
+// изолированной границы стилей, а не сбегают в body хост-страницы.
 export const PortalTargetContext = createContext<HTMLElement | undefined>(undefined)
 
 export function useWidgetPortalTarget(): HTMLElement | undefined {

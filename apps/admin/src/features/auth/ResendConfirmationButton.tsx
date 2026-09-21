@@ -20,9 +20,9 @@ export function ResendConfirmationButton({ email }: ResendConfirmationButtonProp
       start()
       notifications.show({ color: 'green', message: t('auth.resendConfirmationSuccessMessage') })
     } catch (error) {
-      // Both the per-account cooldown (400) and the IP-level throttle (429)
-      // now return a real retry_after in the body — falls back to the local
-      // default only if neither is present.
+      // И per-account cooldown (400), и IP-level throttle (429) теперь
+      // возвращают настоящий retry_after в теле ответа — откат к локальному
+      // значению по умолчанию только если ни того, ни другого нет.
       start(extractRetryAfterSeconds(error))
       notifications.show({ color: 'red', message: extractErrorMessage(error) })
     }

@@ -2,11 +2,12 @@ export interface PhoneCountry {
   iso2: string
   dialCode: string
   name: string
-  // Max length of the national significant number (digits after the dial
-  // code) for this country — used to cap input so e.g. +7 can't take more
-  // than its real 10 digits. Approximate ITU/common mobile-number lengths,
-  // not a full per-country mask table (see formatNational's own comment in
-  // PhoneInput.tsx for why this project doesn't attempt exact masks).
+  // Максимальная длина национального значащего номера (цифр после кода страны)
+  // для этой страны — используется, чтобы ограничить ввод, например, чтобы +7
+  // не мог принять больше своих настоящих 10 цифр. Приблизительные длины по ITU/
+  // распространённым мобильным номерам, а не полная таблица масок по каждой
+  // стране (см. собственный комментарий formatNational в PhoneInput.tsx о том,
+  // почему этот проект не пытается делать точные маски).
   maxLength: number
 }
 
@@ -14,10 +15,12 @@ function flagEmoji(iso2: string): string {
   return String.fromCodePoint(...iso2.toUpperCase().split('').map((c) => 127397 + c.charCodeAt(0)))
 }
 
-// Calling codes + Russian display names for the countries most relevant to
-// this app's owners/guests (CIS, Europe, and other common source markets).
-// Not exhaustive (all ~200 ISO territories) — extend as real usage surfaces
-// gaps. Russia listed first so a bare "+7" defaults to it over Kazakhstan.
+// Телефонные коды + отображаемые названия на русском для стран, наиболее
+// актуальных для владельцев/гостей этого приложения (СНГ, Европа и другие
+// распространённые исходные рынки). Не исчерпывающий список (все ~200 ISO-
+// территорий) — расширять по мере выявления пробелов в реальном использовании.
+// Россия указана первой, чтобы голое "+7" по умолчанию относилось к ней, а не
+// к Казахстану.
 const COUNTRY_DATA: Array<[iso2: string, dialCode: string, name: string, maxLength: number]> = [
   ['RU', '7', 'Россия', 10],
   ['KZ', '7', 'Казахстан', 10],

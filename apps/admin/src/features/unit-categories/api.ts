@@ -36,9 +36,9 @@ export function useUpdateCategoryServiceAvailability(categoryId: number) {
   }
 }
 
-// remove_service's DELETE body isn't representable through the generated
-// fetcher (same schema gap as units/{id}/remove_service, see
-// features/units/api.ts) — hand-rolled the same way while it's pending relay.
+// Тело DELETE-запроса remove_service нельзя представить через сгенерированный
+// fetcher (тот же пробел в схеме, что и у units/{id}/remove_service, см.
+// features/units/api.ts) — написано вручную так же, пока не будет передано в relay.
 function removeCategoryServices(categoryId: number, serviceIds: number[]): Promise<CategoryRemoveServiceResponse> {
   return httpClient<CategoryRemoveServiceResponse>(`/api/v1/unit-categories/${categoryId}/remove_service/`, {
     method: 'DELETE',

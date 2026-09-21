@@ -3,11 +3,11 @@ import { useQueryClient } from '@tanstack/react-query'
 
 export const hotelsQueryKey = ['/api/v1/hotels/']
 
-// Hotels can no longer be hard-deleted — DELETE now always archives
-// (is_active=false) and cascades to the hotel's own active units (see
-// hotels/views.py perform_destroy). Restoring is a plain PATCH is_active:true,
-// same as units, except it's the hotel's OWN units that get restored
-// cascadingly server-side — nothing extra to send here.
+// Отели больше нельзя удалить окончательно — DELETE теперь всегда
+// архивирует (is_active=false) и каскадно применяется к активным юнитам
+// отеля (см. hotels/views.py perform_destroy). Восстановление — это простой
+// PATCH is_active:true, как и для юнитов, только восстанавливаются каскадно
+// на сервере СОБСТВЕННЫЕ юниты отеля — здесь ничего дополнительно отправлять не нужно.
 export function useSetHotelActive() {
   const queryClient = useQueryClient()
   const mutation = useV1HotelsPartialUpdate({

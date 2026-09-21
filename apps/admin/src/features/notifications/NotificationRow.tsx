@@ -12,9 +12,10 @@ interface NotificationRowProps {
   onViewDetails: (notification: Notification) => void
 }
 
-// Shared by the bell popover (NotificationCenterButton) and the full
-// /admin/notifications list — actions only reveal on hover (className, see
-// index.css's .notification-row/-actions, plain :hover can't be inline).
+// Общий компонент для popover-колокольчика (NotificationCenterButton) и
+// полного списка /admin/notifications — действия показываются только при
+// наведении (className, см. .notification-row/-actions в index.css, обычный
+// :hover нельзя задать инлайново).
 export function NotificationRow({ notification, compact, onMarkRead, onViewDetails }: NotificationRowProps) {
   const { t } = useTranslation()
   const hasTarget = notificationTargetPath(notification) != null

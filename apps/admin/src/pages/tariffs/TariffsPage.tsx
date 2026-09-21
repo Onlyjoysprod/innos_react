@@ -8,8 +8,8 @@ export function TariffsPage() {
   const { t } = useTranslation()
   const { data: dashboardStats } = useV1DashboardStatsRetrieve()
   const [searchParams] = useSearchParams()
-  // Landing page's "Купить" for an already-authenticated visitor links here
-  // as /admin/tariffs?tariff=<id> — open straight to that variant's modal.
+  // Кнопка «Купить» на лендинге для уже авторизованного посетителя ведёт сюда
+  // как /admin/tariffs?tariff=<id> — сразу открываем модалку этого варианта.
   const rawTariffParam = searchParams.get('tariff')
   const autoOpenTariffId = rawTariffParam ? Number(rawTariffParam) : undefined
 

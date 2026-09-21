@@ -46,14 +46,15 @@ import { useActAsStore } from '../../features/superuser/store'
 
 export function AppLayout() {
   const [opened, { toggle, close }] = useDisclosure()
-  // Same 48em breakpoint as the rest of the app — below it the profile
-  // menu also carries the subscription details block (see Menu.Dropdown
-  // below), which needs more room than the plain desktop menu items do.
+  // Та же точка перелома 48em, что и в остальном приложении — ниже неё меню профиля
+  // также несёт блок деталей подписки (см. Menu.Dropdown ниже), которому нужно
+  // больше места, чем обычным пунктам десктопного меню.
   const isMobile = useMediaQuery('(max-width: 48em)')
-  // Same closeOnClickOutside-suspend pattern as HeaderSubscriptionSummary's
-  // own Popover — this Menu embeds SubscriptionSummaryDetails on mobile,
-  // which opens TopUpBalanceModal; without this, a click inside that portaled
-  // modal reads as "outside" and closes the Menu (unmounting the modal).
+  // Тот же паттерн приостановки closeOnClickOutside, что и в собственном Popover
+  // HeaderSubscriptionSummary — этот Menu встраивает SubscriptionSummaryDetails
+  // на мобильных, который открывает TopUpBalanceModal; без этого клик внутри
+  // этой портализированной модалки читается как "снаружи" и закрывает Menu
+  // (размонтируя модалку).
   const [profileMenuChildModalOpen, setProfileMenuChildModalOpen] = useState(false)
   const navigate = useNavigate()
   const location = useLocation()
@@ -62,24 +63,26 @@ export function AppLayout() {
   const { t, i18n } = useTranslation()
   const actAsUserId = useActAsStore((state) => state.actAsUserId)
   const blockedForSuperuser = Boolean(user?.is_superuser) && !actAsUserId
-  // While `user` is still loading, `blockedForSuperuser` reads as false
-  // (Boolean(undefined) === false) — not "confirmed not blocked", just
-  // "unknown yet". Gating act-as-scoped queries on it alone would fire them
-  // one beat too early for a superuser who hasn't picked an owner, 400ing
-  // with "X-Act-As-User header required" before `user` resolves and the gate
-  // flips shut. Requiring `user` to be loaded first closes that window.
+  // Пока `user` ещё загружается, `blockedForSuperuser` возвращает false
+  // (Boolean(undefined) === false) — это не "подтверждённо не заблокировано", а просто
+  // "пока неизвестно". Если завязать запросы, зависящие от act-as, только на это,
+  // они сработают на мгновение раньше для суперпользователя, который ещё не выбрал
+  // владельца, получив 400 с "X-Act-As-User header required" до того, как `user`
+  // разрешится и затвор захлопнется. Требование, чтобы `user` был сначала загружен,
+  // закрывает это окно.
   const queriesEnabled = Boolean(user) && !blockedForSuperuser
-  // Fetched once here (not inside HeaderSubscriptionSummary) so the same
-  // data can also feed the mobile profile-menu block below — same
-  // query key either way, so this isn't a duplicate network request.
+  // Загружается один раз здесь (а не внутри HeaderSubscriptionSummary), чтобы те же
+  // данные могли также питать блок мобильного меню профиля ниже — ключ запроса
+  // в любом случае один и тот же, так что это не дублирующий сетевой запрос.
   const { data: dashboardStats } = useV1DashboardStatsRetrieve(undefined, {
     query: { enabled: queriesEnabled },
   })
 
   useEffect(() => {
-    // A broken/expired session should never render an empty shell — if the
-    // core "who am I" call comes back unauthorized, force a real logout and
-    // redirect instead of leaving the user stuck on a blank page.
+    // Сломанная/истёкшая сессия никогда не должна отрисовывать пустой shell — если
+    // основной запрос "кто я" возвращается неавторизованным, принудительно делаем
+    // настоящий логаут и редирект, вместо того чтобы оставлять пользователя
+    // застрявшим на пустой странице.
     if (isUserError && userError instanceof ApiError && (userError.status === 401 || userError.status === 403)) {
       clear()
       useActAsStore.getState().clear()

@@ -55,10 +55,11 @@ export function EditCheckinOptionsModal({
     },
   )
 
-  // Same availability/fee-estimate check the create form uses — a booking
-  // can't newly REQUEST an option that's no longer available (e.g. a
-  // neighboring booking moved in since), but if it already has the option
-  // it must still be removable regardless, hence the `|| initial...` below.
+  // Та же проверка доступности/оценки стоимости, что использует форма
+  // создания — бронь не может заново ЗАПРОСИТЬ опцию, которая больше
+  // недоступна (например, с тех пор въехала соседняя бронь), но если у неё
+  // уже есть эта опция, она всё равно должна быть удаляемой независимо от
+  // этого, отсюда `|| initial...` ниже.
   const { data: checkinOptions } = useV1UnitsCheckinOptionsRetrieve(
     unitId,
     { rate_plan_id: ratePlanId, check_in: checkIn, check_out: checkOut },
@@ -66,10 +67,11 @@ export function EditCheckinOptionsModal({
   )
   const mutation = useUpdateCheckinOptions(bookingId)
 
-  // checkin_options doesn't return a reason for available: false (could be
-  // the rate plan, a restriction period, or a neighboring booking) — but a
-  // stay that's already over is something we CAN pinpoint client-side, so it
-  // gets its own, more accurate message instead of a generic fallback.
+  // checkin_options не возвращает причину для available: false (это может
+  // быть тарифный план, период ограничения или соседняя бронь) — но
+  // проживание, которое уже закончилось, — это то, что МЫ можем определить
+  // на клиенте, поэтому для него есть собственное, более точное сообщение
+  // вместо общего fallback.
   const isPastBooking = useMemo(() => checkOut < toIsoDate(new Date()), [checkOut])
 
   const earlyCheckinHourly = checkinOptions?.early_checkin.mode === EarlyLateModeEnum.hourly
@@ -78,8 +80,9 @@ export function EditCheckinOptionsModal({
     (!requestedEarlyCheckin || !earlyCheckinHourly || earlyCheckinHours !== '') &&
     (!requestedLateCheckout || !lateCheckoutHourly || lateCheckoutHours !== '')
 
-  // Neither checkbox section renders at all in this case (see below) — there's
-  // nothing to save, so the modal only offers a way out (Cancel).
+  // Ни один из разделов чекбоксов вообще не рендерится в этом случае (см.
+  // ниже) — сохранять нечего, поэтому модалка предлагает только выход
+  // (Отмена).
   const nothingAvailable =
     !checkinOptions?.early_checkin.available &&
     !initialEarlyCheckin &&

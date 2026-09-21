@@ -12,33 +12,35 @@ interface BookingBlockProps {
   block: BookingBlockData
   unitId: number
   cellWidth: number
-  // Adjacent bookings in the same unit row (already sorted by position —
-  // see DashboardChessboard's blocks.map), used to stop a drag right at the
-  // edge of what a real booking creation would ever accept, instead of
-  // letting the user drag into an overlap and only finding out once
-  // EditDatesModal/the backend rejects it. Undefined at either end of the row.
+  // Соседние брони в той же строке юнита (уже отсортированы по позиции —
+  // см. blocks.map в DashboardChessboard), используются, чтобы останавливать
+  // drag ровно на границе того, что реально приняло бы создание брони, вместо
+  // того чтобы позволять пользователю тащить в пересечение и узнавать об этом
+  // только когда EditDatesModal/backend его отклонит. Undefined на любом
+  // конце строки.
   neighborBefore?: BookingBlockData
   neighborAfter?: BookingBlockData
-  // True while THIS booking is the one being resized/moved — the live drag
-  // state lives one level up now (DashboardChessboard, see
-  // useChessboardDrag), specifically so it survives a month switch mid-drag
-  // even if this particular row/instance disappears from the newly-fetched
-  // month's occupancy data. This instance just hides itself while that's
-  // going on; the drag hook renders its own floating preview instead.
+  // True, пока именно ЭТА бронь ресайзится/перемещается — живое состояние
+  // drag теперь живёт на уровень выше (DashboardChessboard, см.
+  // useChessboardDrag), специально чтобы оно переживало смену месяца
+  // посреди drag, даже если этот конкретный экземпляр/строка исчезает из
+  // свежезагруженных данных занятости за месяц. Этот экземпляр просто
+  // прячет себя, пока это происходит; hook drag вместо этого рендерит
+  // собственный плавающий превью.
   isDragSource: boolean
   onDragStart: (gesture: DragGestureStart) => void
 }
 
 const DESKTOP_HANDLE_WIDTH = 10
 const MOBILE_HANDLE_WIDTH = 22
-// A move-drag no longer needs a dedicated top strip to grab — press-and-hold
-// ANYWHERE on the block body (outside the side resize handles) for this long
-// starts it; anything shorter than this, released with less than
-// TAP_MOVE_THRESHOLD_PX of movement, is a plain tap that opens the details
-// overlay instead. A pointer that moves past the threshold before the hold
-// fires is neither — it's read as the start of a scroll gesture (the
-// chessboard grid natively pans under a touch), so the pending press is
-// dropped without opening anything or starting a drag.
+// Для move-drag больше не нужна отдельная верхняя полоска для захвата —
+// press-and-hold В ЛЮБОМ МЕСТЕ на теле блока (вне боковых resize-хендлов)
+// такой длительности запускает его; всё, что короче, отпущенное с движением
+// менее TAP_MOVE_THRESHOLD_PX, — это обычный тап, который вместо этого
+// открывает overlay с деталями. Указатель, сдвинувшийся дальше порога до
+// срабатывания hold, — ни то, ни другое: это читается как начало жеста
+// скролла (сетка шахматки нативно панится под тачем), поэтому ожидающее
+// нажатие сбрасывается без открытия чего-либо и без старта drag.
 const LONG_PRESS_MS = 100
 const TAP_MOVE_THRESHOLD_PX = 8
 
@@ -54,10 +56,10 @@ export function BookingBlock({
   const { t } = useTranslation()
   const isMobile = useMediaQuery('(max-width: 48em)')
   const [opened, setOpened] = useState(false)
-  // awaiting_payment mirrors BookingDetailsPopover's own canEdit gate — the
-  // backend hard-blocks changing a booking that's mid-flight on an
-  // already-launched payment, so there's nothing a resize/move here could
-  // ever save successfully.
+  // awaiting_payment отражает собственный гейт canEdit в BookingDetailsPopover
+  // — backend жёстко блокирует изменение брони, находящейся в процессе уже
+  // запущенного платежа, поэтому здесь resize/move в принципе не смог бы
+  // ничего успешно сохранить.
   const canDrag = block.status !== 'completed' && block.status !== 'canceled' && block.status !== 'awaiting_payment'
 
   const arrivalOffset = block.arrivalCutoff ? cellWidth / 2 : 0
@@ -65,18 +67,19 @@ export function BookingBlock({
   const left = block.startIndex * cellWidth + arrivalOffset
   const width = (block.endIndex - block.startIndex + 1) * cellWidth + departureOffset - arrivalOffset
 
-  // Side handles must never eat more than half the block between them (each
-  // capped at a quarter width, min 6px) — otherwise a thick mobile handle on
-  // a short 1-2 day booking would swallow the whole block, leaving no room
-  // to grab the top (move) strip at all.
+  // Боковые хендлы вместе никогда не должны занимать больше половины блока
+  // (каждый ограничен четвертью ширины, минимум 6px) — иначе толстый
+  // мобильный хендл на коротких бронях в 1-2 дня поглотил бы весь блок, не
+  // оставив места для захвата верхней (move) полоски вообще.
   const rawHandleWidth = isMobile ? MOBILE_HANDLE_WIDTH : DESKTOP_HANDLE_WIDTH
   const handleWidth = Math.min(rawHandleWidth, Math.max(Math.floor(width / 4), 6))
 
-  // Reads the block's own rect via a DOM query keyed off data-booking-block
-  // instead of a ref — a ref read here (even one only reachable through this
-  // handler, never during render itself) trips react-hooks/refs, since a
-  // closure created during render that CAN read ref.current isn't
-  // statically distinguishable from one that does so during render.
+  // Читает собственный rect блока через DOM-запрос по data-booking-block
+  // вместо ref — чтение ref здесь (даже такое, которое достижимо только через
+  // этот обработчик, никогда не во время самого рендера) триггерит
+  // react-hooks/refs, потому что замыкание, созданное во время рендера,
+  // которое МОЖЕТ прочитать ref.current, статически неотличимо от такого,
+  // которое делает это во время рендера.
   const beginDrag = (kind: 'resize' | 'move', edge: 'start' | 'end' | undefined, targetEl: HTMLElement, clientX: number, clientY: number) => {
     const blockEl = targetEl.closest<HTMLElement>('[data-booking-block]')
     const originRect = blockEl?.getBoundingClientRect()
@@ -95,53 +98,55 @@ export function BookingBlock({
     })
   }
 
-  // Resize handles (the side strips below) stay instant-grab, no hold delay
-  // — they're already a small, deliberate hit target, unlike the move
-  // gesture below which now lives on the whole block body.
+  // Resize-хендлы (боковые полоски ниже) остаются мгновенно захватываемыми,
+  // без задержки hold — это уже маленькая, осознанная цель для попадания, в
+  // отличие от жеста move ниже, который теперь живёт на всём теле блока.
   const startResizeDrag = (edge: 'start' | 'end') => (event: React.PointerEvent) => {
     event.stopPropagation()
-    // Belt-and-suspenders alongside userSelect: none on the block itself —
-    // without this a mousedown-drag can still kick off native text
-    // selection (or an image/element drag) in some browsers before the CSS
-    // property is even consulted.
+    // Подстраховка вдобавок к userSelect: none на самом блоке — без этого
+    // mousedown-drag всё ещё может запустить нативное выделение текста (или
+    // drag изображения/элемента) в некоторых браузерах ещё до того, как
+    // CSS-свойство вообще будет учтено.
     event.preventDefault()
-    // Without capture, releasing the button/finger outside this element (or
-    // outside the window entirely) can leave the drag's document-level
-    // pointerup listener waiting forever — capture guarantees pointerup/
-    // pointercancel for this pointerId keep firing (and bubbling to
-    // document, where useChessboardDrag listens) no matter where the
-    // release happens. Best-effort only: some browsers/situations reject it
-    // (e.g. no live OS-level pointer press behind this pointerId), and the
-    // document-level listeners below are the real mechanism regardless —
-    // losing capture just means losing the extra release-outside-the-window
-    // safety net, not the drag itself.
+    // Без capture отпускание кнопки/пальца вне этого элемента (или вообще вне
+    // окна) может оставить document-level слушатель pointerup у drag ждущим
+    // вечно — capture гарантирует, что pointerup/pointercancel для этого
+    // pointerId продолжат срабатывать (и всплывать до document, где слушает
+    // useChessboardDrag) независимо от того, где произошло отпускание. Это
+    // best-effort: некоторые браузеры/ситуации его отклоняют (например, нет
+    // живого OS-level нажатия указателя за этим pointerId), а document-level
+    // слушатели ниже в любом случае остаются настоящим механизмом — потеря
+    // capture означает лишь потерю дополнительной страховки на случай
+    // отпускания вне окна, а не потерю самого drag.
     try {
       event.currentTarget.setPointerCapture(event.pointerId)
     } catch {
-      // ignore — see comment above
+      // игнорируем — см. комментарий выше
     }
     beginDrag('resize', edge, event.currentTarget as HTMLElement, event.clientX, event.clientY)
   }
 
-  // Long-press-to-move / tap-to-open. Tracked via document-level listeners
-  // (like useChessboardDrag's own gesture, once actually dragging) rather
-  // than React's onPointerMove/Up on this element — a fast swipe can carry
-  // the pointer clean off the block before the next move event fires, and
-  // once that happens (without setPointerCapture, which deliberately isn't
-  // set yet during the pending/undecided phase) THIS element stops receiving
-  // pointer events entirely, since they're hit-tested to whatever's now
-  // under the pointer. A document listener keeps receiving them regardless,
-  // so the pending press still gets cancelled correctly.
+  // Long-press-to-move / tap-to-open. Отслеживается через document-level
+  // слушатели (как и сам жест useChessboardDrag, когда drag уже реально
+  // идёт), а не через React'овские onPointerMove/Up на этом элементе —
+  // быстрый свайп может унести указатель чисто за пределы блока до того, как
+  // сработает следующее move-событие, и как только это происходит (без
+  // setPointerCapture, который намеренно ещё не установлен на фазе
+  // ожидания/нерешённости) ЭТОТ элемент вообще перестаёт получать
+  // pointer-события, поскольку они хит-тестятся к тому, что сейчас под
+  // указателем. Слушатель на document продолжает их получать в любом
+  // случае, поэтому ожидающее нажатие всё равно корректно отменяется.
   const pressRef = useRef<{ pointerId: number; cancel: () => void } | null>(null)
 
   useEffect(() => () => pressRef.current?.cancel(), [])
 
-  // Deliberately does NOT preventDefault/stopPropagation here (contrast
-  // startResizeDrag above) — the whole point is to let the browser's native
-  // touch-scroll gesture compete with the hold timer. If the pointer moves
-  // past TAP_MOVE_THRESHOLD_PX before the timer fires, the move listener
-  // below cancels the pending press and gets out of the way, so a normal
-  // swipe-to-scroll starting on top of a booking still scrolls the grid.
+  // Намеренно НЕ вызывает preventDefault/stopPropagation здесь (в отличие
+  // от startResizeDrag выше) — весь смысл в том, чтобы дать нативному жесту
+  // touch-scroll браузера конкурировать с таймером hold. Если указатель
+  // сдвигается дальше TAP_MOVE_THRESHOLD_PX до срабатывания таймера,
+  // move-слушатель ниже отменяет ожидающее нажатие и уходит с дороги, так
+  // что обычный swipe-to-scroll, начавшийся поверх брони, всё ещё скроллит
+  // сетку.
   const handlePointerDown = (event: React.PointerEvent) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return
     if (pressRef.current) return
@@ -192,7 +197,7 @@ export function BookingBlock({
         try {
           targetEl.setPointerCapture(pointerId)
         } catch {
-          // ignore — see startResizeDrag's own comment on this
+          // игнорируем — см. собственный комментарий startResizeDrag об этом
         }
         beginDrag('move', undefined, targetEl, startX, startY)
       }, LONG_PRESS_MS)
@@ -201,10 +206,11 @@ export function BookingBlock({
     pressRef.current = { pointerId, cancel }
   }
 
-  // paid_amount (manual) and service_fee_paid_amount are separate backend
-  // fields now (different money — owner's own vs the platform's service fee),
-  // but this compact cell only has room for one paid/total ratio, so they're
-  // summed here purely for that quick-glance display.
+  // paid_amount (ручной) и service_fee_paid_amount теперь отдельные поля
+  // backend'а (разные деньги — собственные владельца vs сервисная комиссия
+  // платформы), но в этой компактной ячейке есть место только для одного
+  // соотношения paid/total, поэтому они суммируются здесь исключительно ради
+  // этого быстрого отображения.
   const paidAmount = (block.paidAmount ?? 0) + (block.serviceFeePaidAmount ?? 0)
   const fullyPaid = block.totalPrice != null && paidAmount >= block.totalPrice
   const symbol = currencySymbol(block.currency)
@@ -239,27 +245,29 @@ export function BookingBlock({
             pointerEvents: isDragSource ? 'none' : 'auto',
             opacity: isDragSource ? 0 : 1,
             boxShadow: '0 0 0 1px var(--mantine-color-default-border)',
-            // Without this, holding the mouse down anywhere on the block
-            // (guest name text especially) starts a native text selection
-            // instead of/alongside our own pointer-drag — inherited by the
-            // handles and the guest-name/price Text children below.
+            // Без этого удержание мыши нажатой в любом месте блока (особенно
+            // на тексте имени гостя) запускает нативное выделение текста
+            // вместо/наряду с нашим собственным pointer-drag — наследуется
+            // хендлами и дочерними Text с именем гостя/ценой ниже.
             userSelect: 'none',
             WebkitUserSelect: 'none',
-            // Confirmed on a real device: setPointerCapture (called once the
-            // hold timer fires) does NOT reclaim a touch gesture the browser
-            // has already committed to native scrolling — that decision
-            // happens at the compositor level, before any of our JS even
-            // runs, as soon as the finger moves at all while touch-action
-            // permits panning. 'none' takes this element out of native
-            // gesture recognition entirely from the very first touch, so our
-            // own pointerdown/move/timer logic (handlePointerDown below) is
-            // the sole authority on hold-vs-tap — the trade-off (standard
-            // for mobile drag targets) is that a scroll swipe can no longer
-            // START on top of a draggable booking; it still works starting
-            // from an empty cell or the row/header chrome. Left at the
-            // default everywhere a booking can't be dragged anyway (no timer
-            // ever runs there — see handlePointerDown), so those keep acting
-            // as an ordinary scrollable tap target.
+            // Подтверждено на реальном устройстве: setPointerCapture
+            // (вызывается по срабатыванию таймера hold) НЕ отбирает обратно
+            // touch-жест, который браузер уже закрепил за нативным скроллом —
+            // это решение принимается на уровне compositor'а ещё до того, как
+            // вообще запускается наш JS, как только палец хоть немного
+            // сдвигается, пока touch-action разрешает панорамирование. 'none'
+            // полностью выводит этот элемент из нативного распознавания
+            // жестов с самого первого касания, так что наша собственная
+            // логика pointerdown/move/timer (handlePointerDown ниже) —
+            // единственный авторитет в вопросе hold-vs-tap — компромисс
+            // (стандартный для мобильных drag-целей) в том, что swipe-скролл
+            // больше не может НАЧАТЬСЯ поверх перетаскиваемой брони; он всё
+            // ещё работает, если начинается с пустой ячейки или шапки/строки.
+            // Оставлено значением по умолчанию везде, где бронь всё равно не
+            // может перетаскиваться (там таймер никогда не запускается — см.
+            // handlePointerDown), поэтому там всё продолжает вести себя как
+            // обычная скроллируемая цель для тапа.
             touchAction: canDrag ? 'none' : undefined,
           }}
         >
@@ -300,10 +308,10 @@ export function BookingBlock({
           )}
           {block.guestsNeedReconciliation && (
             <Box
-              // Mirrors the orange "Гости не сверены" text in
-              // BookingDetailsPopover — a small mark centered at the bottom
-              // edge so unreconciled bookings are spottable straight from
-              // the chessboard, without opening the popover.
+              // Отражает оранжевый текст "Гости не сверены" в
+              // BookingDetailsPopover — маленькая отметка по центру нижнего
+              // края, чтобы несверенные брони были заметны прямо на
+              // шахматке, без открытия попапа.
               style={{
                 position: 'absolute',
                 bottom: 1,

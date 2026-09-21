@@ -20,11 +20,12 @@ export function setLanguage(language: SupportedLanguage): void {
   void i18n.changeLanguage(language)
 }
 
-// The live widget preview (rendered inside this app's own CRUD form) reuses
-// @innos/widget-ui's components/copy as-is — `widgets.preview`/`widgets.
-// booking`/part of `widgets.form.embed` live ONLY in that package now (single
-// source of truth shared with the real apps/widget embed bundle) rather than
-// being duplicated in this app's own locale JSON.
+// Живой превью виджета (рендерится внутри собственной CRUD-формы этого
+// приложения) переиспользует компоненты/тексты @innos/widget-ui как есть —
+// `widgets.preview`/`widgets.booking`/часть `widgets.form.embed` теперь живут
+// ТОЛЬКО в этом пакете (единый источник истины, общий с реальным
+// apps/widget embed-бандлом), а не дублируются в собственном locale JSON
+// этого приложения.
 function mergeWidgetUiLocale<T extends typeof ru | typeof en>(
   base: T,
   widgetUi: typeof widgetUiLocaleRu | typeof widgetUiLocaleEn,

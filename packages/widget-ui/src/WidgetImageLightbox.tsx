@@ -12,11 +12,11 @@ interface WidgetImageLightboxProps {
   onClose: () => void
 }
 
-// Hand-rolled (no @mantine/carousel in the dependency tree, same call already
-// made for WidgetPhotoCarousel) — full-bleed viewer over a dimmed/blurred
-// backdrop (not solid black) with its own prev/next state, reset to
-// initialIndex each time it's reopened so it never resumes on a stale slide
-// from a previous card.
+// Написан вручную (в дереве зависимостей нет @mantine/carousel, то же решение уже
+// было принято для WidgetPhotoCarousel) — полноэкранный просмотрщик поверх затемнённого/размытого
+// фона (не сплошного чёрного), с собственным состоянием prev/next, сбрасывается на
+// initialIndex при каждом повторном открытии, чтобы он никогда не продолжал с устаревшего слайда
+// от предыдущей карточки.
 export function WidgetImageLightbox({
   images,
   alt,

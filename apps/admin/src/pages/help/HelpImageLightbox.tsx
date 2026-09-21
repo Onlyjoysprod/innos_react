@@ -9,11 +9,12 @@ interface HelpImageLightboxProps {
   onIndexChange: (index: number) => void
 }
 
-// Full-screen viewer for knowledge-base article screenshots, opened by
-// clicking an inline <img>. Mirrors packages/widget-ui's
-// WidgetImageLightbox (prev/next, keyboard arrows, backdrop-close) but is a
-// separate, simpler component — no portal target or widget theming to deal
-// with here, this always renders inside the admin app's own tree.
+// Полноэкранный просмотрщик скриншотов статей базы знаний, открывается
+// кликом по инлайновому <img>. Повторяет WidgetImageLightbox из
+// packages/widget-ui (prev/next, стрелки клавиатуры, закрытие по клику на
+// фон), но это отдельный, более простой компонент — здесь не нужно иметь
+// дело с portal target или темизацией виджета, он всегда рендерится внутри
+// собственного дерева admin-приложения.
 export function HelpImageLightbox({ images, index, onClose, onIndexChange }: HelpImageLightboxProps) {
   const opened = index >= 0
 

@@ -81,11 +81,11 @@ export function UnitCategoryFormModal({
     values: toFormValues(category),
   })
 
-  // Cancel/X/Escape/backdrop-click all funnel through this — the `values`
-  // option above only re-syncs the form when `category` itself changes, so
-  // without an explicit reset() here, unsaved edits from a dismissed form
-  // would still be sitting in RHF's state the next time this same category
-  // is reopened for editing.
+  // Cancel/X/Escape/клик по фону — всё это стекается сюда — опция `values`
+  // выше пересинхронизирует форму только при изменении самого `category`, поэтому
+  // без явного reset() здесь несохранённые правки из отклонённой формы всё ещё
+  // сидели бы в состоянии RHF при следующем открытии этой же категории
+  // для редактирования.
   const handleClose = () => {
     reset(toFormValues(category))
     onClose()

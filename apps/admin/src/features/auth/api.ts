@@ -33,14 +33,14 @@ export function login(payload: LoginPayload): Promise<AccessTokenResponse> {
   return fetch(`${API_BASE_URL}/api/v1/token/`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    credentials: 'include', // accepts the refresh_token httpOnly cookie the backend sets
+    credentials: 'include', // принимает httpOnly cookie refresh_token, которую ставит backend
     body: JSON.stringify(payload),
   }).then((response) => parseJsonOrThrow<AccessTokenResponse>(response))
 }
 
-// refresh is read from the httpOnly cookie server-side — no body, nothing to
-// pass in. Called on app boot (see app/api-config.ts) and by the http client
-// whenever a request 401s.
+// refresh читается из httpOnly cookie на стороне сервера — тела нет, передавать
+// нечего. Вызывается при загрузке приложения (см. app/api-config.ts) и
+// http-клиентом при каждом 401 ответе на запрос.
 export function refreshTokenRequest(): Promise<AccessTokenResponse> {
   return fetch(`${API_BASE_URL}/api/v1/token/refresh/`, {
     method: 'POST',
@@ -48,8 +48,8 @@ export function refreshTokenRequest(): Promise<AccessTokenResponse> {
   }).then((response) => parseJsonOrThrow<AccessTokenResponse>(response))
 }
 
-// Still needs the access token (LogoutView requires IsAuthenticated) — the
-// refresh being blacklisted is read from the cookie server-side, no body.
+// Всё ещё требует access token (LogoutView требует IsAuthenticated) — то, что
+// refresh попадает в blacklist, читается из cookie на стороне сервера, тела нет.
 export function logoutRequest(accessToken: string): Promise<void> {
   return fetch(`${API_BASE_URL}/api/v1/logout/`, {
     method: 'POST',

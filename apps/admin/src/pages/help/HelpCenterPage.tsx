@@ -20,9 +20,9 @@ export function HelpCenterPage() {
       .map((result) => result.item)
   }, [query, lang])
 
-  // Flat, numbered list across the whole knowledge base — no section heading
-  // above the grid, since each card already carries its own number and
-  // title (a heading repeating the same text right above it was redundant).
+  // Плоский нумерованный список по всей базе знаний — без заголовка секции
+  // над сеткой, так как каждая карточка уже несёт свой номер и заголовок
+  // (заголовок, повторяющий тот же текст прямо над ним, был избыточен).
   const articles = useMemo(
     () =>
       getOrderedArticles().map((article, index) => ({

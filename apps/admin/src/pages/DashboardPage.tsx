@@ -19,16 +19,18 @@ export function DashboardPage() {
   const { data: me } = useV1UsersMeRetrieve()
   const actAsUserId = useActAsStore((state) => state.actAsUserId)
   const blockedForSuperuser = Boolean(me?.is_superuser) && !actAsUserId
-  // See the matching comment in AppLayout.tsx — `blockedForSuperuser` reads
-  // false while `me` is still loading (unknown, not confirmed unblocked), so
-  // act-as-scoped queries need `Boolean(me)` too or they fire one beat early.
+  // См. аналогичный комментарий в AppLayout.tsx — `blockedForSuperuser` даёт
+  // false, пока `me` ещё загружается (неизвестно, а не подтверждённо
+  // разблокировано), поэтому запросам в рамках act-as тоже нужен
+  // `Boolean(me)`, иначе они срабатывают на такт раньше.
   const queriesEnabled = Boolean(me) && !blockedForSuperuser
 
-  // Owned here (not inside DashboardChessboard) so the mobile "Добавить
-  // бронирование" button below — next to the page title, freeing up the
-  // chessboard's own header row for a full-width month switcher — can open
-  // the same modal as the desktop button that still lives in
-  // DashboardChessboard's own header.
+  // Владение состоянием здесь (а не внутри DashboardChessboard), чтобы
+  // мобильная кнопка "Добавить бронирование" ниже — рядом с заголовком
+  // страницы, освобождая собственную строку заголовка шахматки под
+  // полноширинный переключатель месяца — могла открывать ту же модалку, что
+  // и десктопная кнопка, которая по-прежнему живёт в собственном заголовке
+  // DashboardChessboard.
   const [bookingModalOpened, setBookingModalOpened] = useState(false)
 
   if (blockedForSuperuser) {

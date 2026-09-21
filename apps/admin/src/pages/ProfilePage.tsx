@@ -142,14 +142,15 @@ function ProfileForm() {
   const { t } = useTranslation()
   const { data: user } = useV1UsersMeRetrieve()
   const updateMutation = useV1UsersMeUpdatePartialUpdate()
-  // Auto-renew is only ever meaningful on a paid tariff (a trial can't
-  // renew itself — see accounts/serializers.py's own validation rejecting
-  // auto_renew=True while tariff.is_trial, and check_subscriptions.py now
-  // also requires user.balance >= tariff.price at renewal time, so a free
-  // tariff renewing itself was never actually possible). Fetched separately
-  // since User.tariff is just an id, not the full Tariff object. Gated on
-  // price (not plan.is_trial) to match "не бесплатный" literally — same
-  // hasPrice pattern as SubscribeTariffModal.
+  // Auto-renew имеет смысл только для платного тарифа (пробный не может
+  // продлевать сам себя — см. собственную валидацию в accounts/serializers.py,
+  // отклоняющую auto_renew=True при tariff.is_trial, а check_subscriptions.py
+  // теперь ещё и требует user.balance >= tariff.price на момент продления,
+  // так что продление бесплатного тарифа самим собой в принципе было
+  // невозможно). Загружается отдельно, так как User.tariff — это просто id,
+  // а не полный объект Tariff. Условие завязано на price (а не на
+  // plan.is_trial), чтобы буквально соответствовать "не бесплатный" — тот же
+  // паттерн hasPrice, что и в SubscribeTariffModal.
   const tariffQuery = useV1TariffsRetrieve(user?.tariff ?? 0, {
     query: { enabled: user?.tariff != null },
   })
@@ -364,8 +365,8 @@ function AccountDefaultsForm() {
   const onSubmit = async (values: AccountDefaultsFormValues) => {
     try {
       await updateMutation.mutateAsync({
-        // currency is display-only here (disabled field, set once at
-        // registration) — UserProfileUpdateRequest no longer accepts it.
+        // currency здесь только для отображения (disabled-поле, задаётся один
+        // раз при регистрации) — UserProfileUpdateRequest больше его не принимает.
         data: {
           timezone: values.timezone,
           language: values.language as (typeof LanguageEnum)[keyof typeof LanguageEnum],

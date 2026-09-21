@@ -3,20 +3,23 @@ import type { BookingBlock as BookingBlockData } from '../../shared/utils/bookin
 import { addDays, daysBetween } from '../../shared/utils/date'
 import type { ChessboardDragState, DragGestureStart } from './chessboardDragTypes'
 
-// How close to the scroll container's edge the pointer has to sit to
-// auto-scroll it (revealing more of the CURRENT month — this no longer
-// switches months, see MonthNavHoldRing/checkMonthNavHold below for that).
+// Насколько близко к краю скролл-контейнера должен находиться указатель,
+// чтобы включился автоскролл (показывает больше ТЕКУЩЕГО месяца —
+// переключение месяцев теперь происходит не так, см. MonthNavHoldRing/
+// checkMonthNavHold ниже).
 const EDGE_MARGIN_PX = 24
 const EDGE_SCROLL_STEP_PX = 8
 const TICK_INTERVAL_MS = 50
-// How long the pointer has to sit on a month-nav chevron, while a drag is
-// active, before it fires — "hold to confirm" (à la "hold X to skip"),
-// deliberately separate from the accidental edge-of-screen skimming that
-// auto-scroll-triggered flipping used to cause.
+// Сколько указатель должен удерживаться на шевроне навигации по месяцам во
+// время активного перетаскивания, прежде чем сработает переключение —
+// «удержание для подтверждения» (по аналогии с «удерживайте X, чтобы
+// пропустить»), намеренно отделено от случайного скольжения по краю
+// экрана, которое раньше вызывало переключение месяца через автоскролл.
 const MONTH_HOLD_DURATION_MS = 500
-// A pointer that briefly leaves the chevron (jitter, an imprecise finger on
-// touch) and returns within this window doesn't lose progress — only a
-// genuinely sustained move-away resets the ring.
+// Указатель, который ненадолго покидает шеврон (дрожание, неточное
+// касание пальцем) и возвращается в течение этого окна, не теряет
+// прогресс — сбрасывает кольцо только по-настоящему устойчивый уход в
+// сторону.
 const REHOVER_GRACE_MS = 150
 
 export interface PendingBookingMove {
@@ -25,9 +28,9 @@ export interface PendingBookingMove {
   unitOverride: { unitId: number; unitName: string } | null
 }
 
-// Rendered as a filling ring over whichever chevron is currently being held
-// — direction/rect say which button and where to anchor it, progress is
-// 0..1 for the fill fraction.
+// Рендерится как заполняющееся кольцо поверх того шеврона, который сейчас
+// удерживается — direction/rect указывают, какая это кнопка и куда его
+// привязать, progress — от 0 до 1 для доли заполнения.
 export interface MonthNavHoldState {
   direction: 1 | -1
   progress: number
@@ -37,18 +40,21 @@ export interface MonthNavHoldState {
 interface UseChessboardDragOptions {
   onNavigateMonth: (direction: 1 | -1) => void
   resolveUnitName: (unitId: number) => string
-  // Best-effort local overlap check against already-loaded occupancy data
-  // (the currently visible month, whichever unit) — lets a drag that's
-  // already known to collide skip the confirmation modal and just revert,
-  // instead of opening it only for the backend to reject it a moment later.
-  // Returns true when there's no data to check against (e.g. the drop
-  // landed outside the currently-fetched date range after an auto month
-  // switch) — that's "can't tell, let the backend decide", not "known safe".
-  // requestedEarlyCheckin/requestedLateCheckout are the DRAGGED booking's own
-  // flags (not the target range's) — is_early_checkin_allowed/
-  // is_late_checkout_allowed re-validate them on every save regardless of
-  // what actually changed, so a move/resize needs to predict that too, not
-  // just plain night-overlap.
+  // Локальная проверка пересечения по уже загруженным данным occupancy
+  // (текущий видимый месяц, любой юнит) на лучшее усилие — позволяет
+  // перетаскиванию, для которого коллизия уже известна, пропустить модалку
+  // подтверждения и просто откатиться, вместо того чтобы открывать её
+  // только для того, чтобы бэкенд отклонил её мгновением позже. Возвращает
+  // true, если данных для проверки нет (например, точка сброса оказалась
+  // за пределами уже загруженного диапазона дат после автоматического
+  // переключения месяца) — это означает «нельзя определить, пусть решает
+  // бэкенд», а не «точно безопасно». requestedEarlyCheckin/
+  // requestedLateCheckout — это собственные флаги ПЕРЕТАСКИВАЕМОГО
+  // бронирования (а не целевого диапазона) — is_early_checkin_allowed/
+  // is_late_checkout_allowed перепроверяют их при каждом сохранении
+  // независимо от того, что реально изменилось, так что перемещение/
+  // изменение размера должно предсказывать и это, а не только обычное
+  // пересечение по ночам.
   isRangeAvailable: (
     unitId: number,
     checkIn: string,
@@ -68,14 +74,15 @@ function clampResizeDeltaDays(
 ): number {
   if (edge === 'start') {
     if (rawDelta >= 0 || !neighborBefore) return rawDelta
-    // A same-day touch against neighborBefore's own checkout is normally
-    // fine (an ordinary turnover) UNLESS one of two backend rules kicks in:
-    // neighborBefore itself has an approved late checkout (departureCutoff
-    // false — it genuinely still holds the room that whole day), OR this
-    // block itself has an approved early check-in — is_early_checkin_allowed
-    // rejects ANY other booking's checkout landing on its check-in,
-    // regardless of that other booking's own flags. Either one alone is
-    // enough to push the earliest allowed check-in a day later.
+    // Совпадение день-в-день с чекаутом neighborBefore обычно допустимо
+    // (обычный turnover), ЕСЛИ ТОЛЬКО не срабатывает одно из двух правил
+    // бэкенда: у neighborBefore есть одобренный поздний выезд
+    // (departureCutoff false — он реально удерживает номер весь этот
+    // день), ИЛИ у этого блока есть одобренный ранний заезд —
+    // is_early_checkin_allowed отклоняет ЛЮБОЙ чужой чекаут, попадающий на
+    // его чек-ин, независимо от флагов того другого бронирования.
+    // Достаточно любого из этих двух условий, чтобы сдвинуть самый ранний
+    // допустимый чек-ин на день позже.
     const earliestCheckIn =
       !neighborBefore.departureCutoff || block.requestedEarlyCheckin
         ? addDays(neighborBefore.checkOut, 1)
@@ -84,10 +91,12 @@ function clampResizeDeltaDays(
     return Math.max(rawDelta, minDelta)
   }
   if (rawDelta <= 0 || !neighborAfter) return rawDelta
-  // Mirrors the start-edge case above: neighborAfter's own approved early
-  // check-in (arrivalCutoff false) OR this block's own approved late
-  // checkout (is_late_checkout_allowed, unconditional on neighborAfter's
-  // flags) each independently rule out touching neighborAfter's check-in day.
+  // Зеркально отражает случай с начальным краем выше: собственный
+  // одобренный ранний заезд neighborAfter (arrivalCutoff false) ИЛИ
+  // собственный одобренный поздний выезд этого блока
+  // (is_late_checkout_allowed, безусловно относительно флагов
+  // neighborAfter) — каждое из этих условий независимо исключает касание
+  // дня чек-ина neighborAfter.
   const latestCheckOut =
     !neighborAfter.arrivalCutoff || block.requestedLateCheckout
       ? addDays(neighborAfter.checkIn, -1)
@@ -96,9 +105,10 @@ function clampResizeDeltaDays(
   return Math.min(rawDelta, maxDelta)
 }
 
-// Row heights aren't uniform (group-header rows break up the item rows), so
-// which unit the pointer is over has to be read from real DOM rects
-// (data-row-key, stamped by ChessboardGrid) rather than a fixed row index/step.
+// Высоты строк не одинаковы (строки-заголовки групп разбивают строки
+// элементов), поэтому то, над каким юнитом находится указатель, нужно
+// определять по реальным DOM-rect'ам (data-row-key, проставляется
+// ChessboardGrid), а не по фиксированному индексу/шагу строки.
 function resolveTargetRow(clientY: number): { unitId: number; rect: DOMRect } | null {
   const rows = document.querySelectorAll<HTMLElement>('[data-row-key]')
   for (const rowEl of rows) {
@@ -111,19 +121,20 @@ function resolveTargetRow(clientY: number): { unitId: number; rect: DOMRect } | 
   return null
 }
 
-// Reads which calendar date is actually rendered under a given screen x
-// position (data-column-key, stamped on the header cells by ChessboardGrid)
-// — the date math below is built entirely on this rather than on
-// accumulated pixel deltas, specifically because a delta tracked relative to
-// a fixed reference point (e.g. the month-nav chevron, used to trigger a
-// switch) stops meaning anything once the columns underneath have been
-// replaced by a completely different month: the chevron isn't positioned
-// over any date column at all, so "N pixels from the chevron" doesn't
-// correspond to "N days from wherever you started" once you're back over
-// the grid. Reading the real rendered date directly is immune to that by
-// construction, and as a bonus no longer needs any scroll-position
-// compensation either — getBoundingClientRect() already reflects whatever's
-// currently scrolled into view.
+// Читает, какая календарная дата реально отрендерена под данной экранной
+// x-координатой (data-column-key, проставляется на ячейках заголовка
+// ChessboardGrid) — вся математика дат ниже строится именно на этом, а не
+// на накопленных пиксельных дельтах, потому что дельта, отслеживаемая
+// относительно фиксированной опорной точки (например, шеврона навигации
+// по месяцам, используемого для переключения), теряет смысл, как только
+// колонки под ней заменяются совершенно другим месяцем: шеврон вообще не
+// находится над какой-либо колонкой даты, так что «N пикселей от
+// шеврона» больше не соответствует «N дней от того места, откуда
+// начали», как только вы снова оказываетесь над сеткой. Чтение реальной
+// отрендеренной даты напрямую по своей природе от этого не зависит, и как
+// бонус больше не требует никакой компенсации позиции скролла —
+// getBoundingClientRect() уже отражает то, что сейчас прокручено в
+// видимую область.
 function resolveTargetColumn(clientX: number): { dateKey: string; rect: DOMRect } | null {
   const cols = document.querySelectorAll<HTMLElement>('[data-column-key]')
   for (const colEl of cols) {
@@ -140,14 +151,15 @@ function rectContainsPoint(rect: DOMRect, x: number, y: number): boolean {
   return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom
 }
 
-// Owns the whole chessboard booking-drag lifecycle (resize an edge, or
-// top-drag the whole booking to new dates/a new unit) at the
-// DashboardChessboard level rather than inside the individual BookingBlock
-// — dragging can cross a month boundary (via the hold-on-chevron gesture,
-// which auto-flips the visible month), which refetches occupancy and can
-// un-render the very BookingBlock instance that started the gesture.
-// Keeping the live state here means it survives that regardless of which
-// row/month is currently on screen.
+// Владеет всем жизненным циклом перетаскивания бронирования на шахматке
+// (изменение размера за край или top-drag всего бронирования на новые
+// даты/в другой юнит) на уровне DashboardChessboard, а не внутри
+// отдельного BookingBlock — перетаскивание может пересечь границу месяца
+// (через жест удержания на шевроне, который автоматически переключает
+// видимый месяц), это перезапрашивает occupancy и может размонтировать тот
+// самый экземпляр BookingBlock, который начал жест. Хранение живого
+// состояния здесь означает, что оно переживёт это независимо от того,
+// какая строка/месяц сейчас на экране.
 export function useChessboardDrag({ onNavigateMonth, resolveUnitName, isRangeAvailable }: UseChessboardDragOptions) {
   const [drag, setDrag] = useState<ChessboardDragState | null>(null)
   const [pendingMove, setPendingMove] = useState<PendingBookingMove | null>(null)
@@ -163,39 +175,45 @@ export function useChessboardDrag({ onNavigateMonth, resolveUnitName, isRangeAva
       let lastClientY = startClientY
       let holdDirection: 1 | -1 | null = null
       let holdStartedAt = 0
-      // Set the moment the pointer leaves the chevron while a hold is in
-      // progress — null while genuinely hovering (or idle). Used to grant a
-      // short grace window before actually resetting the ring, so a brief
-      // jitter off the button doesn't discard progress.
+      // Устанавливается в момент, когда указатель покидает шеврон во время
+      // удержания — null, пока действительно наведён (или в состоянии
+      // простоя). Используется, чтобы дать короткое льготное окно перед
+      // фактическим сбросом кольца, чтобы кратковременное дрожание за
+      // пределами кнопки не сбрасывало прогресс.
       let hoverLostAt: number | null = null
-      // Direction that already fired a switch during the CURRENT hover
-      // session — blocks the ring from immediately restarting and
-      // auto-repeating every MONTH_HOLD_DURATION_MS while still hovering.
-      // Cleared only once the pointer genuinely leaves (past the grace
-      // window) and comes back, which is what re-arms a new hold.
+      // Направление, для которого переключение уже сработало в ТЕКУЩЕЙ
+      // сессии наведения — блокирует немедленный перезапуск кольца и
+      // автоповтор каждые MONTH_HOLD_DURATION_MS, пока указатель всё ещё
+      // наведён. Сбрасывается только когда указатель по-настоящему уходит
+      // (за пределы льготного окна) и возвращается — именно это заново
+      // взводит удержание.
       let consumedDirection: 1 | -1 | null = null
-      // The date column actually under the pointer at gesture start — the
-      // fixed reference every later delta is measured against, in real
-      // calendar days (see resolveTargetColumn above for why this replaced
-      // pixel-delta tracking).
+      // Колонка даты, реально находящаяся под указателем в момент начала
+      // жеста — фиксированная опорная точка, относительно которой
+      // измеряется каждая последующая дельта, в реальных календарных днях
+      // (см. resolveTargetColumn выше — почему это заменило отслеживание
+      // пиксельной дельты).
       const startColumn = resolveTargetColumn(startClientX)
-      // Whatever the last successfully resolved column-based delta was —
-      // reused verbatim while the pointer is outside all date columns
-      // (over the sticky row-label strip, the chevrons, off the grid
-      // entirely) so the pending target doesn't jump around meaninglessly;
-      // the user is expected to come back over the grid before releasing.
+      // Последняя успешно вычисленная дельта на основе колонки —
+      // используется без изменений, пока указатель находится вне всех
+      // колонок дат (над закреплённой полосой подписей строк, над
+      // шевронами, вообще вне сетки), чтобы предполагаемая цель
+      // бессмысленно не прыгала; ожидается, что пользователь вернётся над
+      // сетку перед отпусканием.
       let lastValidDeltaDays = 0
-      // Same idea, for the resize branch's own FIXED-edge lookup below:
-      // whatever the fixed column's live left+offset last resolved to,
-      // reused verbatim on a tick where the query comes up empty (e.g. the
-      // fixed date is genuinely outside the rendered month) instead of
-      // falling back to the gesture-start originRect snapshot — that frozen
-      // snapshot stops matching the live column the instant the grid scrolls
-      // mid-drag (edge auto-scroll during the resize itself, or a touch
-      // scroll), so a fixedCol lookup that comes up empty for one tick right
-      // after some scrolling has already happened would otherwise make the
-      // fixed edge visibly snap back to its pre-scroll position for that
-      // tick — a real, reported "opposite edge shrinks for a moment" glitch.
+      // Та же идея — для собственного поиска ФИКСИРОВАННОГО края в ветке
+      // resize ниже: то, во что в последний раз разрешились живые
+      // left+offset фиксированной колонки, используется без изменений на
+      // тике, когда запрос возвращает пусто (например, фиксированная дата
+      // реально вне отрендеренного месяца), вместо отката к снапшоту
+      // originRect на момент начала жеста — этот замороженный снапшот
+      // перестаёт соответствовать живой колонке в тот момент, когда сетка
+      // прокручивается посреди перетаскивания (автоскролл по краю во время
+      // самого resize, либо touch-скролл), так что поиск fixedCol,
+      // вернувший пусто на один тик сразу после того, как уже произошёл
+      // скролл, иначе заставил бы фиксированный край заметно откатиться на
+      // позицию до скролла на этот тик — реальный, зарегистрированный
+      // глюк «противоположный край на мгновение сжимается».
       let lastFixedPx: number | null = null
 
       const computeState = (clientX: number, clientY: number): ChessboardDragState => {
@@ -210,39 +228,46 @@ export function useChessboardDrag({ onNavigateMonth, resolveUnitName, isRangeAva
           const deltaDays = clampResizeDeltaDays(rawDeltaDays, edge as 'start' | 'end', block, neighborBefore, neighborAfter)
           const deltaPx = deltaDays * cellWidth
 
-          // The FIXED edge (the one NOT being dragged) is re-resolved from the
-          // live rendered date column on every tick, not the gesture-start
-          // originRect snapshot — originRect.left is a one-time viewport-
-          // coordinate capture, so once the grid scrolls horizontally mid-drag
-          // (the edge auto-scroll below, or a touch scroll gesture on mobile)
-          // that frozen pixel no longer lines up with the same calendar date
-          // and the fixed edge visibly drifts along with the scroll instead of
-          // staying pinned to its actual check-in/check-out day. originRect.width
-          // itself needs no such fix — an element's width is unaffected by an
-          // ancestor's scroll, only its position is. Mirrors the exact offset
-          // formula BookingBlock.tsx uses for its own static left/width so the
-          // preview and the settled block always land on the same pixel.
+          // ФИКСИРОВАННЫЙ край (тот, который НЕ перетаскивается) заново
+          // вычисляется из живой отрендеренной колонки даты на каждом
+          // тике, а не из снапшота originRect на момент начала жеста —
+          // originRect.left это одноразовый захват координаты viewport,
+          // поэтому как только сетка прокручивается по горизонтали
+          // посреди перетаскивания (автоскролл по краю ниже, либо
+          // touch-скролл на мобильном), этот замороженный пиксель больше
+          // не совпадает с той же календарной датой, и фиксированный край
+          // заметно уплывает вместе со скроллом вместо того, чтобы
+          // оставаться привязанным к своему реальному дню
+          // чек-ина/чек-аута. Самому originRect.width такое исправление
+          // не нужно — ширина элемента не зависит от скролла предка,
+          // только его позиция. Повторяет ту же формулу смещения, которую
+          // BookingBlock.tsx использует для своих статичных left/width,
+          // чтобы превью и осевший блок всегда попадали на один и тот же
+          // пиксель.
           //
-          // The two false-cutoff cases are NOT symmetric, despite looking
-          // like mirror images of each other. An approved early check-in
-          // (arrivalCutoff false) never moves which column is check-in's own
-          // — occupied-day data still starts THAT day regardless, only the
-          // half-cut is suppressed — so offset 0 from that column's left
-          // edge is always right. An approved LATE checkout (departureCutoff
-          // false) is different: get_occupancy_by_unit then marks check_out
-          // itself as occupied, so the run's last day (endIndex) IS
-          // check_out — fixedCol here resolves to that same day's column,
-          // and the block's true right edge sits at its RIGHT boundary, not
-          // its left. Reusing offset 0 here (mirroring the arrival side)
-          // anchored the fixed edge a full cellWidth too far left — visible
-          // as the whole booking appearing to shift left when resizing the
-          // opposite (check-in) edge of an early-checkin+late-checkout
-          // booking specifically. (A checkout truncated by the month
-          // boundary instead of an approved late checkout also has
-          // departureCutoff false, but block.checkOut then isn't in dayKeys
-          // at all — fixedCol comes up null and the fallback below handles
-          // it, so this cellWidth branch only ever fires for the genuine
-          // late-checkout case.)
+          // Эти два случая с false-cutoff НЕ симметричны, хотя и выглядят
+          // зеркальными. Одобренный ранний заезд (arrivalCutoff false)
+          // никогда не меняет, какой колонке принадлежит чек-ин — данные
+          // об занятости дня всё равно начинаются именно в этот день,
+          // подавляется только половинное деление — поэтому смещение 0 от
+          // левого края этой колонки всегда верно. Одобренный ПОЗДНИЙ
+          // выезд (departureCutoff false) устроен иначе:
+          // get_occupancy_by_unit тогда помечает сам check_out как
+          // занятый, так что последний день диапазона (endIndex) — это и
+          // есть check_out — fixedCol здесь разрешается в колонку того же
+          // дня, а настоящий правый край блока находится на его ПРАВОЙ
+          // границе, а не на левой. Повторное использование смещения 0
+          // здесь (по аналогии со стороной заезда) сдвигало фиксированный
+          // край на целый cellWidth слишком влево — это проявлялось как
+          // визуальный сдвиг всего бронирования влево при изменении
+          // размера противоположного (чек-ин) края конкретно у
+          // бронирования с ранним заездом и поздним выездом одновременно.
+          // (У чекаута, обрезанного границей месяца, а не одобренным
+          // поздним выездом, тоже departureCutoff false, но тогда
+          // block.checkOut вообще отсутствует в dayKeys — fixedCol
+          // возвращает null, и это обрабатывает fallback ниже, так что
+          // эта ветка с cellWidth срабатывает только для настоящего
+          // случая позднего выезда.)
           const fixedDateKey = edge === 'start' ? block.checkOut : block.checkIn
           const fixedOffsetPx =
             edge === 'start'
@@ -274,52 +299,64 @@ export function useChessboardDrag({ onNavigateMonth, resolveUnitName, isRangeAva
 
         const targetRow = resolveTargetRow(clientY)
         const targetUnitId = targetRow?.unitId ?? unitId
-        // Unclamped even within the origin unit — same as a cross-unit
-        // move, isRangeAvailable at drop is the sole guard. Clamping here
-        // used to stop the drag dead at the first same-row neighbor,
-        // forcing a detour through another row to move a booking past one
-        // (visually "crashing into" it) even when the actual destination,
-        // beyond that neighbor, was perfectly free.
+        // Без ограничения даже в пределах исходного юнита — так же, как и
+        // при перемещении между юнитами, единственная защита —
+        // isRangeAvailable в момент сброса. Ограничение здесь раньше
+        // останавливало перетаскивание намертво на первом соседе в той же
+        // строке, вынуждая делать обход через другую строку, чтобы
+        // передвинуть бронирование мимо него (визуально «врезаясь» в
+        // него), даже когда фактическая цель за этим соседом была
+        // совершенно свободна.
         const deltaDays = rawDeltaDays
 
-        // The visual preview's left edge is snapped to the actual DOM column
-        // for the date this delta resolves to — the exact same source of
-        // truth daysBetween()/deltaDays itself reads from — so what's shown
-        // during the hold can never disagree with what finishDrag() computes
-        // on release (previously a raw-pixel offset from originRect.left,
-        // captured once at gesture start: after any scroll happened mid-drag
-        // that reference point no longer corresponded to the same on-screen
-        // date, so the preview could sit up to a day off from the column the
-        // pointer had actually resolved to — a real, reported bug, not just
-        // cosmetic, since it's the rendered position the user judges the
-        // drop against). Falls back to raw 1:1 tracking only when the
-        // resolved date isn't currently rendered at all (off-grid/scrolled
-        // out of the visible month) — same "can't tell, keep last visual"
-        // spirit as lastValidDeltaDays above.
+        // Левый край визуального превью привязывается к реальной
+        // DOM-колонке для даты, в которую разрешается эта дельта — к тому
+        // же самому источнику истины, из которого читает сам
+        // daysBetween()/deltaDays — так что то, что показывается во время
+        // удержания, никогда не может разойтись с тем, что вычисляет
+        // finishDrag() при отпускании (раньше это было сырое пиксельное
+        // смещение от originRect.left, захваченное один раз в начале
+        // жеста: после любого скролла посреди перетаскивания эта опорная
+        // точка переставала соответствовать той же экранной дате, так что
+        // превью могло оказаться со сдвигом до целого дня от колонки, в
+        // которую реально разрешился указатель — реальный,
+        // зарегистрированный баг, а не просто косметика, поскольку именно
+        // по отрендеренной позиции пользователь судит о месте сброса).
+        // Откатывается к сырому отслеживанию 1:1 только когда разрешённая
+        // дата вообще сейчас не отрендерена (вне сетки/прокручена за
+        // пределы видимого месяца) — тот же дух «нельзя определить,
+        // сохраняем последнее визуальное состояние», что и у
+        // lastValidDeltaDays выше.
         //
-        // Snapping to the column's bare left edge (an earlier version of this
-        // fix) overcorrected: every block's rendered edges are offset HALF a
-        // cell into the check-in/check-out day rather than sitting on the
-        // cell boundary itself — that's what leaves room for a same-day
-        // turnover's block on the other half (see BookingBlock.tsx, which
-        // computes its own `left` the same way: startIndex*cellWidth +
-        // arrivalOffset). Only an approved early check-in claims the FULL
-        // check-in cell (arrivalCutoff is false exactly then) — that
-        // half/full split is a property of THIS booking, unaffected by
-        // dragging it to new dates, so block.arrivalCutoff (already computed
-        // by groupBookingBlocks for the block being dragged) is reused as-is
-        // rather than re-derived here.
+        // Привязка к голому левому краю колонки (более ранняя версия
+        // этого исправления) была избыточной коррекцией: отрендеренные
+        // края каждого блока смещены на ПОЛОВИНУ ячейки внутрь дня
+        // чек-ина/чек-аута, а не стоят на самой границе ячейки — именно
+        // это оставляет место для блока turnover'а в тот же день на
+        // другой половине (см. BookingBlock.tsx, который вычисляет свой
+        // `left` точно так же: startIndex*cellWidth + arrivalOffset).
+        // Только одобренный ранний заезд занимает ВСЮ ячейку чек-ина
+        // (arrivalCutoff равен false именно в этом случае) — это деление
+        // половина/целая ячейка — свойство ЭТОГО бронирования, не
+        // зависящее от перетаскивания его на новые даты, поэтому
+        // block.arrivalCutoff (уже вычисленный groupBookingBlocks для
+        // перетаскиваемого блока) переиспользуется как есть, а не
+        // выводится заново здесь.
         //
-        // Only actually snaps while the pointer is somewhere over the grid at
-        // all (container bounds, not just "over a date column" — the sticky
-        // row-label strip counts too, same as lastValidDeltaDays' own "stay
-        // put" logic above). Once the pointer leaves the grid outright — e.g.
-        // dragging toward empty page to cancel the move — snapping to a
-        // frozen last-known column would leave the preview stuck in place
-        // while the cursor keeps moving, which reads as broken; raw 1:1
-        // tracking there instead keeps it visibly glued to the cursor,
-        // matching finishDrag's own "released outside the grid = cancel"
-        // handling (nothing about the frozen date matters once it's outside).
+        // Привязка реально работает только пока указатель находится хоть
+        // где-то над сеткой (границы контейнера, а не только «над
+        // колонкой даты» — закреплённая полоса подписей строк тоже
+        // считается, так же как и собственная логика «оставаться на
+        // месте» у lastValidDeltaDays выше). Как только указатель
+        // полностью покидает сетку — например, перетаскивание в пустую
+        // область страницы для отмены перемещения — привязка к
+        // замороженной последней известной колонке оставила бы превью
+        // застывшим на месте, пока курсор продолжает двигаться, что
+        // выглядит как поломка; вместо этого сырое отслеживание 1:1 там
+        // держит превью визуально приклеенным к курсору, что
+        // соответствует собственной обработке finishDrag «отпущено вне
+        // сетки = отмена» (замороженная дата уже не важна, как только
+        // курсор снаружи).
         const isOverGrid = container != null && rectContainsPoint(container.getBoundingClientRect(), clientX, clientY)
         const previewCheckIn = addDays(block.checkIn, deltaDays)
         const previewCol = isOverGrid
@@ -329,9 +366,10 @@ export function useChessboardDrag({ onNavigateMonth, resolveUnitName, isRangeAva
         const leftPx = previewCol
           ? previewCol.getBoundingClientRect().left + arrivalOffsetPx
           : originRect.left + (clientX - startClientX)
-        // Vertical position still snaps to the hovered row's center once
-        // over a real row — falls back to raw 1:1 tracking between rows/over
-        // the sticky header/outside the grid entirely.
+        // Вертикальная позиция по-прежнему привязывается к центру
+        // наведённой строки, когда указатель над настоящей строкой —
+        // иначе откатывается к сырому отслеживанию 1:1 между строками/над
+        // закреплённым заголовком/вообще вне сетки.
         const topPx = targetRow
           ? targetRow.rect.top + (targetRow.rect.height - originRect.height) / 2
           : originRect.top + dyPx
@@ -346,20 +384,23 @@ export function useChessboardDrag({ onNavigateMonth, resolveUnitName, isRangeAva
         }
       }
 
-      // Plain reveal-more-of-this-month scrolling — no month change, and no
-      // extra bookkeeping needed for the date math either now: the next
-      // resolveTargetColumn call just reads whatever's actually on screen
-      // after the scroll. Returns whether it actually scrolled, so the
-      // caller only needs to recompute the drag preview when something moved.
+      // Обычный скролл для показа большего количества текущего месяца —
+      // без смены месяца, и без дополнительного учёта для математики
+      // дат: следующий вызов resolveTargetColumn просто прочитает то, что
+      // реально на экране после скролла. Возвращает, действительно ли
+      // произошёл скролл, чтобы вызывающий код пересчитывал превью
+      // перетаскивания только когда что-то сдвинулось.
       const runEdgeScroll = (clientX: number, clientY: number): boolean => {
         if (!container) return false
         const rect = container.getBoundingClientRect()
-        // Checking clientX against the container's left/right alone isn't
-        // enough — on mobile the month-nav chevrons sit directly above the
-        // grid and can land within EDGE_MARGIN_PX of its left edge
-        // horizontally despite being a separate row entirely. Requiring the
-        // pointer to also be within the container's own vertical bounds is
-        // what keeps hovering the chevron from also triggering a scroll.
+        // Одной только проверки clientX относительно левого/правого края
+        // контейнера недостаточно — на мобильных шевроны навигации по
+        // месяцам расположены прямо над сеткой и могут по горизонтали
+        // оказаться в пределах EDGE_MARGIN_PX от её левого края, хотя и
+        // находятся в совершенно отдельной строке. Требование, чтобы
+        // указатель также находился в вертикальных границах самого
+        // контейнера — это то, что не даёт наведению на шеврон
+        // одновременно запускать скролл.
         if (clientY < rect.top || clientY > rect.bottom) return false
         if (clientX < rect.left + EDGE_MARGIN_PX && container.scrollLeft > 0) {
           container.scrollLeft = Math.max(0, container.scrollLeft - EDGE_SCROLL_STEP_PX)
@@ -372,18 +413,21 @@ export function useChessboardDrag({ onNavigateMonth, resolveUnitName, isRangeAva
         return false
       }
 
-      // Deliberate "hold to confirm" month switch — the pointer has to sit
-      // on the chevron itself (not just anywhere near the screen edge) for
-      // MONTH_HOLD_DURATION_MS. Losing the chevron only resets progress
-      // after REHOVER_GRACE_MS of being away (a quick jitter off the button
-      // and back doesn't cost anything); a sustained move-away resets it.
-      // Firing a switch does NOT restart the ring on its own — continuing to
-      // hover afterwards keeps it empty/idle rather than auto-repeating
-      // every MONTH_HOLD_DURATION_MS, which felt like months flying by
-      // uncontrollably. Triggering again requires actually leaving the
-      // chevron (past the grace window) and coming back. The switch itself
-      // needs no date-math bookkeeping — it just swaps which columns are
-      // rendered, and resolveTargetColumn picks that up on its own.
+      // Намеренное переключение месяца по принципу «удержание для
+      // подтверждения» — указатель должен находиться именно на самом
+      // шевроне (а не просто где-то рядом с краем экрана) в течение
+      // MONTH_HOLD_DURATION_MS. Потеря шеврона сбрасывает прогресс только
+      // после REHOVER_GRACE_MS отсутствия (быстрое дрожание за пределы
+      // кнопки и обратно ничего не стоит); устойчивый уход в сторону
+      // сбрасывает его. Срабатывание переключения само по себе НЕ
+      // перезапускает кольцо — продолжение наведения после этого держит
+      // его пустым/в простое, а не автоповторяет каждые
+      // MONTH_HOLD_DURATION_MS, что ощущалось как неконтролируемое
+      // перелистывание месяцев. Чтобы сработать снова, нужно реально
+      // покинуть шеврон (за пределы льготного окна) и вернуться. Само
+      // переключение не требует никакого учёта для математики дат — оно
+      // просто меняет, какие колонки отрендерены, а resolveTargetColumn
+      // подхватывает это самостоятельно.
       const checkMonthNavHold = (clientX: number, clientY: number) => {
         const prevBtn = document.querySelector<HTMLElement>('[data-month-nav="prev"]')
         const nextBtn = document.querySelector<HTMLElement>('[data-month-nav="next"]')
@@ -407,15 +451,16 @@ export function useChessboardDrag({ onNavigateMonth, resolveUnitName, isRangeAva
               consumedDirection = null
               setMonthNavHold(null)
             }
-            // else: still within the grace window — leave everything as is,
-            // including the ring's last displayed progress.
+            // иначе: всё ещё в пределах льготного окна — оставляем всё как
+            // есть, включая последний отображённый прогресс кольца.
           }
           return
         }
 
         hoverLostAt = null
-        // Already fired for this exact hover session — stay idle (no ring)
-        // until the pointer actually leaves and this gets cleared above.
+        // Уже сработало для этой конкретной сессии наведения — остаёмся в
+        // простое (без кольца), пока указатель реально не уйдёт и это не
+        // сбросится выше.
         if (consumedDirection === hovered.direction) return
 
         if (holdDirection !== hovered.direction) {
@@ -440,21 +485,22 @@ export function useChessboardDrag({ onNavigateMonth, resolveUnitName, isRangeAva
         setDrag(computeState(moveEvent.clientX, moveEvent.clientY))
       }
 
-      // A stationary hold (edge auto-scroll, or the month-nav chevron) has
-      // to keep progressing without any further pointermove — a plain
-      // pointermove listener alone would never fire again once the pointer
-      // stops moving.
+      // Неподвижное удержание (автоскролл по краю или шеврон навигации по
+      // месяцам) должно продолжать прогрессировать без дальнейших
+      // pointermove — один только обработчик pointermove больше никогда
+      // не сработает, как только указатель перестанет двигаться.
       const tick = () => {
         const scrolled = runEdgeScroll(lastClientX, lastClientY)
-        // Hold-to-flip-month is a move-only gesture — a resize drag has no
-        // reason for the pointer to be anywhere near the chevrons, but on a
-        // cramped mobile viewport it can end up there anyway while chasing
-        // the edge-auto-scroll zone above, and accidentally flipping the
-        // month mid-resize would be far more disruptive than mid-move (a
-        // move already tracks unit/date by real column lookup regardless of
-        // which month is showing; a resize's neighbor-clamping is computed
-        // against the ORIGINAL month's occupancy data, which a month switch
-        // would invalidate out from under it).
+        // Удержание-для-переключения-месяца — жест, актуальный только для
+        // move — при resize-перетаскивании указателю незачем оказываться
+        // рядом с шевронами, но на тесном мобильном экране он всё равно
+        // может там оказаться, гоняясь за зоной автоскролла по краю выше,
+        // и случайное переключение месяца посреди resize было бы куда
+        // разрушительнее, чем посреди move (move и так отслеживает
+        // юнит/дату по реальному поиску колонки независимо от того, какой
+        // месяц показан; ограничение по соседям при resize вычисляется
+        // относительно данных occupancy ИСХОДНОГО месяца, которые
+        // переключение месяца сделало бы недействительными из-под него).
         if (kind === 'move') checkMonthNavHold(lastClientX, lastClientY)
         if (scrolled) setDrag(computeState(lastClientX, lastClientY))
       }
@@ -469,40 +515,46 @@ export function useChessboardDrag({ onNavigateMonth, resolveUnitName, isRangeAva
 
         const finalState = computeState(finalClientX, finalClientY)
 
-        // A pointerup always synthesizes a "click" on whatever element is
-        // under the cursor at that moment — this pointerdown's own
-        // stopPropagation doesn't touch that separate, later event at all.
-        // Without this, that click reaches whatever's under the cursor at
-        // release: this same block's own onClick, a completely different
-        // booking's, or an empty cell's — swallowing one click in the
-        // capture phase, so it can't reach ANY handler, is the standard fix.
+        // pointerup всегда синтезирует «click» на том элементе, что
+        // находится под курсором в этот момент — собственный
+        // stopPropagation этого pointerdown никак не затрагивает это
+        // отдельное, более позднее событие. Без этого такой click доходит
+        // до того, что под курсором при отпускании: до собственного
+        // onClick этого же блока, до совершенно другого бронирования или
+        // до пустой ячейки — поглощение одного клика на фазе capture,
+        // чтобы он не дошёл ни до одного обработчика, — это стандартное
+        // исправление.
         const suppressNextClick = (clickEvent: MouseEvent) => {
           clickEvent.stopPropagation()
           clickEvent.preventDefault()
         }
         document.addEventListener('click', suppressNextClick, { capture: true, once: true })
-        // The synthetic click isn't guaranteed to actually fire (pointer
-        // capture edge cases, some touch paths) — when it doesn't, the
-        // `once: true` listener above never gets removed and instead
-        // swallows the FIRST unrelated click that comes later, e.g. the
-        // confirmation modal's own "Сохранить"/"Отмена" button, forcing the
-        // user to click twice. The real synthetic click (when it does fire)
-        // is dispatched synchronously right after pointerup, well before
-        // this task-queue callback runs, so this is a pure safety net.
+        // Синтетический click не гарантированно срабатывает (краевые
+        // случаи pointer capture, некоторые touch-пути) — когда он не
+        // срабатывает, обработчик `once: true` выше никогда не снимается и
+        // вместо этого поглощает ПЕРВЫЙ несвязанный клик, который случится
+        // позже, например по кнопке «Сохранить»/«Отмена» в модалке
+        // подтверждения, вынуждая пользователя кликать дважды. Реальный
+        // синтетический click (когда он всё же срабатывает) диспатчится
+        // синхронно сразу после pointerup, задолго до выполнения этого
+        // колбэка из очереди задач, так что это чисто подстраховка.
         setTimeout(() => document.removeEventListener('click', suppressNextClick, { capture: true }), 0)
 
-        // Releasing outside the chessboard grid entirely (e.g. dragging a
-        // booking off the table and letting go over the rest of the page)
-        // must behave exactly like dropping over an invalid cell — revert in
-        // place — not open the confirmation modal using whatever stale
-        // row/column was last resolved while still over the grid. Only for
-        // kind: 'move' though — a mobile viewport is cramped enough that
-        // chasing the edge-auto-scroll zone on a RESIZE drag easily pushes a
-        // finger past the container's own bounds (there's no separate row to
-        // "fall into" the way a move has, so there's nothing to revert to
-        // being outside of). computeState already degrades gracefully there
-        // via lastValidDeltaDays, so finalState's delta is exactly what
-        // should be committed regardless of where the pointer ended up.
+        // Отпускание полностью вне сетки шахматки (например,
+        // перетаскивание бронирования за пределы таблицы и отпускание над
+        // остальной частью страницы) должно вести себя точно так же, как
+        // сброс над недопустимой ячейкой — откатиться на место, — а не
+        // открывать модалку подтверждения, используя устаревшие
+        // строку/колонку, разрешённые в последний раз ещё над сеткой. Но
+        // только для kind: 'move' — мобильный экран достаточно тесен,
+        // чтобы погоня за зоной автоскролла по краю при RESIZE-
+        // перетаскивании легко выталкивала палец за собственные границы
+        // контейнера (там нет отдельной строки, в которую можно
+        // «провалиться», как при move, так что и откатываться не к
+        // чему). computeState там уже корректно деградирует через
+        // lastValidDeltaDays, так что дельта finalState — это именно то,
+        // что должно быть зафиксировано, независимо от того, где оказался
+        // указатель.
         const droppedOutsideGrid = !container || !rectContainsPoint(container.getBoundingClientRect(), finalClientX, finalClientY)
 
         if ((droppedOutsideGrid && kind === 'move') || (finalState.deltaDays === 0 && finalState.targetUnitId === unitId)) {
@@ -527,10 +579,12 @@ export function useChessboardDrag({ onNavigateMonth, resolveUnitName, isRangeAva
             setDrag(null)
             return
           }
-          // Held (not cleared) — the visual preview stays in place while the
-          // confirmation modal is open, cleared only via closeConfirm(). See
-          // the bug this fixes: previously drag state reset on pointerup,
-          // so the block visibly snapped back the instant the modal opened.
+          // Удерживается (не очищается) — визуальное превью остаётся на
+          // месте, пока открыта модалка подтверждения, очищается только
+          // через closeConfirm(). Ошибка, которую это исправляет: раньше
+          // состояние перетаскивания сбрасывалось при pointerup, из-за
+          // чего блок визуально откатывался назад в тот же момент, когда
+          // открывалась модалка.
           setDrag(finalState)
           setPendingMove({ bookingId: block.bookingId, datesOverride: [nextCheckIn, nextCheckOut], unitOverride: null })
           return
@@ -562,14 +616,15 @@ export function useChessboardDrag({ onNavigateMonth, resolveUnitName, isRangeAva
         })
       }
 
-      // pointercancel (touch interrupted by a system gesture, browser tab
-      // switch mid-drag, etc.) ends the gesture the same way pointerup does
-      // — otherwise these listeners can outlive the actual mouse/touch
-      // press, and the NEXT unrelated pointer activity gets misread as a
-      // continuation of this drag. Combined with setPointerCapture on the
-      // handle itself (BookingBlock.tsx), pointerup/pointercancel are
-      // guaranteed to fire even if the release happens off the element or
-      // outside the window.
+      // pointercancel (касание прервано системным жестом, переключением
+      // вкладки браузера посреди перетаскивания и т.п.) завершает жест
+      // точно так же, как pointerup — иначе эти обработчики могут
+      // пережить само нажатие мышью/касанием, и СЛЕДУЮЩАЯ, никак не
+      // связанная активность указателя будет ошибочно распознана как
+      // продолжение этого перетаскивания. В сочетании с
+      // setPointerCapture на самом хэндле (BookingBlock.tsx),
+      // pointerup/pointercancel гарантированно сработают, даже если
+      // отпускание произойдёт вне элемента или за пределами окна.
       const onUp = (upEvent: PointerEvent) => finishDrag(upEvent.clientX, upEvent.clientY)
       document.addEventListener('pointermove', onMove)
       document.addEventListener('pointerup', onUp, { once: true })

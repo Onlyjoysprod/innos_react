@@ -107,8 +107,8 @@ export function WidgetThemeSection({ theme, onChange, isCatalog }: WidgetThemeSe
   )
 }
 
-// isCatalog mirrors the real live preview, which renders a search form for
-// booking widgets and a card slider for catalog ones.
+// isCatalog отражает поведение настоящего живого превью, которое рендерит
+// форму поиска для booking-виджетов и слайдер карточек для catalog-виджетов.
 function WidgetStyleMock({ theme, isCatalog }: { theme: WidgetThemeConfig; isCatalog: boolean }) {
   return (
     <Box
@@ -124,10 +124,10 @@ function WidgetStyleMock({ theme, isCatalog }: { theme: WidgetThemeConfig; isCat
   )
 }
 
-// Mirrors WidgetCatalogGrid's real WidgetCatalogCard shape (photo/name/
-// description/included-service badge/button) closely enough to preview the
-// owner-configurable parts — container.text_color drives the card's own
-// text, same as the real card.
+// Достаточно близко повторяет реальную форму WidgetCatalogCard из
+// WidgetCatalogGrid (фото/название/описание/бейдж включённой услуги/кнопка),
+// чтобы предпросмотреть настраиваемые владельцем части — container.text_color
+// управляет собственным текстом карточки, как и в настоящей карточке.
 function CatalogCardMock({ theme }: { theme: WidgetThemeConfig }) {
   const { t } = useTranslation()
 
@@ -164,10 +164,10 @@ function CatalogCardMock({ theme }: { theme: WidgetThemeConfig }) {
   )
 }
 
-// Booking never themes its search-form fields beyond the container's border
-// radius and the field labels' text_color (see theme.ts) — the trigger boxes
-// below stay on the same fixed body background as the real
-// DatePickerInput/WidgetGuestsPicker do.
+// Booking никогда не темизирует поля своей формы поиска сверх border radius
+// контейнера и text_color подписей полей (см. theme.ts) — блоки-триггеры ниже
+// остаются на том же фиксированном фоне body, что и настоящие
+// DatePickerInput/WidgetGuestsPicker.
 function BookingSearchMock({ theme }: { theme: WidgetThemeConfig }) {
   const { t } = useTranslation()
   const fieldStyle = {

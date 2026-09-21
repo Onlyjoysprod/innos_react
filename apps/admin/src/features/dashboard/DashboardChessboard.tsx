@@ -41,9 +41,10 @@ import {
 interface DashboardChessboardProps {
   me: User | undefined
   queriesEnabled: boolean
-  // Owned by DashboardPage (not here) so the mobile "Добавить бронирование"
-  // button — moved up next to the page title, see DashboardPage.tsx — can
-  // open the same modal as this component's own desktop-only button.
+  // Владеет этим DashboardPage (не этот компонент), чтобы мобильная кнопка
+  // «Добавить бронирование» — перенесённая наверх рядом с заголовком
+  // страницы, см. DashboardPage.tsx — могла открывать ту же модалку, что и
+  // собственная десктопная кнопка этого компонента.
   bookingModalOpened: boolean
   onBookingModalOpenedChange: (opened: boolean) => void
 }
@@ -58,10 +59,10 @@ export function DashboardChessboard({
   const isMobile = useMediaQuery('(max-width: 48em)')
 
   const [searchParams, setSearchParams] = useSearchParams()
-  // Persisted as ?month=YYYY-MM (1-indexed, unlike the internal 0-indexed
-  // month field below) so a page refresh — or sharing/bookmarking the URL —
-  // keeps whichever month was being looked at instead of always snapping
-  // back to the current one.
+  // Сохраняется как ?month=YYYY-MM (нумерация с 1, в отличие от
+  // внутреннего поля month ниже, которое с 0), чтобы обновление страницы —
+  // или шаринг/добавление URL в закладки — сохраняло тот месяц, который
+  // просматривался, вместо того чтобы всегда возвращаться к текущему.
   const [cursor, setCursor] = useState(() => {
     const monthParam = searchParams.get('month')
     const match = monthParam ? /^(\d{4})-(\d{2})$/.exec(monthParam) : null
@@ -80,11 +81,11 @@ export function DashboardChessboard({
 
   const [showArchived, setShowArchived] = useState(false)
 
-  // Row-visibility filters — purely client-side, over whatever hotels/
-  // categories the currently loaded units actually contain ("по найденным
-  // результатам"). A hotel toggle hides ALL of that hotel's units regardless
-  // of category; a category toggle hides just that category's units within
-  // an otherwise-visible hotel.
+  // Фильтры видимости строк — чисто на клиенте, по тем отелям/категориям,
+  // которые реально содержатся в уже загруженных юнитах («по найденным
+  // результатам»). Переключатель отеля скрывает ВСЕ юниты этого отеля
+  // независимо от категории; переключатель категории скрывает только
+  // юниты этой категории в остальном видимом отеле.
   const [excludedHotelIds, setExcludedHotelIds] = useState<Set<number>>(new Set())
   const [excludedCategoryIds, setExcludedCategoryIds] = useState<Set<number>>(new Set())
   const [standaloneExcluded, setStandaloneExcluded] = useState(false)
@@ -115,11 +116,12 @@ export function DashboardChessboard({
     { page: 1, page_size: 200 },
     { query: { enabled: queriesEnabled } },
   )
-  // Archived units (is_active=false) are excluded from the default list —
-  // only fetched at all once the toggle below is on, and rendered as one
-  // flat group at the bottom (see archivedRows) rather than folded into the
-  // normal hotel/category grouping, since they're only kept around for old
-  // bookings' sake, not as part of the owner's real inventory structure.
+  // Архивные юниты (is_active=false) исключены из списка по умолчанию —
+  // вообще запрашиваются только когда включён переключатель ниже, и
+  // рендерятся одной плоской группой внизу (см. archivedRows), а не
+  // встраиваются в обычную группировку по отелю/категории, поскольку они
+  // сохраняются только ради старых бронирований, а не как часть реальной
+  // структуры инвентаря владельца.
   const { data: archivedUnitsData } = useV1UnitsList(
     { page: 1, page_size: 200, is_active: false },
     { query: { enabled: queriesEnabled && showArchived } },
@@ -159,8 +161,9 @@ export function DashboardChessboard({
     [archivedUnits, passesRowFilters],
   )
 
-  // Filter options are built from the FULL (unfiltered) unit list so a
-  // hotel/category toggled off doesn't make its own checkbox disappear.
+  // Опции фильтра строятся из ПОЛНОГО (нефильтрованного) списка юнитов,
+  // чтобы отключённые отель/категория не заставляли исчезать свой же
+  // чекбокс.
   const filterableHotels = useMemo(() => {
     const hotelIdsWithUnits = new Set(activeUnits.flatMap((u) => (u.hotel ? [u.hotel] : [])))
     return (hotelsData?.results ?? []).filter((h) => hotelIdsWithUnits.has(h.id))
@@ -215,9 +218,10 @@ export function DashboardChessboard({
     refetch: refetchOccupancy,
   } = useV1BookingsOccupancyRetrieve(
     { start_date: startDate, end_date: endDate, include_archived: showArchived || undefined },
-    // keepPreviousData matters here specifically for drag-across-month —
-    // without it, the grid would blank out mid-drag every time the auto
-    // month-switch refetches, instead of just quietly swapping in place.
+    // keepPreviousData здесь важен именно для перетаскивания через границу
+    // месяца — без него сетка бы очищалась посреди перетаскивания каждый
+    // раз, когда автопереключение месяца делает повторный запрос, вместо
+    // того чтобы тихо подменяться на месте.
     { query: { enabled: queriesEnabled, placeholderData: keepPreviousData } },
   )
 
@@ -226,29 +230,31 @@ export function DashboardChessboard({
     { query: { enabled: queriesEnabled } },
   )
 
-  // Same [minYear, maxYear] bound the year select below offers as options —
-  // computed here first so handleNavigateMonth (chevrons + the drag-hold
-  // month flip, which shares it) can clamp against it too. Without this, the
-  // chevrons/hold-flip could walk the cursor to a year outside that range
-  // entirely (e.g. 2028 with only 2026-2027 selectable) — the grid would
-  // keep rendering that month's occupancy just fine, but the year select
-  // above it would have nothing to show as selected, silently out of sync
-  // with what's actually on screen.
+  // Те же границы [minYear, maxYear], которые select года ниже предлагает
+  // как варианты — вычисляются здесь заранее, чтобы handleNavigateMonth
+  // (шевроны + переключение месяца удержанием, которое их разделяет) тоже
+  // мог по ним ограничиваться. Без этого шевроны/удержание могли бы увести
+  // курсор на год за пределами этого диапазона (например, 2028, когда
+  // выбираемы только 2026-2027) — сетка продолжала бы прекрасно рендерить
+  // occupancy этого месяца, но select года над ней не имел бы, что
+  // показать как выбранное, молча рассинхронизировавшись с тем, что
+  // реально на экране.
   const currentYear = new Date().getFullYear()
   const accountYear = me?.created_at ? new Date(me.created_at).getFullYear() : currentYear
   const minYear = Math.min(accountYear, currentYear)
   const maxYear = currentYear + 1
 
-  // Functional update — this same closure is captured ONCE by a chessboard
-  // drag gesture (useChessboardDrag reads it via onNavigateMonth) and can
-  // fire repeatedly from a single gesture (holding on a chevron keeps
-  // flipping months without releasing the pointer in between). Reading
-  // `cursor` directly here would repeat off the value from whenever the
-  // drag started rather than wherever it's actually gotten to since —
-  // every repeat would compute the SAME target month instead of advancing
-  // further, which is exactly the "stuck after one flip" bug this fixes.
-  // minYear/maxYear are safe to close over normally (not via the updater) —
-  // unlike `cursor` they aren't expected to change mid-gesture.
+  // Функциональное обновление — это самое замыкание захватывается ОДИН раз
+  // жестом перетаскивания на шахматке (useChessboardDrag читает его через
+  // onNavigateMonth) и может срабатывать многократно в рамках одного жеста
+  // (удержание на шевроне продолжает переключать месяцы, пока указатель не
+  // отпущен). Чтение `cursor` напрямую здесь повторялось бы от значения на
+  // момент начала перетаскивания, а не от того, куда оно реально дошло с
+  // тех пор — каждое повторение вычисляло бы ОДИН И ТОТ ЖЕ целевой месяц
+  // вместо продвижения дальше, а это именно баг «застревание после одного
+  // переключения», который это исправляет. minYear/maxYear безопасно
+  // захватывать обычным способом (не через апдейтер) — в отличие от
+  // `cursor`, они не должны меняться посреди жеста.
   const handleNavigateMonth = useCallback(
     (direction: 1 | -1) => {
       setCursor((c) => {
@@ -260,9 +266,10 @@ export function DashboardChessboard({
     [minYear, maxYear],
   )
 
-  // Kept in sync separately (not inside the setCursor updater above) since
-  // updater functions run under StrictMode's double-invoke check in dev —
-  // calling setSearchParams from inside one would double the URL write.
+  // Синхронизируется отдельно (не внутри апдейтера setCursor выше),
+  // поскольку функции-апдейтеры в dev выполняются под двойным вызовом
+  // StrictMode — вызов setSearchParams изнутри такой функции задвоил бы
+  // запись в URL.
   useEffect(() => {
     setSearchParams(
       (prev) => {
@@ -275,20 +282,21 @@ export function DashboardChessboard({
   const handleGoPrevMonth = () => handleNavigateMonth(-1)
   const handleGoNextMonth = () => handleNavigateMonth(1)
 
-  // A plain jump-to-year dropdown, not another pair of chevrons — options
-  // only, from the account's creation year (there's nothing to browse
-  // before it) through a year out from now (bookings are routinely made
-  // that far ahead). Deliberately outside the chessboard-drag machinery
-  // entirely (no data-month-nav-style hook into useChessboardDrag) — unlike
-  // the month chevrons, hovering it mid-drag does nothing, by design.
+  // Обычный выпадающий список для перехода к году, а не ещё одна пара
+  // шевронов — только варианты, от года создания аккаунта (до него
+  // нечего смотреть) до года вперёд от текущего (бронирования регулярно
+  // делают настолько заранее). Намеренно полностью вне механики
+  // перетаскивания на шахматке (никакого хука в духе data-month-nav в
+  // useChessboardDrag) — в отличие от шевронов месяца, наведение на него
+  // посреди перетаскивания намеренно ничего не делает.
   const yearOptions = Array.from({ length: maxYear - minYear + 1 }, (_, i) => String(minYear + i))
   const handleYearChange = (value: string | null) => {
     if (value) setCursor((c) => ({ year: Number(value), month: c.month }))
   }
 
-  // Same idea as the year select — a plain jump list, independent of the
-  // chevrons' own hold-to-flip drag behavior (data-month-nav) and not wired
-  // into it at all, by design.
+  // Та же идея, что и у select года — обычный список для перехода,
+  // независимый от собственного поведения шевронов «удержание для
+  // переключения» (data-month-nav) и никак с ним не связанный, намеренно.
   const monthOptions = Array.from({ length: MONTH_COUNT }, (_, month) => ({
     value: String(month),
     label: formatMonthName(month),
@@ -297,12 +305,13 @@ export function DashboardChessboard({
     if (value) setCursor((c) => ({ year: c.year, month: Number(value) }))
   }
 
-  // On mobile the grid is capped to whatever vertical space is actually left
-  // below it (header/tabs/month-nav/legend), so the PAGE never scrolls —
-  // only the grid's own overflow:auto box does, both directions. Measured
-  // via the wrapper's own position rather than hand-summed fixed heights,
-  // since the content above it (i18n string lengths, timezone select
-  // wrapping) isn't a fixed, predictable height.
+  // На мобильном сетка ограничена тем вертикальным пространством, что
+  // реально остаётся под ней (шапка/вкладки/навигация по месяцам/легенда),
+  // так что СТРАНИЦА никогда не скроллится — скроллится только собственный
+  // overflow:auto блок сетки, в обоих направлениях. Измеряется через
+  // собственную позицию обёртки, а не через вручную просуммированные
+  // фиксированные высоты, поскольку контент над ней (длины i18n-строк,
+  // перенос select таймзоны) не имеет фиксированной, предсказуемой высоты.
   const gridWrapperRef = useRef<HTMLDivElement>(null)
   const { height: viewportHeight } = useViewportSize()
   const [mobileGridMaxHeight, setMobileGridMaxHeight] = useState<number>()
@@ -315,11 +324,13 @@ export function DashboardChessboard({
   }, [isMobile, viewportHeight])
 
   const resolveUnitName = useCallback((unitId: number) => allUnits.find((u) => u.id === unitId)?.name ?? '', [allUnits])
-  // Best-effort — only covers the currently-fetched occupancy window (the
-  // visible month), so a drop past a month boundary that just auto-switched
-  // can't be checked locally and falls through to "available" (the backend
-  // still validates for real; this is only meant to catch the common,
-  // obviously-doomed same-page case before bothering the user with a modal).
+  // На лучшее усилие — покрывает только текущее загруженное окно occupancy
+  // (видимый месяц), так что сброс за границу месяца, которая только что
+  // автоматически переключилась, локально проверить нельзя, и это
+  // проваливается в «доступно» (бэкенд всё равно по-настоящему валидирует;
+  // смысл этого — поймать распространённый, очевидно обречённый случай в
+  // пределах той же страницы до того, как беспокоить пользователя
+  // модалкой).
   const isRangeAvailable = useCallback(
     (
       targetUnitId: number,
@@ -335,19 +346,21 @@ export function DashboardChessboard({
         const info = unitOccupancy[d]
         if (info != null && info.booking_id !== excludeBookingId) return false
       }
-      // Mirrors EditDatesModal's earlyCheckinArrivalDates special case — the
-      // occupied grid never marks a checkout day itself (get_occupancy_by_unit
-      // adds nothing there for a plain night-based stay), so the loop above
-      // alone would miss a checkout landing exactly on a neighbor's own
-      // check_in day. Two INDEPENDENT backend rules can reject this same
-      // boundary, so either one alone is enough: is_available_for_dates
-      // rejects it when the NEIGHBOR has an approved early check-in
-      // (unconditional on this booking's own flags) — and
-      // is_late_checkout_allowed separately rejects it whenever THIS booking
-      // itself has an approved late checkout, regardless of the neighbor's
-      // own flags (that validation re-runs on every save, since the
-      // serializer carries requested_late_checkout forward from the existing
-      // instance even when a plain move/resize never touches that field).
+      // Зеркально отражает особый случай earlyCheckinArrivalDates из
+      // EditDatesModal — сетка занятости никогда не помечает сам день
+      // чекаута (get_occupancy_by_unit ничего туда не добавляет для
+      // обычного пребывания по ночам), поэтому один только цикл выше
+      // пропустил бы чекаут, попадающий точно на день check_in соседа. Эту
+      // же границу могут отклонить два НЕЗАВИСИМЫХ правила бэкенда, и
+      // достаточно любого из них: is_available_for_dates отклоняет её,
+      // когда у СОСЕДА есть одобренный ранний заезд (безусловно
+      // относительно собственных флагов этого бронирования) — а
+      // is_late_checkout_allowed отдельно отклоняет её всякий раз, когда у
+      // САМОГО этого бронирования есть одобренный поздний выезд,
+      // независимо от флагов соседа (эта валидация перезапускается при
+      // каждом сохранении, поскольку сериализатор переносит
+      // requested_late_checkout из существующего экземпляра, даже когда
+      // обычное перемещение/изменение размера вообще не трогает это поле).
       const checkoutDayInfo = unitOccupancy[checkOut]
       if (
         checkoutDayInfo != null &&
@@ -357,16 +370,17 @@ export function DashboardChessboard({
       ) {
         return false
       }
-      // Symmetric case on the OTHER boundary: a neighbor's own approved late
-      // checkout (get_occupancy_by_unit already extends its occupied days to
-      // include its own check_out, so the plain loop above already catches
-      // that half — nothing extra needed there) OR this booking's own
-      // approved early check-in landing on a neighbor's plain checkout, which
-      // the loop can't see at all (that day isn't occupied by anyone in the
-      // grid, since a normal checkout doesn't consume a night) but
-      // is_early_checkin_allowed rejects unconditionally regardless of the
-      // neighbor's own flags. The neighbor's info lives at the day BEFORE
-      // this checkIn (their own last occupied night), not at checkIn itself.
+      // Симметричный случай на ДРУГОЙ границе: собственный одобренный
+      // поздний выезд соседа (get_occupancy_by_unit уже расширяет его
+      // занятые дни, включая его собственный check_out, так что обычный
+      // цикл выше уже ловит эту половину — здесь ничего дополнительного не
+      // нужно) ИЛИ собственный одобренный ранний заезд этого бронирования,
+      // попадающий на обычный чекаут соседа, который цикл вообще не может
+      // увидеть (этот день ни для кого не занят в сетке, поскольку
+      // обычный чекаут не расходует ночь), но is_early_checkin_allowed
+      // отклоняет это безусловно, независимо от флагов соседа. Информация
+      // о соседе находится в дне ПЕРЕД этим checkIn (его собственная
+      // последняя занятая ночь), а не в самом checkIn.
       if (requestedEarlyCheckin) {
         const beforeCheckInInfo = unitOccupancy[addDays(checkIn, -1)]
         if (
@@ -407,20 +421,22 @@ export function DashboardChessboard({
             onClick={handleGoPrevMonth}
             disabled={cursor.year === minYear && cursor.month === 0}
             aria-label={t('ratePlans.calendar.prevMonth')}
-            // A hint that hovering here does something while a booking is
-            // being dragged — only for kind: 'move' though, the chevrons
-            // aren't a hold-to-flip target during a resize (see tick()'s own
-            // kind === 'move' gate on checkMonthNavHold in useChessboardDrag).
+            // Подсказка о том, что наведение сюда что-то делает, пока
+            // бронирование перетаскивается — но только для kind: 'move',
+            // шевроны не являются целью для удержания-переключения во
+            // время resize (см. собственную проверку kind === 'move' у
+            // tick() на checkMonthNavHold в useChessboardDrag).
             className={drag?.kind === 'move' ? 'chessboard-month-nav-glow' : undefined}
           >
             <IconChevronLeft size={16} />
           </ActionIcon>
-          {/* Mobile only — sits between the prev chevron and the month
-              itself rather than leading the whole row (desktop's spot,
-              above) so it doesn't fight the chevron for the same edge of a
-              narrow screen. Trades away perfectly centering the month text
-              (there's a select before it now but nothing after), which is
-              fine — legible and reachable matters more here than centered. */}
+          {/* Только для мобильных — расположен между шевроном «назад» и
+              самим месяцем, а не в начале всей строки (место для десктопа,
+              выше), чтобы не соперничать с шевроном за один и тот же край
+              узкого экрана. Жертвует идеальным центрированием текста
+              месяца (перед ним теперь есть select, но после — ничего), и
+              это нормально — читаемость и доступность здесь важнее
+              центрирования. */}
           {isMobile && (
             <Select
               data={yearOptions}
@@ -438,11 +454,13 @@ export function DashboardChessboard({
             allowDeselect={false}
             variant="unstyled"
             size={isMobile ? 'lg' : 'md'}
-            // No chevron — this isn't a real dropdown-affordance concern
-            // (the whole row already has two much more obvious ones either
-            // side of it), and rightSectionWidth={0} on top of that reclaims
-            // the space it would've reserved, which otherwise pushed the
-            // centered month text visibly left of true-center on mobile.
+            // Без шеврона — здесь нет реальной необходимости в визуальной
+            // подсказке выпадающего списка (у всей строки уже есть два
+            // гораздо более очевидных элемента по обеим сторонам), а
+            // rightSectionWidth={0} вдобавок возвращает то место, которое
+            // иначе было бы зарезервировано, и это иначе заметно сдвигало
+            // центрированный текст месяца влево от истинного центра на
+            // мобильном.
             rightSection={null}
             rightSectionWidth={0}
             styles={{ input: { fontWeight: 600, textAlign: 'center', paddingRight: 0 } }}
@@ -470,7 +488,7 @@ export function DashboardChessboard({
             />
           )}
         </Group>
-        {/* Mobile equivalent lives next to the page title — see DashboardPage.tsx */}
+        {/* Мобильный эквивалент находится рядом с заголовком страницы — см. DashboardPage.tsx */}
         {!isMobile && (
           <Button leftSection={<IconPlus size={16} />} onClick={() => onBookingModalOpenedChange(true)}>
             {t('bookings.addBookingButton')}
@@ -550,9 +568,10 @@ export function DashboardChessboard({
             timeZone={timeZone}
             maxHeight={isMobile ? (mobileGridMaxHeight ?? '70vh') : '70vh'}
             renderCell={(rowKey, columnKey) => {
-              // Occupied dates are covered by the booking-block overlay
-              // rendered on top (renderRowOverlay below), so this tint only
-              // ever shows through on genuinely free-but-unsellable cells.
+              // Занятые даты перекрываются оверлеем блоков бронирований,
+              // отрендеренным поверх (renderRowOverlay ниже), так что эта
+              // подсветка проступает только на действительно свободных, но
+              // недоступных для продажи ячейках.
               const isUnsellable = pricingAvailability?.[rowKey]?.[columnKey] === false
               return (
                 <Box

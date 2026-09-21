@@ -11,9 +11,10 @@ interface RecordRefundModalProps {
   opened: boolean
   onClose: () => void
   bookingId: number
-  // booking.paid_amount is already net of any earlier manual refund (see
-  // Booking.get_manual_paid_amount), so it doubles as the max refundable
-  // amount right now — no separate "already refunded" subtraction needed.
+  // booking.paid_amount уже учитывает любой более ранний ручной возврат
+  // (см. Booking.get_manual_paid_amount), поэтому это же значение служит
+  // максимальной суммой к возврату прямо сейчас — отдельное вычитание
+  // «уже возвращено» не требуется.
   paidAmount: string
   currency: string | undefined
 }
@@ -31,9 +32,9 @@ export function RecordRefundModal({ opened, onClose, bookingId, paidAmount, curr
   const handleSubmit = async () => {
     if (amount === '' || amount <= 0) return
     try {
-      // Always an explicit amount — mutation's own `amount` default falls
-      // back to the cancellation-preview settlement figure, which doesn't
-      // apply here (this booking isn't being canceled).
+      // Всегда явная сумма — дефолт `amount` в самой мутации откатывается
+      // к итоговой сумме из cancellation-preview, что здесь не подходит
+      // (это бронирование не отменяется).
       await mutation.mutateAsync(String(amount))
       notifications.show({ color: 'green', message: t('bookings.recordRefundSuccessMessage') })
       onClose()

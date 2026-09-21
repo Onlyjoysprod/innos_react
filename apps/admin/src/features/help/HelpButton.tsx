@@ -4,8 +4,8 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
-// Single entry today ("База знаний") — add more objects here (e.g. support
-// link) rather than changing the component structure.
+// Пока один пункт («База знаний») — добавляйте новые объекты сюда (например,
+// ссылку на поддержку), а не меняйте структуру компонента.
 const HELP_LINKS = [{ icon: <IconBook2 size={16} />, labelKey: 'help.popover.knowledgeBase', to: '/admin/help' }]
 
 export function HelpButton() {
@@ -36,8 +36,8 @@ export function HelpButton() {
       <Menu.Dropdown>
         <Menu.Label>{t('help.popover.title')}</Menu.Label>
         {HELP_LINKS.map((link) => (
-          // A real <a> (not onClick+navigate) so ctrl/cmd/middle-click and
-          // "open in new tab" work as the user expects from a link.
+          // Настоящий <a> (а не onClick+navigate), чтобы ctrl/cmd/средний клик и
+          // «открыть в новой вкладке» работали так, как пользователь ожидает от ссылки.
           <Menu.Item
             key={link.to}
             component={Link}

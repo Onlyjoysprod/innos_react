@@ -6,11 +6,11 @@ function firstMessage(value: string | string[] | undefined): string | undefined 
   return Array.isArray(value) ? value[0] : value
 }
 
-// Trimmed port of apps/admin/src/shared/api/error.ts's extractErrorMessage —
-// this package has no auth concept (the public widget API never returns
-// AuthApiError), and no ambient i18n singleton to fall back to, so the
-// generic-error string is passed in by the caller instead of read from a
-// global `i18n.t()`.
+// Урезанный порт extractErrorMessage из apps/admin/src/shared/api/error.ts —
+// у этого пакета нет понятия аутентификации (публичный API виджета никогда не возвращает
+// AuthApiError) и нет общего singleton i18n, на который можно откатиться, поэтому
+// строка общей ошибки передаётся вызывающей стороной, а не читается из
+// глобального `i18n.t()`.
 export function extractErrorMessage(error: unknown, t: TFunction): string {
   if (error instanceof ApiError) {
     const body = error.body as Record<string, string | string[]> | undefined

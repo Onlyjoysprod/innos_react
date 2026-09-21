@@ -20,11 +20,11 @@ export function useUpdateGuest() {
   return useV1GuestsPartialUpdate({ mutation: { onSuccess: invalidate } })
 }
 
-// BookingGuest.guest is on_delete=PROTECT on the backend — deleting a guest
-// still attached to a booking 400s with a readable {"detail": "..."} instead
-// of succeeding, so no client-side pre-check is needed here; the confirm
-// modal's catch surfaces that message via extractErrorMessage like any other
-// API error.
+// BookingGuest.guest на backend имеет on_delete=PROTECT — удаление гостя,
+// всё ещё привязанного к брони, вместо успеха возвращает 400 с читаемым
+// {"detail": "..."}, поэтому предварительная проверка на клиенте здесь не
+// нужна; catch в модалке подтверждения показывает это сообщение через
+// extractErrorMessage, как и любую другую ошибку API.
 export function useDeleteGuest() {
   const invalidate = useInvalidateGuests()
   return useV1GuestsDestroy({ mutation: { onSuccess: invalidate } })

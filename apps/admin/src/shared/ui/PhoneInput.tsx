@@ -11,19 +11,19 @@ interface PhoneInputProps {
   error?: string
 }
 
-// Longest dial code first, so e.g. "+995..." (Georgia) doesn't get swallowed
-// by a shorter unrelated prefix — dial codes range from 1 to 3 digits.
+// Сначала самый длинный код страны, чтобы, например, "+995..." (Грузия) не поглотился
+// более коротким несвязанным префиксом — коды стран занимают от 1 до 3 цифр.
 const COUNTRIES_BY_DIAL_CODE_LENGTH = [...PHONE_COUNTRIES].sort((a, b) => b.dialCode.length - a.dialCode.length)
 
 function onlyDigits(value: string): string {
   return value.replace(/\D/g, '')
 }
 
-// Universal 3-3-2-2... grouping — not a real per-country format, but the
-// backend's own phone validator (core/validators.py:validate_phone) doesn't
-// require one either: it only checks allowed characters and a 7-15 digit
-// count, regardless of country. This keeps numbers readable without needing
-// a real mask table for every calling code.
+// Универсальная группировка 3-3-2-2... — это не настоящий формат под каждую страну,
+// но собственный валидатор телефона на бэкенде (core/validators.py:validate_phone)
+// его тоже не требует: он только проверяет допустимые символы и количество цифр
+// от 7 до 15, независимо от страны. Это делает номера читаемыми без необходимости
+// в настоящей таблице масок для каждого телефонного кода.
 function formatNational(digits: string): string {
   const groups: string[] = []
   let rest = digits
@@ -58,9 +58,10 @@ export function PhoneInput({ label, value, onChange, required, error }: PhoneInp
   const [nationalDigits, setNationalDigits] = useState(() => parseValue(value).nationalDigits)
   const [lastEmitted, setLastEmitted] = useState(value)
 
-  // Re-sync from the parent only when it changes the value out from under us
-  // (e.g. a form reset on modal reopen) — not on every render, otherwise our
-  // own reformatted echo of the user's keystrokes would fight the cursor.
+  // Пересинхронизация от родителя только когда он меняет value «из-под нас»
+  // (например, сброс формы при повторном открытии модалки) — не при каждом рендере,
+  // иначе наше собственное переформатированное эхо нажатий пользователя будет
+  // конфликтовать с курсором.
   if (value !== lastEmitted) {
     const parsed = parseValue(value)
     setLastEmitted(value)

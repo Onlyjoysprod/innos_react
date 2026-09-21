@@ -16,11 +16,11 @@ import { WidgetThemedButton } from './WidgetThemedButton'
 interface WidgetLivePreviewProps {
   widget: WidgetPreviewSource
   /**
-   * Admin-only "this preview uses live data, save the form to refresh"
-   * caption — apps/admin's own CRUD-form preview passes it explicitly.
-   * Deliberately NOT rendered by default: the real embed (apps/widget) has
-   * no "preview" concept at all to explain to an actual guest, and this
-   * package has no way to know which context it's running in on its own.
+   * Подпись только для админки — "этот предпросмотр использует живые данные, сохраните
+   * форму, чтобы обновить" — собственный предпросмотр CRUD-формы apps/admin передаёт её явно.
+   * Намеренно НЕ рендерится по умолчанию: у реального embed (apps/widget) вообще
+   * нет понятия "предпросмотр", которое нужно объяснять настоящему гостю, а этот
+   * пакет сам по себе не может знать, в каком контексте он выполняется.
    */
   previewHint?: ReactNode
 }
@@ -121,10 +121,10 @@ export function WidgetLivePreview({ widget, previewHint }: WidgetLivePreviewProp
         )}
       </Box>
 
-      {/* Mounted only while open, not just hidden via `opened` — so its
-          internal state (initialized once from these props) always starts
-          from whatever dates/guests are currently picked in the search form,
-          not whatever they were the first time this component rendered. */}
+      {/* Монтируется только пока открыто, а не просто скрывается через `opened` — чтобы её
+          внутреннее состояние (инициализируемое из этих пропсов один раз) всегда стартовало
+          с тех дат/гостей, что выбраны в форме поиска прямо сейчас,
+          а не с тех, что были при первом рендере этого компонента. */}
       {isBooking && bookingModalOpened && (
         <WidgetBookingModal
           widgetKey={widgetKey}

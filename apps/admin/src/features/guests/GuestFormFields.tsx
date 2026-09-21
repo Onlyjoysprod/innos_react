@@ -34,24 +34,24 @@ interface GuestFormFieldsProps {
   setDocumentNumber: (value: string) => void
   documentIssueDate: string | null
   setDocumentIssueDate: (value: string | null) => void
-  // Children have no contact fields at all (backend: Guest.email/phone only
-  // matter for the booking's contact guest, and a child can't be the
-  // contact — BookingGuest.clean()) — hides email+phone entirely rather
-  // than just making them optional.
+  // У детей вообще нет контактных полей (backend: Guest.email/phone важны
+  // только для контактного гостя брони, а ребёнок не может быть
+  // контактным — BookingGuest.clean()) — email+phone скрываются полностью,
+  // а не просто становятся необязательными.
   hideContact?: boolean
-  // Email/phone are only mandatory for the booking's contact (is_main)
-  // guest (backend: BookingGuest.clean()) — everyone else may leave them
-  // blank. Defaults to true for callers outside the booking guest-data flow
-  // (the standalone Guests directory), which keeps them required as before.
+  // Email/phone обязательны только для контактного (is_main) гостя брони
+  // (backend: BookingGuest.clean()) — все остальные могут оставить их
+  // пустыми. По умолчанию true для вызовов вне флоу guest-data брони
+  // (отдельный справочник гостей), где они остаются обязательными, как и раньше.
   contactRequired?: boolean
 }
 
-// Shared by GuestSlotForm (booking guest-data flow) and GuestFormModal (the
-// standalone Guests directory) — both had this exact field set duplicated.
-// Desktop keeps the original 3/2/3/3 grouping; mobile switches to a
-// different, explicitly-specified grouping (not just the same fields
-// reflowed into narrower columns) since cramming 3 TextInputs into one row
-// on a phone made each one too narrow to use.
+// Общий компонент для GuestSlotForm (флоу guest-data брони) и GuestFormModal
+// (отдельный справочник гостей) — в обоих был продублирован один и тот же
+// набор полей. Desktop сохраняет исходную группировку 3/2/3/3; mobile
+// переключается на другую, явно заданную группировку (а не просто те же
+// поля, втиснутые в более узкие колонки), поскольку 3 TextInput в одной
+// строке на телефоне делают каждое поле слишком узким для использования.
 export function GuestFormFields({
   lastName,
   setLastName,

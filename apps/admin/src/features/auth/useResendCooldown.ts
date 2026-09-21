@@ -3,12 +3,12 @@ import { useSyncEffect } from '../../shared/utils/useSyncEffect'
 
 const STORAGE_PREFIX = 'innos:resendConfirmationCooldownUntil:'
 
-// Only used as a fallback after a *successful* resend — that 200 response
-// (ResendConfirmationResponse) carries just `detail`, no retry_after, so
-// there's nothing server-provided to start the cooldown from. Mirrors the
-// backend's RESEND_COOLDOWN_SECONDS (accounts/views.py). The 400 (cooldown)
-// and 429 (throttle) error paths now come with a real retry_after in the
-// response body instead of guessing — see ResendConfirmationButton.
+// Используется только как fallback после *успешного* resend — этот ответ 200
+// (ResendConfirmationResponse) несёт только `detail`, без retry_after, поэтому
+// нет ничего от сервера, от чего можно было бы отталкивать cooldown. Отражает
+// backend'ный RESEND_COOLDOWN_SECONDS (accounts/views.py). Пути ошибок 400
+// (cooldown) и 429 (throttle) теперь приходят с настоящим retry_after в теле
+// ответа вместо угадывания — см. ResendConfirmationButton.
 const DEFAULT_COOLDOWN_SECONDS = 60
 
 function readUntil(email: string): number {

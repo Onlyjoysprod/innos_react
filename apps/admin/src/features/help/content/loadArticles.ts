@@ -6,8 +6,8 @@ export interface LoadedArticle {
 
 type Lang = 'ru' | 'en'
 
-// Vite bundles these at build time (query: '?raw') — no runtime fetch, no
-// markdown parser needed beyond the plain "# Title" regex below.
+// Vite собирает их на этапе сборки (query: '?raw') — не нужен runtime fetch,
+// не нужен markdown-парсер, кроме простого regex "# Title" ниже.
 const ruFiles = import.meta.glob('./ru/*.md', { query: '?raw', import: 'default', eager: true }) as Record<
   string,
   string
@@ -41,8 +41,8 @@ const ARTICLES_BY_LANG: Record<Lang, Record<string, LoadedArticle>> = {
   en: buildLangMap(enFiles),
 }
 
-// Falls back to the Russian article if the current language's version is
-// missing — keeps the base center usable while EN content is still rolling out.
+// Возвращает русскую статью, если версии на текущем языке нет — база
+// знаний остаётся полезной, пока EN-контент ещё выкатывается.
 export function getArticle(lang: string, slug: string): LoadedArticle | undefined {
   const langMap = ARTICLES_BY_LANG[lang as Lang] ?? ARTICLES_BY_LANG.ru
   return langMap[slug] ?? ARTICLES_BY_LANG.ru[slug]

@@ -8,9 +8,9 @@ import { currencySymbol } from '../../shared/utils/currency'
 import { useSyncEffect } from '../../shared/utils/useSyncEffect'
 import { MIN_BALANCE_TOPUP_AMOUNT_RUB, useInvalidateBalanceData, useTopUpBalance, useTopUpPaymentProviders } from './api'
 
-// Same polling pattern as SubscribeTariffModal — the stub/redirect provider
-// opens payment_url in its own tab, this polls the payment's own status
-// instead of relying on a return URL.
+// Тот же паттерн опроса, что и в SubscribeTariffModal — stub/redirect-провайдер
+// открывает payment_url в отдельной вкладке, а здесь опрашивается статус самого
+// платежа вместо того, чтобы полагаться на return URL.
 const PAYMENT_POLL_INTERVAL_MS = 2500
 
 type Step = 'form' | 'awaitingPayment' | 'success' | 'error'
@@ -55,8 +55,8 @@ export function TopUpBalanceModal({ opened, onClose }: TopUpBalanceModalProps) {
     },
   })
 
-  // Real polling-reaction effect (subscribing to pollingQuery's external-store
-  // updates), not a prop-change reset — same reasoning as SubscribeTariffModal.
+  // Настоящий эффект-реакция на опрос (подписка на обновления внешнего стора
+  // pollingQuery), а не сброс по изменению props — та же логика, что и в SubscribeTariffModal.
   useEffect(() => {
     const polled = pollingQuery.data
     if (step !== 'awaitingPayment' || !polled) return
@@ -111,12 +111,12 @@ export function TopUpBalanceModal({ opened, onClose }: TopUpBalanceModalProps) {
             label={t('payments.balance.topUp.amountLabel')}
             value={amount}
             onChange={(value) => setAmount(value === '' ? '' : Number(value))}
-            // No clampBehavior="strict" here on purpose — that clamps on every
-            // keystroke, which for a min-only (no max) field like this rejects
-            // every intermediate digit below 500 while typing toward e.g.
-            // "1000" (1, 10, 100 all get snapped back to 500, so nothing
-            // visibly appears). min is enforced on blur (Mantine's default)
-            // and by the submit button's canSubmit check instead.
+            // Здесь намеренно нет clampBehavior="strict" — он клэмпит на каждое
+            // нажатие клавиши, что для поля только с min (без max), как это,
+            // отклоняет каждую промежуточную цифру ниже 500 при наборе, например,
+            // "1000" (1, 10, 100 — все откатываются к 500, так что ничего
+            // не появляется визуально). Вместо этого min применяется по blur
+            // (поведение Mantine по умолчанию) и проверкой canSubmit кнопки отправки.
             min={MIN_BALANCE_TOPUP_AMOUNT_RUB}
             decimalScale={2}
             suffix={` ${currencySymbol('RUB')}`}

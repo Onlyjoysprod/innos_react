@@ -25,12 +25,12 @@ configureHttpClient({
   },
 })
 
-// The access token is no longer persisted (see features/auth/store.ts) — on
-// every fresh page load it starts null, so the httpOnly refresh cookie (if
-// any) is the only way to tell whether the visitor is actually still logged
-// in. Fired once here, as early as possible (this module is imported before
-// AppProviders renders — see main.tsx), silently: a failure just means
-// "not logged in", not an error worth a toast.
+// Access token больше не сохраняется (см. features/auth/store.ts) — при
+// каждой свежей загрузке страницы он стартует с null, поэтому httpOnly
+// refresh cookie (если она есть) — единственный способ узнать, действительно
+// ли посетитель всё ещё залогинен. Вызывается один раз здесь, как можно
+// раньше (этот модуль импортируется до рендера AppProviders — см. main.tsx),
+// молча: неудача просто означает "не залогинен", а не ошибку, достойную тоста.
 refreshTokenRequest()
   .then((tokens) => useAuthStore.getState().setAuthenticated(tokens.access))
   .catch(() => undefined)

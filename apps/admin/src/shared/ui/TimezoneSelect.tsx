@@ -12,16 +12,16 @@ interface TimezoneSelectProps {
   units: Unit[]
 }
 
-// Options are the owner's own profile zone plus each hotel's and unit's
-// *effective* zone (Hotel/Unit.get_effective() — falls back up the chain,
-// ultimately to the profile's, when there's no override of its own),
-// deduplicated by zone value so entries sharing a zone with the profile (or
-// each other) don't produce redundant options. There's nothing to pick when
-// there's only one distinct zone to offer — a selector with a single, forced
-// option isn't a real choice — so callers that wrap TimezoneSelect in their
-// own layout (e.g. a centering Group) should check this first: TimezoneSelect
-// itself renders nothing in that case, but an unconditional wrapper around it
-// would still take up space.
+// Опции — это собственная зона профиля владельца плюс *эффективная* зона каждого
+// отеля и юнита (Hotel/Unit.get_effective() — откатывается вверх по цепочке,
+// в конце концов к зоне профиля, когда своего переопределения нет),
+// дедуплицированные по значению зоны, чтобы записи, разделяющие зону с профилем
+// (или друг с другом), не создавали избыточные опции. Выбирать не из чего, когда
+// есть только одна уникальная зона для предложения — селектор с единственной,
+// принудительной опцией не является настоящим выбором — поэтому вызывающему коду,
+// оборачивающему TimezoneSelect в свою собственную раскладку (например, центрирующую
+// Group), следует сначала проверить это: сам TimezoneSelect в этом случае ничего
+// не рендерит, но безусловная обёртка вокруг него всё равно займёт место.
 export function useTimezoneOptions(
   profileTimezone: string | null | undefined,
   hotels: Hotel[],

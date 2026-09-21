@@ -16,9 +16,9 @@ export function DuplicateUnitModal({ unit, onClose, onSuccess }: DuplicateUnitMo
   const { t } = useTranslation()
   const [name, setName] = useState('')
 
-  // unit is undefined between renders after close (opened state is derived
-  // from its presence) — mutate hook needs a stable id, so fall back to 0 and
-  // never actually invoke it while the modal is closed.
+  // unit равен undefined между рендерами после закрытия (состояние opened
+  // вычисляется из его наличия) — мутационному хуку нужен стабильный id, поэтому
+  // используем 0 как запасное значение и не вызываем мутацию, пока модалка закрыта.
   const duplicateMutation = useDuplicateUnit(unit?.id ?? 0)
 
   const handleClose = () => {

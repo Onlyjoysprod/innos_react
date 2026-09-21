@@ -2,19 +2,21 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
 interface AuthState {
-  // In-memory only (not persisted) — the real access token lives ≤15min and
-  // persisting it in localStorage would just be a bigger XSS target for no
-  // benefit. Refreshed from the httpOnly refresh cookie on every page load,
-  // see the boot-time refresh call in app/api-config.ts.
+  // Только в памяти (не сохраняется) — настоящий access token живёт ≤15 минут,
+  // и его сохранение в localStorage было бы просто более крупной мишенью для
+  // XSS без какой-либо пользы. Обновляется из httpOnly refresh cookie при
+  // каждой загрузке страницы, см. вызов refresh при загрузке приложения в
+  // app/api-config.ts.
   accessToken: string | null
   isAuthenticated: boolean
-  // True until that boot-time refresh call resolves — RequireAuth waits on
-  // this instead of redirecting immediately, since isAuthenticated always
-  // starts false on a fresh page load now.
+  // True, пока этот вызов refresh при загрузке приложения не разрешится —
+  // RequireAuth ждёт этого вместо немедленного редиректа, поскольку теперь
+  // isAuthenticated всегда стартует с false при свежей загрузке страницы.
   isBootstrapping: boolean
-  // Lightweight persisted UX hint ("has logged in on this browser before"),
-  // e.g. for an instant first-paint CTA on the landing page — NOT the
-  // source of truth for auth state, which is always the boot-time refresh.
+  // Лёгкая сохраняемая UX-подсказка ("логинился в этом браузере раньше"),
+  // например для мгновенного CTA при первом рендере на landing-странице — НЕ
+  // источник истины для состояния авторизации, которым всегда является
+  // refresh при загрузке приложения.
   hasLoggedInBefore: boolean
   setAuthenticated: (access: string) => void
   clear: () => void

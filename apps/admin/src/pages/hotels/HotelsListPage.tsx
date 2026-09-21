@@ -68,10 +68,10 @@ export function HotelsListPage() {
   const { data: me } = useV1UsersMeRetrieve()
   const actAsUserId = useActAsStore((state) => state.actAsUserId)
   const blockedForSuperuser = Boolean(me?.is_superuser) && !actAsUserId
-  // `blockedForSuperuser` reads false while `me` is still loading (unknown,
-  // not confirmed unblocked) — act-as-scoped queries need `Boolean(me)` too,
-  // or a superuser without a chosen owner fires them one beat too early and
-  // gets a 400 "X-Act-As-User header required".
+  // `blockedForSuperuser` даёт false, пока `me` ещё загружается (неизвестно,
+  // а не подтверждённо разблокировано) — запросам в рамках act-as тоже нужен
+  // `Boolean(me)`, иначе суперпользователь без выбранного владельца
+  // отправляет их на такт раньше и получает 400 "X-Act-As-User header required".
   const queriesEnabled = Boolean(me) && !blockedForSuperuser
 
   const {
@@ -86,9 +86,9 @@ export function HotelsListPage() {
     { query: { placeholderData: keepPreviousData, enabled: queriesEnabled } },
   )
 
-  // Separate from the (searchable/filterable) list query above — the usage
-  // badge needs the owner's true total active-hotel count, not whatever the
-  // current search/status filter narrowed it down to.
+  // Отдельно от (доступного к поиску/фильтрации) запроса списка выше — бейджу
+  // использования нужно настоящее общее число активных отелей владельца, а не
+  // то, до чего его сузил текущий фильтр поиска/статуса.
   const { data: hotelsCountData } = useV1HotelsList({ page: 1 }, { query: { enabled: queriesEnabled } })
   const currentPlan = useCurrentTariffPlan()
 
@@ -115,8 +115,8 @@ export function HotelsListPage() {
       confirmProps: { color: 'red' },
       onConfirm: async () => {
         try {
-          // The DELETE endpoint always archives now (hotels/views.py
-          // perform_destroy) — never a real delete anymore.
+          // Эндпоинт DELETE теперь всегда архивирует (hotels/views.py
+          // perform_destroy) — настоящего удаления больше нет.
           await destroyMutation.mutateAsync({ id: hotel.id })
           notifications.show({ color: 'green', message: t('hotels.list.archivedMessage') })
           invalidateList()
@@ -222,7 +222,7 @@ export function HotelsListPage() {
           <>
         <LoadingOverlay visible={isFetching} zIndex={100} overlayProps={{ blur: 1 }} />
 
-        {/* Desktop/tablet: grid "table" with a sticky header row */}
+        {/* Десктоп/планшет: grid-"таблица" с прилипающей строкой заголовка */}
         <Box visibleFrom="sm">
           <Box style={{ ...stickyListHeaderStyle(toolbarHeight), display: 'grid', gridTemplateColumns: gridColumns }}>
             <Text fw={600} size="sm">{t('hotels.list.columnName')}</Text>
@@ -263,7 +263,7 @@ export function HotelsListPage() {
           ))}
         </Box>
 
-        {/* Mobile: card list instead of a cramped/scrolling table */}
+        {/* Мобильный: список карточек вместо тесной/скроллящейся таблицы */}
         <Stack gap="xs" hiddenFrom="sm">
           {data?.results.map((hotel) => (
             <Card

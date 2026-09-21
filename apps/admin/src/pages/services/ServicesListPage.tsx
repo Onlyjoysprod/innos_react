@@ -45,10 +45,10 @@ export function ServicesListPage() {
   const { data: me } = useV1UsersMeRetrieve()
   const actAsUserId = useActAsStore((state) => state.actAsUserId)
   const blockedForSuperuser = Boolean(me?.is_superuser) && !actAsUserId
-  // `blockedForSuperuser` reads false while `me` is still loading (unknown,
-  // not confirmed unblocked) — act-as-scoped queries need `Boolean(me)` too,
-  // or a superuser without a chosen owner fires them one beat too early and
-  // gets a 400 "X-Act-As-User header required".
+  // `blockedForSuperuser` возвращает false, пока `me` ещё загружается (неизвестно,
+  // а не подтверждённо разблокировано) — запросам, зависящим от act-as, тоже нужен `Boolean(me)`,
+  // иначе суперпользователь без выбранного владельца отправляет их на мгновение раньше
+  // и получает 400 «X-Act-As-User header required».
   const queriesEnabled = Boolean(me) && !blockedForSuperuser
 
   const {
@@ -139,7 +139,7 @@ export function ServicesListPage() {
           <>
         <LoadingOverlay visible={isFetching} zIndex={100} overlayProps={{ blur: 1 }} />
 
-        {/* Desktop/tablet: grid "table" with a sticky header row */}
+        {/* Десктоп/планшет: grid-«таблица» с прилипающей строкой заголовка */}
         <Box visibleFrom="sm">
           <Box style={{ ...stickyListHeaderStyle(toolbarHeight), display: 'grid', gridTemplateColumns: gridColumns }}>
             <Text fw={600} size="sm">{t('services.list.columnName')}</Text>
@@ -170,7 +170,7 @@ export function ServicesListPage() {
           ))}
         </Box>
 
-        {/* Mobile: card list instead of a cramped/scrolling table */}
+        {/* Мобильные: список карточек вместо тесной/прокручиваемой таблицы */}
         <Stack gap="xs" hiddenFrom="sm">
           {data?.results.map((service) => (
             <Card key={service.id} withBorder padding="sm">

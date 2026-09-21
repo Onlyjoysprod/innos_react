@@ -16,7 +16,7 @@ interface WidgetDateRangeFieldProps {
   size?: string
   style?: CSSProperties
   inputBorderRadius?: number
-  /** Owner-configurable label color (theme.container.text_color) — undefined leaves Mantine's default (the fixed-style booking modal never passes this, see theme.ts). */
+  /** Задаваемый владельцем цвет лейбла (theme.container.text_color) — undefined оставляет значение Mantine по умолчанию (модалка бронирования с фиксированным стилем никогда это не передаёт, см. theme.ts). */
   labelColor?: string
   showEarlyCheckin: boolean
   earlyCheckin: boolean
@@ -26,11 +26,11 @@ interface WidgetDateRangeFieldProps {
   onLateCheckoutChange: (value: boolean) => void
 }
 
-// DatePickerInput has no slot for extra content inside its dropdown, so the
-// early-checkin/late-checkout switches (which need to live above the month
-// switcher, not below the field) require composing Popover + DatePicker by
-// hand instead — same underlying calendar engine, just with our own target
-// and dropdown content around it.
+// У DatePickerInput нет слота для дополнительного контента внутри дропдауна, поэтому
+// переключатели раннего/позднего выезда (которым нужно располагаться над
+// переключателем месяца, а не под полем) вместо этого приходится собирать вручную
+// из Popover + DatePicker — тот же движок календаря снизу, просто с нашим собственным
+// таргетом и контентом дропдауна вокруг него.
 export function WidgetDateRangeField({
   label,
   value,
@@ -53,10 +53,10 @@ export function WidgetDateRangeField({
   const [opened, setOpened] = useState(false)
   const [hoveredDate, setHoveredDate] = useState<string | null>(null)
   const [checkIn, checkOut] = value
-  // Two side-by-side months don't fit a phone screen — same breakpoint the
-  // rest of the app uses for mobile (see ChessboardGrid). columnsToScroll
-  // stays 1 either way, otherwise the desktop next/prev buttons would jump
-  // by 2 months instead of sliding one month at a time.
+  // Два месяца бок о бок не помещаются на экран телефона — тот же брейкпоинт,
+  // что и в остальном приложении для мобильных (см. ChessboardGrid). columnsToScroll
+  // в любом случае остаётся 1, иначе десктопные кнопки next/prev перескакивали бы
+  // сразу на 2 месяца вместо перелистывания по одному месяцу за раз.
   const isMobile = useMediaQuery('(max-width: 48em)')
 
   const displayValue = checkIn ? `${formatDateRu(checkIn)} – ${checkOut ? formatDateRu(checkOut) : ''}` : ''
@@ -68,24 +68,24 @@ export function WidgetDateRangeField({
     if (next[0] && next[1]) setOpened(false)
   }
 
-  // getDayProps only tells us availability per date — the live preview of
-  // "which nights would this stay cover" as the guest hovers toward a
-  // candidate check-out is our own mouse tracking layered on top, since
-  // Mantine's own hover-range visuals would otherwise be hidden behind the
-  // availability background color.
-  // Inclusive of the hovered date itself (not just the days strictly between
-  // it and the anchor) — checkout can never land on/before check-in
-  // (enforced by excludeDate), so the hovered candidate is always the later
-  // end of the span.
+  // getDayProps сообщает нам только доступность по каждой дате — живой предпросмотр
+  // "какие ночи покроет это проживание", пока гость наводит курсор к
+  // кандидату на дату выезда, это наше собственное отслеживание мыши поверх, так как
+  // собственная визуализация hover-диапазона Mantine иначе была бы скрыта под
+  // цветом фона доступности.
+  // Включает саму наведённую дату (а не только дни строго между
+  // ней и якорем) — дата выезда никогда не может оказаться на дате заезда или раньше неё
+  // (обеспечивается excludeDate), поэтому наведённый кандидат всегда является более поздним
+  // концом промежутка.
   const isInHoverSpan = (date: string, anchor: string, hovered: string) => {
     const [from, to] = anchor < hovered ? [anchor, hovered] : [hovered, anchor]
     return date > from && date <= to
   }
-  // Same green-3 span shade for two different situations: the live preview
-  // while still picking a check-out (hover-driven), and the already-committed
-  // range on every subsequent reopen (checkIn/checkOut both set, no hover
-  // needed) — without this second case, reopening a finished selection only
-  // showed the two endpoints highlighted, with a visually "broken" span.
+  // Один и тот же оттенок green-3 для промежутка в двух разных ситуациях: живой предпросмотр
+  // во время выбора даты выезда (управляемый наведением), и уже зафиксированный
+  // диапазон при каждом последующем повторном открытии (checkIn/checkOut оба заданы, наведение
+  // не нужно) — без этого второго случая повторное открытие завершённого выбора
+  // показывало подсвеченными только две крайние точки, с визуально "разорванным" промежутком.
   const isInCommittedRange = (date: string) => Boolean(checkIn && checkOut && date > checkIn && date < checkOut)
 
   const getDayPropsWithHoverPreview = (date: string) => {

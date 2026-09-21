@@ -1,5 +1,5 @@
-// Native Date methods, not `toISOString()` — that formats in UTC and can
-// shift the calendar day for negative-offset local timezones.
+// Нативные методы Date, а не `toISOString()` — та форматирует в UTC и может
+// сдвинуть календарный день для локальных часовых поясов с отрицательным смещением.
 export function toIsoDate(date: Date): string {
   const year = date.getFullYear()
   const month = String(date.getMonth() + 1).padStart(2, '0')
@@ -75,8 +75,9 @@ export function formatDateRu(iso: string): string {
   return `${day}.${month}.${year}`
 }
 
-// For full ISO datetimes (e.g. cancellation_requested_at) — local time, not
-// formatDateRu's date-only split, since there's an actual time-of-day to show.
+// Для полных ISO-datetime (например, cancellation_requested_at) — локальное время,
+// а не разбор только даты, как в formatDateRu, поскольку тут есть реальное время
+// суток для отображения.
 export function formatDateTimeRu(isoDatetime: string): string {
   const date = new Date(isoDatetime)
   const datePart = formatDateRu(toIsoDate(date))
@@ -89,10 +90,11 @@ export function isWeekend(date: Date): boolean {
   return day === 0 || day === 6
 }
 
-// Wall-clock date/time as perceived in an arbitrary IANA zone — native Date
-// has no notion of "now in timezone X" itself (it's always either local-system
-// or UTC), so this reads it back out of Intl's own tzdata via formatToParts
-// instead of pulling in a date library just for this one conversion.
+// Настенное время/дата, как они воспринимаются в произвольной IANA-зоне — у нативного
+// Date самого по себе нет понятия "сейчас в зоне X" (он всегда либо в локальной
+// системной зоне, либо в UTC), поэтому это считывается обратно из собственных
+// tzdata Intl через formatToParts, вместо подключения библиотеки дат только ради
+// этого одного преобразования.
 export function getNowInTimezone(timeZone: string): {
   year: number
   month: number
@@ -113,10 +115,10 @@ export function getNowInTimezone(timeZone: string): {
   return { year: get('year'), month: get('month') - 1, day: get('day'), hours: get('hour'), minutes: get('minute') }
 }
 
-// Horizontal pixel offset of the "now" line within a chessboard grid's
-// scrollable content — undefined if today (in `timeZone`) isn't one of the
-// visible columns. Position within today's column is proportional to time of
-// day (00:00 → left edge, 24:00 → right edge).
+// Горизонтальное смещение в пикселях линии "сейчас" внутри прокручиваемого
+// содержимого сетки шахматки — undefined, если сегодняшний день (в `timeZone`)
+// не входит в число видимых колонок. Позиция внутри сегодняшней колонки
+// пропорциональна времени суток (00:00 → левый край, 24:00 → правый край).
 export function getNowLineOffsetPx(
   dayKeys: string[],
   cellWidth: number,

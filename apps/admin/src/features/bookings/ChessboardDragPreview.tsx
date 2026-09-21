@@ -8,12 +8,13 @@ interface ChessboardDragPreviewProps {
   drag: ChessboardDragState
 }
 
-// Rendered via a document.body portal (position: fixed, viewport
-// coordinates) rather than in-place inside the dragged block's own row —
-// that row's own overlay wrapper is an isolated stacking context (see
-// ChessboardGrid), so anything absolutely-positioned past its own vertical
-// bounds would render UNDER whichever row comes after it in the DOM, not
-// visibly on top the way a drag preview needs to while crossing rows.
+// Рендерится через портал document.body (position: fixed, координаты
+// вьюпорта), а не на месте внутри собственной строки перетаскиваемого блока
+// — обёртка-overlay этой строки — изолированный stacking context (см.
+// ChessboardGrid), поэтому всё, что абсолютно спозиционировано за её
+// собственными вертикальными границами, отрендерилось бы ПОД той строкой,
+// что идёт следующей в DOM, а не видимо поверх, как это нужно превью drag
+// при пересечении строк.
 export function ChessboardDragPreview({ drag }: ChessboardDragPreviewProps) {
   const { block, leftPx, topPx, widthPx, heightPx } = drag
   const paidAmount = (block.paidAmount ?? 0) + (block.serviceFeePaidAmount ?? 0)
@@ -34,10 +35,10 @@ export function ChessboardDragPreview({ drag }: ChessboardDragPreviewProps) {
         top: topPx,
         width: widthPx,
         height: heightPx,
-        // Below Mantine's own modal z-index (--mantine-z-index-modal: 200) —
-        // once dropped, the confirmation modal opens on top of this preview
-        // rather than the other way around, but still above the plain
-        // chessboard grid content (z-index up to ~10) while dragging.
+        // Ниже собственного z-index модалок Mantine (--mantine-z-index-modal:
+        // 200) — после drop модалка подтверждения открывается поверх этого
+        // превью, а не наоборот, но всё же выше обычного контента сетки
+        // шахматки (z-index до ~10) во время drag.
         zIndex: 150,
         pointerEvents: 'none',
         userSelect: 'none',

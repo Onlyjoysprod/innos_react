@@ -21,10 +21,11 @@ import { QueryErrorState } from '../../shared/ui/QueryErrorState'
 
 const gridColumns = '1.2fr 1.3fr 1.1fr 1fr 1fr 1fr'
 
-// paid_amount (manual) and service_fee_paid_amount are separate backend fields
-// (different money — owner's own vs the platform's service fee), summed here
-// only for this compact "paid/total" figure; the service fee still gets its
-// own dimmed line right below so it isn't hidden.
+// paid_amount (ручной) и service_fee_paid_amount — отдельные поля на backend
+// (разные деньги — собственные владельца vs сервисный сбор платформы),
+// суммируются здесь только ради этой компактной цифры "оплачено/итого";
+// сервисный сбор всё равно получает свою собственную приглушённую строку чуть
+// ниже, чтобы не быть скрытым.
 function formatPaidTotal(booking: Booking): string {
   const symbol = currencySymbol(booking.currency)
   const paid = Number(booking.paid_amount ?? 0) + Number(booking.service_fee_paid_amount ?? 0)
@@ -54,17 +55,18 @@ export function BookingsListPage() {
   const { data: me } = useV1UsersMeRetrieve()
   const actAsUserId = useActAsStore((state) => state.actAsUserId)
   const blockedForSuperuser = Boolean(me?.is_superuser) && !actAsUserId
-  // `blockedForSuperuser` reads false while `me` is still loading (unknown,
-  // not confirmed unblocked) — act-as-scoped queries need `Boolean(me)` too,
-  // or a superuser without a chosen owner fires them one beat too early and
-  // gets a 400 "X-Act-As-User header required".
+  // `blockedForSuperuser` даёт false, пока `me` ещё загружается (неизвестно,
+  // а не подтверждённо разблокировано) — запросам в рамках act-as тоже нужен
+  // `Boolean(me)`, иначе суперпользователь без выбранного владельца
+  // отправляет их на такт раньше и получает 400 "X-Act-As-User header required".
   const queriesEnabled = Boolean(me) && !blockedForSuperuser
 
-  // Deep link from a notification (see features/notifications/targetPath.ts)
-  // — the bookings list has no id-based filter param on the backend, so
-  // instead of the usual paginated query this fetches that one booking
-  // directly by id and shows it as a single-row "filtered" list. Cleared
-  // from the URL by the button below so a refresh/back-nav doesn't stick.
+  // Прямая ссылка из уведомления (см. features/notifications/targetPath.ts)
+  // — у списка бронирований нет параметра фильтра по id на backend, поэтому
+  // вместо обычного постраничного запроса это загружает конкретное
+  // бронирование напрямую по id и показывает его как "отфильтрованный" список
+  // из одной строки. Очищается из URL кнопкой ниже, чтобы не залипало при
+  // обновлении страницы/навигации назад.
   const [searchParams, setSearchParams] = useSearchParams()
   const bookingIdParam = searchParams.get('booking_id')
   const bookingIdFilter = bookingIdParam && Number.isFinite(Number(bookingIdParam)) ? Number(bookingIdParam) : undefined
@@ -153,9 +155,9 @@ export function BookingsListPage() {
     label: t(`bookings.status.${value}`),
   }))
 
-  // fullWidth: true inside the mobile filters Drawer (a vertical Stack,
-  // where each field should fill its full width) — false in the desktop
-  // toolbar Group, where the maw caps keep the row compact.
+  // fullWidth: true внутри мобильного Drawer с фильтрами (вертикальный Stack,
+  // где каждое поле должно занимать всю ширину) — false в десктопной toolbar
+  // Group, где ограничения maw держат строку компактной.
   const renderFilterFields = (fullWidth: boolean) => (
     <>
       <TextInput
@@ -289,7 +291,7 @@ export function BookingsListPage() {
           <>
             <LoadingOverlay visible={effectiveIsFetching} zIndex={100} overlayProps={{ blur: 1 }} />
 
-            {/* Desktop/tablet: grid "table" with a sticky header row */}
+            {/* Десктоп/планшет: grid-"таблица" с прилипающей строкой заголовка */}
             <Box visibleFrom="sm">
               <Box
                 style={{ ...stickyListHeaderStyle(toolbarHeight), display: 'grid', gridTemplateColumns: gridColumns }}
@@ -334,7 +336,7 @@ export function BookingsListPage() {
               ))}
             </Box>
 
-            {/* Mobile: card list instead of a cramped/scrolling table */}
+            {/* Мобильный: список карточек вместо тесной/скроллящейся таблицы */}
             <Stack gap="xs" hiddenFrom="sm">
               {displayedBookings.map((booking) => (
                 <BookingDetailsTrigger key={booking.id} bookingId={booking.id}>

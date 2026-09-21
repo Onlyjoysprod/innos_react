@@ -73,12 +73,13 @@ function createWidgetFormSchema(t: TFunction) {
 
 type WidgetFormValues = z.infer<ReturnType<typeof createWidgetFormSchema>>
 
-// defaultLanguage only matters for a brand-new widget (widget === undefined)
-// — the owner's own profile language, per the product decision that this is
-// a plain creation-time default, not a live inherit-from-owner relationship
-// like Hotel/Unit.language (see accounts.serializers' effective-settings
-// pattern) — once set, a widget's default_language is just a normal stored
-// field like any other.
+// defaultLanguage имеет значение только для совершенно нового виджета
+// (widget === undefined) — язык профиля самого владельца, согласно продуктовому
+// решению, что это просто дефолт на момент создания, а не живая связь
+// "наследовать от владельца", как у Hotel/Unit.language (см. паттерн
+// effective-settings в accounts.serializers) — после установки
+// default_language виджета становится обычным сохранённым полем, как любое
+// другое.
 function toFormValues(widget: Widget | undefined, defaultLanguage: string): WidgetFormValues {
   return {
     name: widget?.name ?? '',
@@ -110,9 +111,9 @@ export function WidgetFormModal({ opened, onClose, widget, onSuccess }: WidgetFo
   const { data: me } = useV1UsersMeRetrieve()
   const defaultLanguage = me?.language ?? DefaultLanguageEnum.ru
 
-  // The embed tab needs the freshest widget_key (regenerate_key changes it
-  // without touching the rest of the form) — mirror the prop into state so it
-  // can be updated locally, resetting whenever a different widget is opened.
+  // Вкладке embed нужен самый свежий widget_key (regenerate_key меняет его,
+  // не трогая остальную форму) — зеркалим проп в state, чтобы его можно было
+  // обновлять локально, со сбросом при открытии другого виджета.
   const [liveWidget, setLiveWidget] = useState(widget)
   if (widget?.id !== liveWidget?.id) {
     setLiveWidget(widget)
@@ -129,11 +130,11 @@ export function WidgetFormModal({ opened, onClose, widget, onSuccess }: WidgetFo
     values: toFormValues(widget, defaultLanguage),
   })
 
-  // Cancel/X/Escape/backdrop-click all funnel through this — the `values`
-  // option above only re-syncs the form when `widget` itself changes, so
-  // without an explicit reset() here, unsaved edits from a dismissed form
-  // would still be sitting in RHF's state the next time this same widget is
-  // reopened for editing.
+  // Cancel/X/Escape/клик по фону — всё сводится сюда: опция `values` выше
+  // пересинхронизирует форму только при изменении самого `widget`, поэтому
+  // без явного reset() здесь несохранённые правки из закрытой формы всё ещё
+  // сидели бы в состоянии RHF при следующем открытии этого же виджета на
+  // редактирование.
   const handleClose = () => {
     reset(toFormValues(widget, defaultLanguage))
     onClose()

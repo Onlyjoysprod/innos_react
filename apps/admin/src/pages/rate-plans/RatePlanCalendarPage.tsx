@@ -40,10 +40,10 @@ export function RatePlanCalendarPage() {
   const { data: me } = useV1UsersMeRetrieve()
   const actAsUserId = useActAsStore((state) => state.actAsUserId)
   const blockedForSuperuser = Boolean(me?.is_superuser) && !actAsUserId
-  // `blockedForSuperuser` reads false while `me` is still loading (unknown,
-  // not confirmed unblocked) — act-as-scoped queries need `Boolean(me)` too,
-  // or a superuser without a chosen owner fires them one beat too early and
-  // gets a 400 "X-Act-As-User header required".
+  // `blockedForSuperuser` возвращает false, пока `me` ещё загружается (неизвестно,
+  // а не подтверждённо разблокировано) — запросам, зависящим от act-as, тоже нужен `Boolean(me)`,
+  // иначе суперпользователь без выбранного владельца отправляет их на мгновение раньше
+  // и получает 400 «X-Act-As-User header required».
   const queriesEnabled = Boolean(me) && !blockedForSuperuser
 
   const { data: ratePlan, isLoading: isRatePlanLoading } = useV1RatePlansRetrieve(id, {
@@ -95,11 +95,11 @@ export function RatePlanCalendarPage() {
     noCategory: t('ratePlans.calendar.noCategoryGroupLabel'),
   })
 
-  // Pricing legend icons live once per row (next to the unit name) instead of
-  // repeated in every day cell — pricing_mode/use_child_pricing are rate-plan-
-  // wide settings, so every row on this page shares the same icon(s). Stacked
-  // vertically (adult over child) to line up with the adult/child prices,
-  // which are stacked the same way in each day cell.
+  // Иконки легенды ценообразования показываются один раз на строку (рядом с названием юнита),
+  // а не повторяются в каждой ячейке дня — pricing_mode/use_child_pricing являются
+  // настройками уровня rate-plan, поэтому все строки на этой странице используют одну и ту же иконку(и).
+  // Расположены вертикально (взрослый над ребёнком), чтобы совпадать с ценами взрослый/ребёнок,
+  // которые так же расположены в каждой ячейке дня.
   const showsTwoPrices = ratePlan?.pricing_mode === 'per_guest' && Boolean(ratePlan.use_child_pricing)
   const pricingIcon =
     showsTwoPrices ? (

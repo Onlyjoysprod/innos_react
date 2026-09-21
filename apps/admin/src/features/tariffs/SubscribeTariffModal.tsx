@@ -17,9 +17,10 @@ import { formatMoney } from '../../shared/utils/currency'
 import { useSyncEffect } from '../../shared/utils/useSyncEffect'
 import { useActivePaymentProviders, useInvalidateSubscriptionData, useSubscribeTariff } from './api'
 
-// Same window-can't-embed reasoning as the widget's own booking payment flow
-// (see WidgetBookingModal) — the stub/redirect provider opens payment_url in
-// its own tab and this polls the payment's own status instead of a return URL.
+// Та же логика "окно нельзя встроить", что и у собственного платёжного flow
+// бронирования виджета (см. WidgetBookingModal) — stub/redirect-провайдер
+// открывает payment_url в отдельной вкладке, а здесь опрашивается статус самого
+// платежа вместо return URL.
 const PAYMENT_POLL_INTERVAL_MS = 2500
 
 type Step = 'form' | 'awaitingPayment' | 'success' | 'error'
@@ -52,21 +53,22 @@ export function SubscribeTariffModal({
   const subscribeMutation = useSubscribeTariff()
   const invalidateSubscription = useInvalidateSubscriptionData()
 
-  // Renewal vs. replacement depends on the CURRENT tariff's plan, which
-  // dashboard stats doesn't expose (subscription.tariff is just a display
-  // name) — fetched here by id, same pattern as ProfilePage's own is_trial
-  // check. Only needed while an active subscription actually exists.
+  // Продление vs. замена зависит от плана ТЕКУЩЕГО тарифа, который dashboard
+  // stats не отдаёт (subscription.tariff — это просто отображаемое имя) —
+  // здесь он запрашивается по id, тот же паттерн, что и собственная проверка
+  // is_trial у ProfilePage. Нужно только пока реально существует активная подписка.
   const { data: me } = useV1UsersMeRetrieve()
   const currentTariffQuery = useV1TariffsRetrieve(me?.tariff ?? 0, {
     query: { enabled: opened && subscription.is_active && me?.tariff != null },
   })
 
-  // Unknown (still loading, or fetch failed — e.g. a manually-assigned
-  // tariff outside the public catalog) defaults to "different plan": the
-  // worse case here is a spurious reset warning, not a hidden real one.
+  // Неизвестное состояние (всё ещё загружается, или запрос не удался — например,
+  // тариф назначен вручную вне публичного каталога) по умолчанию считается
+  // "другим планом": худший случай здесь — ложное предупреждение о сбросе,
+  // а не скрытое настоящее.
   const isSamePlan = currentTariffQuery.data?.plan.id === tariff?.plan.id
-  // Trial time has no monetary value — warning about losing it only
-  // discourages the upgrade, so it's suppressed entirely while on trial.
+  // У trial-времени нет денежной ценности — предупреждение о его потере только
+  // отпугивает от апгрейда, поэтому оно полностью подавляется, пока действует trial.
   const leavingTrial = currentTariffQuery.data?.plan.is_trial ?? false
 
   const hasPrice = Number(tariff?.price ?? 0) > 0
@@ -79,13 +81,13 @@ export function SubscribeTariffModal({
     setStep('form')
     setPayment(null)
     setErrorMessage(null)
-    // Reset to "no pick yet" here — the sync-effect below fills in a default
-    // as soon as providers are available. Kept as two separate hooks because
-    // the auto-open flow (landing page -> ?tariff=) opens the modal the
-    // instant the page mounts, often before the separate payment-providers
-    // query resolves; a single hook keyed on [opened, tariff?.id] would fire
-    // too early and never get another chance to pick a default once data
-    // arrives.
+    // Здесь сбрасываем в "выбор ещё не сделан" — sync-эффект ниже подставит
+    // значение по умолчанию, как только появятся провайдеры. Оставлено как два
+    // отдельных хука, потому что flow автооткрытия (лендинг -> ?tariff=)
+    // открывает модальное окно сразу при монтировании страницы, часто раньше,
+    // чем разрешится отдельный запрос payment-providers; единый хук с ключом
+    // [opened, tariff?.id] сработал бы слишком рано и больше не получил бы шанса
+    // подставить значение по умолчанию, когда данные придут.
     setProviderId(null)
   })
 
@@ -96,10 +98,10 @@ export function SubscribeTariffModal({
     } else if (otherProviders[0]) {
       setProviderId(otherProviders[0].id)
     }
-    // providers.length (not the array/objects by reference) is what actually
-    // needs to retrigger this once the list finishes loading — the
-    // providerId!=null guard is what stops a later refetch from yanking an
-    // already-made selection back out.
+    // Именно providers.length (а не массив/объекты по ссылке) — то, что реально
+    // должно повторно запускать этот эффект после завершения загрузки списка —
+    // а защита providerId!=null не даёт последующему refetch выдернуть уже
+    // сделанный выбор обратно.
   })
 
   const pollingQuery = useV1PaymentsRetrieve(payment?.id ?? 0, {
@@ -109,12 +111,12 @@ export function SubscribeTariffModal({
     },
   })
 
-  // A genuine polling-reaction effect (subscribing to pollingQuery's
-  // external-store updates), not a prop-change reset — kept as a real
-  // effect rather than the render-time useSyncEffect pattern used elsewhere
-  // in this file, since splitting the setState calls from invalidateSubscription()
-  // would leave the latter unable to tell, after commit, whether `step` had
-  // already moved on to 'success' via a render-time update.
+  // Настоящий эффект-реакция на опрос (подписка на обновления внешнего стора
+  // pollingQuery), а не сброс по изменению props — оставлен как настоящий
+  // эффект, а не паттерн useSyncEffect времени рендера, используемый в остальном
+  // файле, потому что разделение вызовов setState и invalidateSubscription()
+  // лишило бы последний возможности узнать после коммита, не перешёл ли уже
+  // `step` в 'success' через обновление времени рендера.
   useEffect(() => {
     const polled = pollingQuery.data
     if (step !== 'awaitingPayment' || !polled) return
@@ -146,8 +148,8 @@ export function SubscribeTariffModal({
   const handleSubmit = async () => {
     setErrorMessage(null)
     try {
-      // Free tariffs skip provider choice entirely — go straight to Balance
-      // (0 is always "affordable"), no payment step for the user to see.
+      // Бесплатные тарифы полностью пропускают выбор провайдера — идут сразу
+      // на Balance (0 всегда "по карману"), пользователь не видит шаг оплаты.
       const chosenProviderId = hasPrice ? providerId : (balanceProvider?.id ?? null)
       const result = await subscribeMutation.mutateAsync({
         id: tariff.id,

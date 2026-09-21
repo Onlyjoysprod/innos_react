@@ -10,11 +10,12 @@ interface MonthNavHoldRingProps {
   hold: MonthNavHoldState
 }
 
-// Portal + fixed positioning (viewport coordinates, anchored to the
-// chevron's own rect) rather than rendering inline next to the button —
-// keeps it independent of whatever stacking context the chevron sits in,
-// and lets it sit at a z-index above the floating drag preview (150) so a
-// booking dragged over the chevron never covers its own progress ring.
+// Portal + фиксированное позиционирование (координаты viewport, привязка
+// к rect самого шеврона), а не рендер инлайн рядом с кнопкой — это не
+// зависит от того, в каком stacking context находится шеврон, и позволяет
+// разместить кольцо на z-index выше плавающего превью перетаскивания (150),
+// чтобы бронирование, перетаскиваемое над шевроном, никогда не перекрывало
+// собственное кольцо прогресса.
 export function MonthNavHoldRing({ hold }: MonthNavHoldRingProps) {
   const { rect, progress } = hold
   const centerX = rect.left + rect.width / 2
@@ -51,9 +52,10 @@ export function MonthNavHoldRing({ hold }: MonthNavHoldRingProps) {
         strokeLinecap="round"
         strokeDasharray={CIRCUMFERENCE}
         strokeDashoffset={CIRCUMFERENCE * (1 - progress)}
-        // The underlying progress value only updates once per drag tick
-        // (TICK_INTERVAL_MS) — this interpolates between those steps so the
-        // fill reads as continuous motion instead of visibly jumping.
+        // Базовое значение progress обновляется только раз за тик
+        // перетаскивания (TICK_INTERVAL_MS) — это интерполирует между
+        // этими шагами, чтобы заполнение воспринималось как непрерывное
+        // движение, а не заметные скачки.
         style={{ transition: 'stroke-dashoffset 60ms linear' }}
       />
     </svg>,

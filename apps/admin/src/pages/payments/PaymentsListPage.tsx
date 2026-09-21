@@ -64,8 +64,8 @@ const gridColumns = '1.3fr 1.2fr 1fr 1fr 1.3fr 150px'
 
 const RETRYABLE_STATUSES = new Set<string>([PaymentStatusEnum.created, PaymentStatusEnum.failed])
 const CANCELABLE_STATUSES = new Set<string>([PaymentStatusEnum.created, PaymentStatusEnum.pending])
-// Real refund (manual only — service_fee is 403 for a plain owner, see
-// useRefundPayment's comment in features/payments/api.ts).
+// Настоящий возврат (только manual — service_fee даёт 403 обычному владельцу,
+// см. комментарий useRefundPayment в features/payments/api.ts).
 const REFUNDABLE_STATUSES = new Set<string>([
   PaymentStatusEnum.paid,
   PaymentStatusEnum.refund_pending,
@@ -99,15 +99,15 @@ export function PaymentsListPage() {
   const { data: me } = useV1UsersMeRetrieve()
   const actAsUserId = useActAsStore((state) => state.actAsUserId)
   const blockedForSuperuser = Boolean(me?.is_superuser) && !actAsUserId
-  // `blockedForSuperuser` reads false while `me` is still loading (unknown,
-  // not confirmed unblocked) — act-as-scoped queries need `Boolean(me)` too,
-  // or a superuser without a chosen owner fires them one beat too early and
-  // gets a 400 "X-Act-As-User header required".
+  // `blockedForSuperuser` даёт false, пока `me` ещё загружается (неизвестно,
+  // а не подтверждённо разблокировано) — запросам в рамках act-as тоже нужен
+  // `Boolean(me)`, иначе суперпользователь без выбранного владельца
+  // отправляет их на такт раньше и получает 400 "X-Act-As-User header required".
   const queriesEnabled = Boolean(me) && !blockedForSuperuser
 
-  // Deep link from a notification (see features/notifications/targetPath.ts)
-  // — booking_id is a real, already-supported filter, independent of the
-  // visible "booking number" text field above.
+  // Прямая ссылка из уведомления (см. features/notifications/targetPath.ts)
+  // — booking_id является настоящим, уже поддерживаемым фильтром, независимым
+  // от видимого текстового поля "номер бронирования" выше.
   const [searchParams, setSearchParams] = useSearchParams()
   const bookingIdParam = searchParams.get('booking_id')
   const bookingIdFilter = bookingIdParam && Number.isFinite(Number(bookingIdParam)) ? Number(bookingIdParam) : undefined
@@ -188,11 +188,11 @@ export function PaymentsListPage() {
     })
   }
 
-  // Superuser-only: actually executes the service_fee refund (POST /refund/,
-  // same call as handleRefund) once support has reviewed the owner's request
-  // from handleRequestRefund. Real money moves through the acquiring provider
-  // here, unlike the manual-payment refund's pure bookkeeping — hence the
-  // different confirmation copy.
+  // Только для суперпользователя: реально исполняет возврат service_fee
+  // (POST /refund/, тот же вызов, что и handleRefund), после того как
+  // поддержка рассмотрела запрос владельца из handleRequestRefund. Здесь
+  // настоящие деньги проходят через эквайринг-провайдера, в отличие от чисто
+  // бухгалтерского возврата manual-платежа — отсюда другой текст подтверждения.
   const handleApproveRefund = (payment: Payment) => {
     modals.openConfirmModal({
       title: t('payments.list.approveRefundConfirmTitle'),
@@ -302,9 +302,10 @@ export function PaymentsListPage() {
     </Group>
   )
 
-  // Status only flips to `refunded` once refunded_amount fully covers amount —
-  // a partial refund stays `paid` (no separate "partially refunded" status by
-  // design), so this compares the two amounts directly rather than trusting status.
+  // Статус переключается на `refunded` только когда refunded_amount полностью
+  // покрывает amount — частичный возврат остаётся `paid` (отдельного статуса
+  // "частично возвращено" по дизайну нет), поэтому здесь сравниваются сами
+  // суммы напрямую, а не статус.
   const renderRefundInfo = (payment: Payment) => {
     const refunded = Number(payment.refunded_amount ?? 0)
     if (refunded <= 0) return null
@@ -319,9 +320,9 @@ export function PaymentsListPage() {
     )
   }
 
-  // fullWidth: true inside the mobile filters Drawer (a vertical Stack,
-  // where each field should fill its full width) — false in the desktop
-  // toolbar Group, where the maw caps keep the row compact.
+  // fullWidth: true внутри мобильного Drawer с фильтрами (вертикальный Stack,
+  // где каждое поле должно занимать всю ширину) — false в десктопной toolbar
+  // Group, где ограничения maw держат строку компактной.
   const renderFilterFields = (fullWidth: boolean) => (
     <>
       <Select
@@ -400,11 +401,11 @@ export function PaymentsListPage() {
             }}
           >
             <Stack gap="sm" pb="sm">
-              {/* Filters (desktop) / filter icon (mobile) on the left, CSV
-                  export pinned to the far right via marginLeft: auto — that
-                  (not justify="space-between") is what keeps it right-aligned
-                  even in the bookingIdFilter case below, where it's the only
-                  visible item in this row. */}
+              {/* Фильтры (десктоп) / иконка фильтра (мобильный) слева, экспорт
+                  CSV прижат к правому краю через marginLeft: auto — именно это
+                  (а не justify="space-between") держит его выровненным вправо
+                  даже в случае bookingIdFilter ниже, где это единственный
+                  видимый элемент в этой строке. */}
               <Group wrap="wrap" gap="sm">
                 <ActionIcon
                   variant="default"
@@ -461,7 +462,7 @@ export function PaymentsListPage() {
               <>
                 <LoadingOverlay visible={isFetching} zIndex={100} overlayProps={{ blur: 1 }} />
 
-            {/* Desktop/tablet: grid "table" with a sticky header row */}
+            {/* Десктоп/планшет: grid-"таблица" с прилипающей строкой заголовка */}
             <Box visibleFrom="sm">
               <Box
                 style={{
@@ -537,7 +538,7 @@ export function PaymentsListPage() {
               ))}
             </Box>
 
-            {/* Mobile: card list instead of a cramped/scrolling table */}
+            {/* Мобильный: список карточек вместо тесной/скроллящейся таблицы */}
             <Stack gap="xs" hiddenFrom="sm">
               {data?.results.map((payment) => (
                 <Card key={payment.id} withBorder padding="sm">

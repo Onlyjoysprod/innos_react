@@ -1,19 +1,20 @@
-// Mirrors bookings.utils.get_effective_child_settings on the backend: nearest
-// explicitly-configured level along Unit -> UnitCategory -> Hotel -> Owner (a
-// level counts as configured once its child_price_age_from is set). Kept in
-// sync with the backend chain rather than calling it, since every level's
-// fields are already plain, fully-typed serializer fields the admin app
-// fetches anyway (unlike the widget's separate, untyped WidgetUnitChildPricing
-// endpoint, which isn't reachable from this app).
+// Отражает bookings.utils.get_effective_child_settings на бэкенде: ближайший
+// явно настроенный уровень по цепочке Unit -> UnitCategory -> Hotel -> Owner
+// (уровень считается настроенным, как только установлен его child_price_age_from).
+// Поддерживается в синхронизации с цепочкой бэкенда, а не вызовом её напрямую,
+// так как поля каждого уровня и так уже обычные, полностью типизированные поля
+// сериализатора, которые admin-приложение и так загружает (в отличие от отдельного,
+// нетипизированного endpoint'а WidgetUnitChildPricing у виджета, который недоступен
+// из этого приложения).
 //
-// When nothing is configured anywhere, this deliberately does NOT try to
-// mirror the backend's own fallback constant (core.constants.
-// DEFAULT_MAX_CHILD_AGE) — duplicating that number here would silently drift
-// if it ever changes there. FALLBACK_CEILING below is just a generous,
-// UI-only upper bound for the age dropdown; the backend's own validation
-// (BookingGuest.clean()/BookingSerializer.validate(), 0..get_max_child_age())
-// is the real source of truth and will surface the actual limit in its error
-// message if a picked age turns out to be too old.
+// Когда нигде ничего не настроено, это намеренно НЕ пытается отразить собственную
+// резервную константу бэкенда (core.constants.DEFAULT_MAX_CHILD_AGE) — дублирование
+// этого числа здесь незаметно разошлось бы, если оно там когда-нибудь изменится.
+// FALLBACK_CEILING ниже — это просто щедрая, чисто UI-шная верхняя граница для
+// выпадающего списка возраста; настоящий источник истины — собственная валидация
+// бэкенда (BookingGuest.clean()/BookingSerializer.validate(), 0..get_max_child_age()),
+// и она покажет реальный лимит в своём сообщении об ошибке, если выбранный возраст
+// окажется слишком большим.
 const FALLBACK_CEILING = 17
 
 export interface ChildAgeLevel {

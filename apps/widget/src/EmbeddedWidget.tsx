@@ -7,16 +7,16 @@ interface EmbeddedWidgetProps {
   widgetKey: string
 }
 
-// Only known from the host page's own `data-innos-widget` attribute — unlike
-// apps/admin (which already has an authenticated `Widget` object in hand
-// from /api/v1/widget-configs/), the real embed only ever gets the PUBLIC
-// config. `WidgetPublicConfigSerializer` is a deliberately different,
-// narrower shape (widget/serializers.py) — no `id`/`hotels`/`units`/
-// `allowed_domains`/etc, but it does carry every field
-// WidgetLivePreview/WidgetCatalogGrid actually read (see
-// WidgetPreviewSource), plus `default_language` for the language this widget
-// renders in (fixed per-widget, see WidgetI18nProvider — never
-// browser-detected, never switchable from inside the widget itself).
+// Известно только из атрибута `data-innos-widget` самой хост-страницы — в отличие
+// от apps/admin (у которого уже есть аутентифицированный объект `Widget`,
+// полученный из /api/v1/widget-configs/), реальный embed всегда получает только ПУБЛИЧНЫЙ
+// конфиг. `WidgetPublicConfigSerializer` — намеренно другая,
+// более узкая форма (widget/serializers.py) — без `id`/`hotels`/`units`/
+// `allowed_domains`/и т.д., но она несёт все поля,
+// которые реально читают WidgetLivePreview/WidgetCatalogGrid (см.
+// WidgetPreviewSource), плюс `default_language` — язык, на котором этот виджет
+// отображается (зафиксирован для каждого виджета, см. WidgetI18nProvider — никогда
+// не определяется браузером, никогда не переключается изнутри самого виджета).
 export function EmbeddedWidget({ widgetKey }: EmbeddedWidgetProps) {
   const configQuery = useWidgetConfigRetrieve(widgetKey)
 

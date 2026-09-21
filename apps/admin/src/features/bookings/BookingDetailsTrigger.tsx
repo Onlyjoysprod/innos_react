@@ -6,9 +6,9 @@ interface BookingDetailsTriggerProps {
   children: ReactNode
 }
 
-// Opens the same booking details/actions overlay as BookingBlock.tsx's
-// chessboard block — factored out here so the bookings list page can open it
-// from a plain row instead of duplicating this state management.
+// Открывает тот же overlay с деталями/действиями брони, что и блок шахматки
+// из BookingBlock.tsx — вынесено сюда, чтобы страница списка броней могла
+// открывать его из обычной строки, не дублируя это управление состоянием.
 export function BookingDetailsTrigger({ bookingId, children }: BookingDetailsTriggerProps) {
   const [opened, setOpened] = useState(false)
 

@@ -14,22 +14,22 @@ interface GuestSlotFormProps {
   bookingId: number
   isChild: boolean
   childAge?: number
-  // Present when this slot already has a linked Guest profile — submits go
-  // through PATCH instead of create+attach.
+  // Присутствует, когда у этого слота уже есть привязанный профиль Guest —
+  // отправка идёт через PATCH вместо create+attach.
   existingGuest?: Guest
-  // Present when a BookingGuest row already exists for this slot even without
-  // a profile yet (age-only child) — filling it in swaps the row via
-  // remove_guest + add_guest, since there's no "attach guest to existing
-  // booking_guest row" endpoint.
+  // Присутствует, когда строка BookingGuest для этого слота уже существует
+  // даже без профиля пока (ребёнок только с возрастом) — заполнение
+  // подменяет строку через remove_guest + add_guest, поскольку нет
+  // эндпоинта "привязать гостя к существующей строке booking_guest".
   existingBookingGuestId?: number
-  // Whether this slot is the booking's contact guest (BookingGuest.is_main)
-  // — only ever true for adults with an existingBookingGuestId. Drives
-  // whether email/phone are required here and whether the "Контактный
-  // гость" switch is checked.
+  // Является ли этот слот контактным гостем брони (BookingGuest.is_main) —
+  // истинно только для взрослых с existingBookingGuestId. Определяет,
+  // обязательны ли здесь email/phone, и включён ли переключатель
+  // "Контактный гость".
   isMain?: boolean
-  // Present (and only then) when this row can be deleted outright — the main
-  // guest can't be removed (backend rejects it), and not-yet-created blank
-  // slots have nothing to delete.
+  // Присутствует (и только тогда), когда эту строку можно полностью
+  // удалить — главного гостя удалить нельзя (backend отклоняет), а у ещё не
+  // созданных пустых слотов нечего удалять.
   onDelete?: () => void
   onSaved: () => void
 }
@@ -67,16 +67,17 @@ export function GuestSlotForm({
   const removeGuestMutation = useRemoveGuest(bookingId)
   const setMainGuestMutation = useSetMainGuest(bookingId)
 
-  // Email/phone are only mandatory for the booking's contact guest
-  // (backend: BookingGuest.clean()) — everyone else may leave them blank,
-  // and children don't have these fields at all.
+  // Email/phone обязательны только для контактного гостя брони (backend:
+  // BookingGuest.clean()) — все остальные могут оставить их пустыми, а у
+  // детей этих полей вообще нет.
   const contactRequired = !isChild && isMain
   const isValid = Boolean(firstName.trim() && lastName.trim() && (!contactRequired || (email.trim() && phone.trim())))
   const canBecomeMain = !isChild && existingBookingGuestId != null
-  // Deliberately reads the last-SAVED guest record, not the live form
-  // state — set_main_guest checks the DB row (backend: BookingViewSet.
-  // set_main_guest), so an unsaved edit here shouldn't make the switch look
-  // enabled when the actual guest still lacks contact info server-side.
+  // Намеренно читает последнюю СОХРАНЁННУЮ запись гостя, а не живое
+  // состояние формы — set_main_guest проверяет строку в БД (backend:
+  // BookingViewSet.set_main_guest), поэтому несохранённое изменение здесь
+  // не должно делать переключатель выглядящим включаемым, когда у
+  // реального гостя на сервере всё ещё нет контактной информации.
   const hasContactInfo = Boolean(existingGuest?.email?.trim() && existingGuest?.phone?.trim())
 
   const guestPayload = {
@@ -136,8 +137,9 @@ export function GuestSlotForm({
   }))
 
   const handleDelete = () => {
-    // Nothing filled in yet — an empty form has no real data to lose, so
-    // skip the "are you sure" step entirely.
+    // Пока ничего не заполнено — у пустой формы нет реальных данных,
+    // которые можно потерять, поэтому шаг "вы уверены" полностью
+    // пропускается.
     if (!existingGuest) {
       onDelete?.()
       return
@@ -168,12 +170,13 @@ export function GuestSlotForm({
                 size="xs"
                 label={t('bookings.guestData.mainGuestLabel')}
                 checked={isMain}
-                // Deliberately NOT disabled when already main — Mantine renders
-                // a disabled Switch in muted grey regardless of checked state,
-                // which made it impossible to visually tell who the current
-                // contact guest was. Left enabled here (clicking it is a no-op,
-                // see handleSetMain's isMain guard) so it keeps its normal "on"
-                // color instead.
+                // Намеренно НЕ disabled, когда уже main — Mantine рендерит
+                // отключённый Switch приглушённым серым независимо от
+                // состояния checked, из-за чего было невозможно визуально
+                // понять, кто сейчас контактный гость. Здесь оставлено
+                // включённым (клик по нему — no-op, см. проверку isMain в
+                // handleSetMain), чтобы вместо этого сохранялся обычный цвет
+                // "вкл".
                 disabled={!isMain && (!canBecomeMain || !hasContactInfo || setMainGuestMutation.isPending)}
                 onChange={handleSetMain}
               />

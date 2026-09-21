@@ -4,8 +4,9 @@ import { useTranslation } from 'react-i18next'
 interface TariffUsageBadgeProps {
   label: string
   current: number | undefined
-  // undefined/null means the plan doesn't cap this resource — nothing is
-  // rendered, same convention TariffCard uses to hide unset max_* fields.
+  // undefined/null означает, что план не ограничивает этот ресурс — ничего не
+  // рендерится, та же конвенция, которую TariffCard использует, чтобы скрывать
+  // неустановленные поля max_*.
   limit: number | null | undefined
 }
 

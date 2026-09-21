@@ -1,27 +1,27 @@
 import { Notifications, notifications as mantineNotifications, type NotificationData } from '@mantine/notifications'
 import { useNotificationHistoryStore } from './notificationHistoryStore'
 
-// Drop-in replacement for '@mantine/notifications' — same show/hide/update/
-// clean API, but show() also archives the toast into a persisted last-50
-// local history (see notificationHistoryStore) and pulses the header bell
-// icon once the toast actually closes. Every call site in the app imports
-// `notifications`/`Notifications` from this module instead of the Mantine
-// package directly, so no call site needs to change its own code.
+// Прямая замена для '@mantine/notifications' — тот же API show/hide/update/
+// clean, но show() также архивирует тост в персистентную локальную историю
+// последних 50 (см. notificationHistoryStore) и пульсирует иконку колокольчика
+// в шапке, как только тост реально закрывается. Все места вызова в приложении
+// импортируют `notifications`/`Notifications` из этого модуля вместо пакета
+// Mantine напрямую, так что ни одному месту вызова не нужно менять свой код.
 export { Notifications }
 
 export const notifications = {
   ...mantineNotifications,
   show: (data: NotificationData): string => {
-    // The real toast is the important, user-visible part — show it first, so
-    // callers relying on "notify then do the next thing" (close a modal,
-    // refetch, navigate) in the same handler are never at the mercy of the
-    // archiving step below. That step is local bookkeeping only, wrapped so
-    // nothing it does — now or after a future change — can ever throw back
-    // into this call and abort whatever the caller does next (see the
-    // crypto.randomUUID incident this replaced: a secure-context-only API
-    // used for a purely local id, which threw and silently swallowed every
-    // onClose()/state-update chained after notifications.show() on any
-    // plain-HTTP deploy).
+    // Настоящий тост — это важная, видимая пользователю часть — показываем его первым,
+    // чтобы вызывающий код, полагающийся на «уведомить, затем сделать следующее»
+    // (закрыть модалку, перезапросить данные, перейти) в том же обработчике, никогда
+    // не зависел от шага архивирования ниже. Этот шаг — чисто локальный учёт, обёрнутый
+    // так, что ничто в нём — ни сейчас, ни после будущих изменений — не может выбросить
+    // исключение обратно в этот вызов и прервать то, что делает вызывающий код дальше
+    // (см. инцидент с crypto.randomUUID, который это заменило: API, доступный только
+    // в безопасном контексте, использовался для чисто локального id, что вызывало
+    // исключение и незаметно проглатывало каждую цепочку onClose()/обновление состояния
+    // после notifications.show() на любом обычном HTTP-деплое).
     const id = mantineNotifications.show({
       ...data,
       onClose: (props) => {
@@ -38,8 +38,8 @@ export const notifications = {
           color: typeof data.color === 'string' ? data.color : undefined,
         })
       } catch {
-        // Best-effort — losing one history entry is fine, breaking the
-        // caller's own success handling is not.
+        // Best-effort — потеря одной записи истории допустима, а поломка
+        // собственной обработки успеха вызывающим кодом — нет.
       }
     }
 

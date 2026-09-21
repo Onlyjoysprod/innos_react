@@ -1,18 +1,18 @@
 import type { CSSProperties } from 'react'
 
 /**
- * Sticky offset for grid-based list headers. Deliberately NOT implemented
- * with an HTML <table>/<thead> + horizontally-scrolling wrapper:
- * Table.ScrollContainer forces overflow-x: auto, and per the CSS overflow
- * spec that silently coerces overflow-y to auto too, turning the wrapper
- * into an unwanted sticky-positioning containing block — the sticky header
- * then sticks relative to that wrapper instead of the page.
+ * Смещение sticky для заголовков списков на основе grid. Намеренно НЕ реализовано
+ * через HTML <table>/<thead> + горизонтально прокручиваемую обёртку:
+ * Table.ScrollContainer принудительно ставит overflow-x: auto, а согласно спецификации
+ * CSS overflow это незаметно приводит и overflow-y к auto, превращая обёртку
+ * в нежелательный containing block для sticky-позиционирования — прилипающий
+ * заголовок тогда прилипает относительно этой обёртки, а не страницы.
  */
-// columnGap must match listGridRowStyle's below — the header and each body
-// row are separate CSS Grid containers (see the doc comment above on why),
-// so `fr` columns are computed independently per row. Without the same gap
-// reserved on both, the header's tracks come out proportionally wider than
-// the body's and drift further right column by column.
+// columnGap должен совпадать с listGridRowStyle ниже — заголовок и каждая строка тела
+// являются отдельными CSS Grid-контейнерами (см. doc-комментарий выше почему),
+// поэтому колонки `fr` вычисляются независимо для каждой строки. Без одинакового
+// зазора, зарезервированного в обоих, треки заголовка получаются пропорционально
+// шире, чем у тела, и расходятся всё дальше вправо от колонки к колонке.
 export function stickyListHeaderStyle(offsetPx: number): CSSProperties {
   return {
     position: 'sticky',

@@ -8,23 +8,23 @@ interface WidgetAvailabilityScope {
   unitId?: number
   hotelId?: number
   categoryId?: number
-  /** The guest's picked check-in date, if any — unlocks the checkout-mode query. */
+  /** Выбранная гостем дата заезда, если есть — открывает запрос в режиме checkout. */
   checkIn?: string | null
-  /** The guest's picked check-out date, if any — only used to re-validate the selection below. */
+  /** Выбранная гостем дата выезда, если есть — используется только для повторной проверки выбора ниже. */
   checkOut?: string | null
-  /** mode=checkin filter — narrow to dates where early check-in is open. */
+  /** Фильтр mode=checkin — сужает до дат, на которые открыт ранний заезд. */
   earlyCheckin?: boolean
-  /** mode=checkout filter — narrow to dates where late checkout is open. */
+  /** Фильтр mode=checkout — сужает до дат, на которые открыт поздний выезд. */
   lateCheckout?: boolean
-  /** Skip both requests entirely — e.g. a catalog widget with no date field to highlight. */
+  /** Полностью пропустить оба запроса — например, для виджета каталога без поля даты для подсветки. */
   enabled?: boolean
   /**
-   * Fires once fresh availability data shows the current checkIn/checkOut is
-   * no longer valid — e.g. flipping the early-checkin/late-checkout toggle
-   * changed what's open on those specific days. Only fires on an actual
-   * mismatch (checked against real query results, not a "did something
-   * change" guess), so it's safe to always pass and won't clear a selection
-   * a toggle flip didn't actually affect.
+   * Срабатывает, как только свежие данные доступности показывают, что текущий
+   * checkIn/checkOut больше не валиден — например, переключение тумблера раннего
+   * заезда/позднего выезда изменило то, что открыто в эти конкретные дни. Срабатывает только
+   * при реальном несовпадении (проверяется по реальным результатам запроса, а не по догадке
+   * "что-то изменилось"), поэтому его безопасно передавать всегда — он не сбросит выбор,
+   * на который переключение тумблера на самом деле не повлияло.
    */
   onSelectionInvalid?: () => void
 }
@@ -36,15 +36,15 @@ function useUnavailableDates(widgetKey: string, params: WidgetAvailabilityRetrie
 }
 
 /**
- * Backend note: check-in and check-out validity are genuinely different
- * computations, not the same set reused — a date can be blocked as check-in
- * (a neighboring booking already starts there) while still valid as
- * check-out (this guest just leaves before that neighbor's standard arrival
- * time). So this runs two independent queries rather than switching one
- * query's mode by selection phase: checkin-mode always (once `enabled`),
- * checkout-mode additionally once `checkIn` is picked — kept alive even
- * after `checkOut` is also picked, so a later early/late toggle flip can
- * still re-validate both ends of an already-complete selection.
+ * Заметка про бэкенд: валидность даты заезда и даты выезда — это по-настоящему разные
+ * вычисления, а не переиспользование одного и того же набора — дата может быть заблокирована как заезд
+ * (там уже начинается соседняя бронь), но всё ещё валидна как
+ * выезд (этот гость как раз уезжает до стандартного времени прибытия того
+ * соседа). Поэтому здесь выполняются два независимых запроса, а не переключение режима
+ * одного запроса по фазе выбора: режим checkin всегда (как только `enabled`),
+ * режим checkout дополнительно, как только выбран `checkIn` — остаётся живым даже
+ * после того, как выбран и `checkOut`, чтобы более позднее переключение тумблера раннего/позднего
+ * могло заново провалидировать оба конца уже завершённого выбора.
  */
 export function useWidgetAvailability(widgetKey: string, scope: WidgetAvailabilityScope = {}) {
   const enabled = scope.enabled ?? true
@@ -83,10 +83,10 @@ export function useWidgetAvailability(widgetKey: string, scope: WidgetAvailabili
     enabled && Boolean(scope.checkIn),
   )
 
-  // Re-checked whenever fresh data arrives for either query (i.e. whenever a
-  // toggle flip actually resolves) — deliberately depends on the query
-  // results themselves, not on the checkIn/checkOut values, so this never
-  // fires just because the guest is mid-picking a new range.
+  // Перепроверяется при поступлении свежих данных для любого из запросов (то есть каждый раз,
+  // когда переключение тумблера реально разрешается) — намеренно зависит от самих результатов
+  // запросов, а не от значений checkIn/checkOut, поэтому это никогда не срабатывает
+  // просто потому, что гость посреди выбора нового диапазона.
   useEffect(() => {
     if (!scope.onSelectionInvalid || !scope.checkIn) return
     const checkInBlocked = checkin.dates.has(scope.checkIn)
@@ -94,28 +94,28 @@ export function useWidgetAvailability(widgetKey: string, scope: WidgetAvailabili
     if (checkInBlocked || checkOutBlocked) {
       scope.onSelectionInvalid()
     }
-    // Intentionally scoped to the two data sets — see comment above.
+    // Намеренно ограничено этими двумя наборами данных — см. комментарий выше.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [checkin.data, checkout.data])
 
   const isSelectingCheckout = Boolean(scope.checkIn) && !scope.checkOut
   const inWindow = (date: string, from: string, to: string) => date >= from && date <= to
 
-  // A date outside the fetched window (before check-in on the checkout side,
-  // or simply beyond the year-long horizon on either side) means "we have no
-  // data saying this is fine" — treat as blocked, not as silently enabled.
-  // Checkout additionally can never land on or before check-in itself
-  // (zero/negative-night stay), which the backend isn't asked to police.
+  // Дата за пределами загруженного окна (до заезда на стороне выезда,
+  // или просто за годовым горизонтом с любой стороны) означает "у нас нет
+  // данных, что это нормально" — считаем заблокированной, а не молча разрешённой.
+  // Кроме того, выезд никогда не может оказаться на дате заезда или раньше неё
+  // (проживание с нулём/отрицательным числом ночей), что бэкенд не просят контролировать.
   const isAvailable = (date: string) => {
     if (isSelectingCheckout) {
-      // The check-in date itself stays clickable (not excluded) even though
-      // it's not a real checkout candidate — @mantine/dates' own range logic
-      // (useDatesState.onDateChange) already resets the selection to
-      // [null, null] when the same date is clicked again while picking a
-      // check-out, but only if the day isn't rendered `disabled`. Excluding
-      // it here would silently swallow that click and force the guest to
-      // finish picking a check-out (or close/reopen the field) just to
-      // restart from a different check-in.
+      // Сама дата заезда остаётся кликабельной (не исключается), даже несмотря на то,
+      // что это не настоящий кандидат на выезд — собственная логика диапазонов @mantine/dates
+      // (useDatesState.onDateChange) уже сбрасывает выбор до
+      // [null, null] при повторном клике на ту же дату во время выбора
+      // выезда, но только если день не отрендерен `disabled`. Исключение
+      // её здесь молча проглотило бы этот клик и заставило бы гостя
+      // сначала завершить выбор выезда (или закрыть/открыть поле заново), просто чтобы
+      // начать заново с другой даты заезда.
       if (date === scope.checkIn) return true
       if (date < scope.checkIn!) return false
       return inWindow(date, checkoutDateFrom, checkoutDateTo) && !checkout.dates.has(date)
@@ -126,8 +126,8 @@ export function useWidgetAvailability(widgetKey: string, scope: WidgetAvailabili
   return {
     excludeDate: (date: string) => !isAvailable(date),
     getDayProps: (date: string) => {
-      // The picked endpoint(s) get a solid fill — distinct from plain
-      // "available" days — same green family, just a stronger shade.
+      // Выбранная конечная точка (точки) получает сплошную заливку — отличную от обычных
+      // "доступных" дней — тот же зелёный оттенок, просто более насыщенный.
       if (date === scope.checkIn || date === scope.checkOut) {
         return { style: { backgroundColor: 'var(--mantine-color-green-6)', color: 'var(--mantine-color-white)' } }
       }

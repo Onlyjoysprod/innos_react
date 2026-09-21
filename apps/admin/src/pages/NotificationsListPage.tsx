@@ -10,7 +10,7 @@ import { notificationTargetPath } from '../features/notifications/targetPath'
 import { extractErrorMessage } from '../shared/api/error'
 import { QueryErrorState } from '../shared/ui/QueryErrorState'
 
-// Matches the backend's default PageNumberPagination PAGE_SIZE (innos/settings.py).
+// Соответствует дефолтному PAGE_SIZE PageNumberPagination на backend (innos/settings.py).
 const PAGE_SIZE = 20
 
 export function NotificationsListPage() {

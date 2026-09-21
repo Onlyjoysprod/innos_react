@@ -20,10 +20,11 @@ import {
 import { useQueryClient } from '@tanstack/react-query'
 import { toIsoDate } from '../../shared/utils/date'
 
-// The backend now has correct @extend_schema on all 8 custom RatePlan
-// actions (fixed 2026-07-17) — the generated hooks/types below are fully
-// trustworthy, no hand-rolled httpClient calls needed anymore. This file
-// only adds the thin invalidation wiring the generated hooks don't carry.
+// Теперь у backend есть корректный @extend_schema на всех 8 кастомных действиях
+// RatePlan (исправлено 2026-07-17) — сгенерированные хуки/типы ниже полностью
+// заслуживают доверия, вручную написанные вызовы httpClient больше не нужны.
+// Этот файл лишь добавляет тонкую обвязку инвалидации, которую не несут
+// сгенерированные хуки.
 
 export { useV1RatePlansCalendarRetrieve as useRatePlanCalendar } from '@innos/api'
 

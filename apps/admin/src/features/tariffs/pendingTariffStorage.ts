@@ -1,8 +1,8 @@
-// Registration has no way to remember a chosen paid tariff on the backend
-// (RegisterSerializer discards it — registration always ends up on the
-// default trial). So the frontend remembers intent client-side instead:
-// the registration form stores it here right before submitting, and the
-// post-login welcome prompt consumes it exactly once (first login only).
+// У регистрации нет способа запомнить выбранный платный тариф на backend
+// (RegisterSerializer его отбрасывает — регистрация всегда заканчивается
+// стандартным trial). Поэтому frontend вместо этого запоминает намерение на
+// клиенте: форма регистрации сохраняет его здесь прямо перед отправкой, а
+// welcome-prompt после логина потребляет его ровно один раз (только при первом логине).
 const JUST_REGISTERED_KEY = 'innos:justRegistered'
 const PENDING_TARIFF_ID_KEY = 'innos:pendingTariffId'
 
@@ -19,8 +19,9 @@ export interface ConsumedRegistrationIntent {
   pendingTariffId: number | null
 }
 
-// Single-use: clears both keys immediately so the welcome prompt can never
-// reappear on a later, unrelated login even if the caller's fetch fails.
+// Одноразовое: сразу очищает оба ключа, чтобы welcome-prompt никогда не мог
+// появиться повторно при более позднем, не связанном логине, даже если запрос
+// вызывающей стороны не удастся.
 export function consumeJustRegistered(): ConsumedRegistrationIntent | null {
   const justRegistered = localStorage.getItem(JUST_REGISTERED_KEY)
   if (!justRegistered) return null

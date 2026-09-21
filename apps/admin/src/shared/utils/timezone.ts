@@ -19,11 +19,11 @@ export function getTimezoneOptions(): { value: string; label: string }[] {
   })
 }
 
-// City/region name for search purposes only — IANA zone identifiers stay
-// canonical everywhere else (storage, display). Not exhaustive: covers all
-// Russian zones plus the world's most commonly relevant cities, so typing a
-// Russian city name (e.g. "Москв") finds its zone without scrolling ~400
-// options. Zones with no entry here still match by their IANA name/offset.
+// Название города/региона используется только для поиска — идентификаторы IANA-зон
+// остаются каноничными везде (хранение, отображение). Список не исчерпывающий: покрывает все
+// российские зоны плюс самые часто используемые города мира, чтобы ввод
+// русского названия города (например, "Москв") находил нужную зону без прокрутки ~400
+// вариантов. Зоны без записи здесь всё равно находятся по названию IANA/смещению.
 const RU_TIMEZONE_ALIASES: Record<string, string> = {
   'Europe/Kaliningrad': 'Калининград',
   'Europe/Moscow': 'Москва',
@@ -104,10 +104,10 @@ const RU_TIMEZONE_ALIASES: Record<string, string> = {
   'Africa/Cairo': 'Каир',
 }
 
-// Mirrors Mantine's ComboboxItem/ComboboxParsedItemGroup shape structurally
-// (not imported — those types live under a non-public deep import path).
-// Our timezone data is always a flat list, but the `filter` prop's type
-// still has to account for the (unused) grouped-item variant.
+// Структурно повторяет форму ComboboxItem/ComboboxParsedItemGroup из Mantine
+// (не импортируется — эти типы лежат по непубличному глубокому пути импорта).
+// Наши данные по таймзонам всегда представлены плоским списком, но тип пропа `filter`
+// всё равно должен учитывать (неиспользуемый) вариант сгруппированного элемента.
 interface TimezoneComboboxItem {
   value: string
   label: string

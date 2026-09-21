@@ -66,19 +66,19 @@ import { WidgetPhotoCarousel } from './WidgetPhotoCarousel'
 
 type BookingModalStep = 'search' | 'details' | 'awaitingPayment' | 'created' | 'canceled'
 
-// Payment is a same-window-can't-embed situation on principle — the widget can
-// live on any third-party site, and a bank's checkout page can never know
-// where to redirect the guest back to. So payment_url opens in its own tab
-// (window.open, never a redirect) and this polls the booking's own status
-// instead of relying on a return URL or postMessage. Works regardless of what
-// happens in that tab (closed early, paid via QR on a phone, etc).
+// Оплата принципиально не может открываться в том же окне — виджет может
+// жить на любом стороннем сайте, и страница оплаты банка никогда не знает,
+// куда перенаправить гостя обратно. Поэтому payment_url открывается в отдельной вкладке
+// (window.open, никогда не редирект), а здесь опрашивается собственный статус брони,
+// вместо того чтобы полагаться на return URL или postMessage. Работает независимо от того,
+// что происходит в этой вкладке (закрыта раньше времени, оплачено через QR с телефона и т.д.).
 const BOOKING_STATUS_POLL_INTERVAL_MS = 2500
 
 interface WidgetBookingModalProps {
   widgetKey: string
   opened: boolean
   onClose: () => void
-  /** Preset from the catalog card's "Посмотреть даты" — results are filtered to this one unit. */
+  /** Задаётся из кнопки "Посмотреть даты" карточки каталога — результаты фильтруются только по этому юниту. */
   unitId?: number
   initialDateRange?: [string | null, string | null]
   initialAdults?: number
@@ -101,29 +101,29 @@ interface PricingBreakdownFees {
   earlyCheckinFee?: number
   lateCheckoutFee?: number
   /**
-   * Optional paid services, priced client-side (price * nights, mirroring
-   * services.utils.attach_additional_services). Deliberately excluded from
-   * the commission base below — the backend computes service_fee_amount from
-   * total_price BEFORE attach_additional_services adds these on, so the
-   * service fee never taxes them.
+   * Опциональные платные услуги, рассчитываются на клиенте (price * nights,
+   * повторяя services.utils.attach_additional_services). Намеренно исключены
+   * из базы комиссии ниже — бэкенд вычисляет service_fee_amount из
+   * total_price ДО того, как attach_additional_services добавляет их, поэтому
+   * комиссия никогда не облагает их.
    */
   additionalServicesFee?: number
-  /** The real `Payment.amount` once requested — authoritative, replaces the estimate below entirely. */
+  /** Реальный `Payment.amount` после запроса — авторитетное значение, полностью заменяет оценку ниже. */
   serviceFeeAmountOverride?: number
 }
 
-// service_fee_amount/guarantee_notice are already computed on the unit by the
-// public API once start_date/end_date are in the request — no need to wait
-// for booking creation to show the breakdown, it's the same numbers either
-// way. The service fee itself is `platform_commission.calculate_commission(
-// total_price)` server-side (percent-of-total, optionally plus a fixed
-// component) — NOT the base fee plus the raw early/late-checkin surcharge,
-// so it has to be re-derived from the known percentage (base fee / base
-// price) applied to the new total, not just added on top. This is exact
-// when the owner's commission has no fixed component (the field's default)
-// and a reasonable estimate otherwise — once `serviceFeeAmountOverride` is
-// available (the real `Payment.amount` from requesting payment), it takes
-// over and the estimate no longer matters.
+// service_fee_amount/guarantee_notice уже вычислены для юнита публичным API,
+// как только в запросе есть start_date/end_date — не нужно ждать создания
+// брони, чтобы показать разбивку, числа в любом случае одни и те же.
+// Сама комиссия — это `platform_commission.calculate_commission(
+// total_price)` на сервере (процент от общей суммы, опционально плюс фиксированная
+// составляющая) — а НЕ базовая комиссия плюс сырая наценка за ранний/поздний выезд,
+// поэтому её нужно заново вывести из известного процента (базовая комиссия / базовая
+// цена), применённого к новому итогу, а не просто добавлять сверху. Это точно,
+// когда у комиссии владельца нет фиксированной составляющей (значение поля по умолчанию),
+// и разумная оценка в остальных случаях — как только становится доступен
+// `serviceFeeAmountOverride` (реальный `Payment.amount` из запроса оплаты), он
+// берёт верх, и оценка больше не важна.
 function getPricingBreakdown(unit: WidgetUnit, fees: PricingBreakdownFees = {}): PricingBreakdown {
   const guarantee = unit.guarantee_notice as { required?: boolean; amount?: string } | null
   const depositAmount = guarantee?.required ? Number(guarantee.amount ?? 0) : 0
@@ -132,8 +132,8 @@ function getPricingBreakdown(unit: WidgetUnit, fees: PricingBreakdownFees = {}):
   const additionalServicesFee = fees.additionalServicesFee ?? 0
   const basePrice = Number(unit.price_for_period ?? 0)
   const baseServiceFee = Number(unit.service_fee_amount ?? 0)
-  // The commission base is room price + early/late-checkin fees only — see
-  // PricingBreakdownFees.additionalServicesFee for why paid extras stay out.
+  // База комиссии — это только цена номера + сборы за ранний/поздний выезд — см.
+  // PricingBreakdownFees.additionalServicesFee, почему платные допуслуги туда не входят.
   const commissionBase = basePrice + earlyCheckinFee + lateCheckoutFee
   const estimatedServiceFee =
     basePrice > 0 ? (baseServiceFee / basePrice) * commissionBase : baseServiceFee
@@ -151,11 +151,11 @@ function getPricingBreakdown(unit: WidgetUnit, fees: PricingBreakdownFees = {}):
   }
 }
 
-// Only meaningful for mode=fixed — hourly mode has no rate exposed pre-submit
-// (see getPricingBreakdown's fee-override comment), so it estimates as 0
-// until the real early_checkin_fee/late_checkout_fee comes back on the
-// created booking. Shared between the unit list cards (so "от X ₽" already
-// reflects an active toggle) and the details step.
+// Имеет смысл только для mode=fixed — у почасового режима нет ставки, доступной
+// до отправки (см. комментарий про fee-override в getPricingBreakdown), поэтому
+// оценка равна 0, пока в созданной брони не придут настоящие
+// early_checkin_fee/late_checkout_fee. Используется совместно карточками списка
+// юнитов (чтобы "от X ₽" уже отражало активный тумблер) и шагом деталей.
 function computeFeeEstimates(unit: WidgetUnit, earlyCheckin: boolean, lateCheckout: boolean) {
   const earlyOption = unit.checkin_options?.early_checkin
   const lateOption = unit.checkin_options?.late_checkout
@@ -171,12 +171,12 @@ function computeFeeEstimates(unit: WidgetUnit, earlyCheckin: boolean, lateChecko
   }
 }
 
-// This modal is the guest-facing booking flow (search → guest details → real
-// creation, optionally payment) — deliberately uses ONLY our own fixed
-// Mantine styling, no widget theme. The widget theme exists to blend the
-// small search/catalog surface into the host page; the actual transaction
-// is a sales/checkout surface real customers use, not a settings screen —
-// bigger type, generous spacing, money called out in green throughout.
+// Эта модалка — это флоу бронирования для гостя (поиск → данные гостя → реальное
+// создание, опционально оплата) — намеренно использует ТОЛЬКО наш собственный фиксированный
+// стиль Mantine, без темы виджета. Тема виджета существует, чтобы вписать
+// небольшую поверхность поиска/каталога в хост-страницу; реальная транзакция —
+// это поверхность продажи/оформления заказа, которой пользуются настоящие клиенты, а не экран настроек —
+// более крупный шрифт, щедрые отступы, деньги везде выделены зелёным.
 export function WidgetBookingModal({
   widgetKey,
   opened,
@@ -248,11 +248,11 @@ export function WidgetBookingModal({
     { query: { enabled: opened && step === 'search' && canSearch } },
   )
 
-  // Re-fetched (not reused from the search-step snapshot) once a rate plan is
-  // explicitly picked — price_for_period/services/checkin_options all depend
-  // on which rate plan is in play, and the list-step unit only reflects the
-  // cheapest one. Falls back to the search-step snapshot while this loads so
-  // the details step never renders empty.
+  // Перезапрашивается (а не переиспользуется снапшот шага поиска), как только тарифный план
+  // выбран явно — price_for_period/services/checkin_options всё зависит
+  // от того, какой тарифный план действует, а юнит на шаге списка отражает только
+  // самый дешёвый. Пока это грузится, используется снапшот шага поиска в качестве фолбэка,
+  // чтобы шаг деталей никогда не рендерился пустым.
   const unitDetailQuery = useWidgetUnitsRetrieve(
     widgetKey,
     selectedUnit?.id ?? 0,
@@ -268,9 +268,9 @@ export function WidgetBookingModal({
   const createMutation = useWidgetBookingsCreate()
   const payMutation = useWidgetBookingsPayCreate()
 
-  // No generated query param support for `token` on the retrieve endpoint
-  // (schema gap, same class as the earlier embed_code/regenerate_key ones) —
-  // call httpClient directly with the token appended to the URL by hand.
+  // У сгенерированного эндпоинта retrieve нет поддержки query-параметра `token`
+  // (пробел в схеме, того же рода, что и более ранние embed_code/regenerate_key) —
+  // вызываем httpClient напрямую, добавляя token в URL вручную.
   const bookingStatusQuery = useQuery({
     queryKey: ['widgetBookingStatus', widgetKey, booking?.id, booking?.guest_access_token],
     queryFn: () =>
@@ -289,11 +289,11 @@ export function WidgetBookingModal({
     setStep(polledStatus === 'canceled' ? 'canceled' : 'created')
   })
 
-  // Mantine's Modal scrolls its own `.mantine-Modal-content` (not the page),
-  // and that scroll position is preserved across a step change by default —
-  // most noticeable on mobile, where picking a unit card near the bottom of
-  // a long "search" results list left the "details" step opening mid-scroll
-  // instead of at its own top.
+  // Modal из Mantine скроллит свой собственный `.mantine-Modal-content` (а не страницу),
+  // и эта позиция скролла по умолчанию сохраняется при смене шага —
+  // заметнее всего на мобильных, где выбор карточки юнита ближе к концу
+  // длинного списка результатов "search" приводил к тому, что шаг "details" открывался
+  // с середины скролла вместо своего собственного верха.
   useSyncEffect([step], () => {
     contentRef.current?.closest<HTMLElement>('.mantine-Modal-content')?.scrollTo({ top: 0 })
   })
@@ -302,20 +302,20 @@ export function WidgetBookingModal({
     (error) => error instanceof ApiError && error.status === 403,
   )
 
-  // Only units actually bookable for these dates/capacity — price_for_period
-  // is null when the unit has no valid rate plan for the range at all, and
-  // there's nothing useful a guest can do with an unbookable result card.
+  // Только юниты, реально доступные для бронирования на эти даты/вместимость — price_for_period
+  // равен null, когда у юнита вообще нет валидного тарифного плана на этот диапазон, а
+  // с не бронируемой карточкой результата гость всё равно ничего полезного сделать не может.
   const units = (unitsQuery.data ?? []).filter((unit) => unit.price_for_period != null)
   const hotels = hotelsQuery.data ?? []
   const isLoadingResults = unitsQuery.isLoading || unitsQuery.isFetching
 
-  // One card per (unit, rate plan) when a unit has several eligible plans for
-  // these dates — the guest picks a plan by picking a card, no in-card
-  // selector needed. Sorted cheapest-first across ALL cards (not grouped by
-  // unit) so the best overall deal always leads; index 0 gets the "best
-  // price" badge. price_for_period from eligible_rate_plans/rate_plan is
-  // already known synchronously from the list response — no extra fetch
-  // needed just to sort.
+  // Одна карточка на пару (юнит, тарифный план), когда у юнита есть несколько подходящих
+  // планов на эти даты — гость выбирает план, выбирая карточку, отдельный
+  // селектор внутри карточки не нужен. Сортировка от дешёвых к дорогим по ВСЕМ карточкам
+  // (без группировки по юниту), чтобы лучшее предложение в целом всегда было первым;
+  // индекс 0 получает бейдж "лучшая цена". price_for_period из eligible_rate_plans/rate_plan
+  // уже известен синхронно из ответа списка — дополнительный запрос
+  // только для сортировки не нужен.
   const resultCards = units
     .flatMap((unit) => {
       if (unit.eligible_rate_plans.length > 1) {
@@ -372,20 +372,20 @@ export function WidgetBookingModal({
     setStep('details')
   }
 
-  // Optional services depend on the rate plan (get_unit_services_breakdown is
-  // keyed off it) — a service picked under one plan may not even be listed
-  // under another, so switching plans drops the selection instead of leaving
-  // stale ids in additional_service_ids.
+  // Опциональные услуги зависят от тарифного плана (get_unit_services_breakdown
+  // строится по нему) — услуга, выбранная в рамках одного плана, может даже
+  // не значиться в другом, поэтому при смене плана выбор сбрасывается, вместо того чтобы
+  // оставлять устаревшие id в additional_service_ids.
   const handleRatePlanChange = (value: string | null) => {
     setSelectedRatePlanId(value ? Number(value) : null)
     setAdditionalServiceIds([])
   }
 
-  // Availability was already enforced by the search-step filters
-  // (early_checkin=true/late_checkout=true on the units query), so reaching
-  // this step means the toggled-on option is honorable for this exact unit —
-  // checkin_options just tells us *how* (fixed fee vs. hourly, needing an
-  // hours input) rather than whether.
+  // Доступность уже была обеспечена фильтрами шага поиска
+  // (early_checkin=true/late_checkout=true в запросе юнитов), поэтому достижение
+  // этого шага означает, что включённая опция допустима именно для этого юнита —
+  // checkin_options говорит нам только *как* (фиксированная плата или почасовая, с
+  // необходимостью ввести часы), а не разрешена ли она вообще.
   const earlyCheckinOption = detailsUnit?.checkin_options?.early_checkin
   const lateCheckoutOption = detailsUnit?.checkin_options?.late_checkout
   const earlyCheckinHoursNeeded =
@@ -401,15 +401,15 @@ export function WidgetBookingModal({
 
   const nights = checkIn && checkOut ? daysBetween(checkIn, checkOut) : 0
   const optionalServices = detailsUnit?.services.optional ?? []
-  // price * nights per selected optional service, mirroring
-  // services.utils.attach_additional_services exactly.
+  // price * nights для каждой выбранной опциональной услуги, в точности повторяя
+  // services.utils.attach_additional_services.
   const additionalServicesFee = optionalServices
     .filter((service) => additionalServiceIds.includes(service.id))
     .reduce((sum, service) => sum + Number(service.price) * nights, 0)
 
-  // Pre-creation: best-effort estimate (only known for mode=fixed). Once the
-  // booking exists, its own early_checkin_fee/late_checkout_fee are
-  // authoritative and replace the estimate for the payment/created steps.
+  // До создания брони: оценка по мере возможности (известна только для mode=fixed). Как только
+  // бронь создана, её собственные early_checkin_fee/late_checkout_fee становятся
+  // авторитетными и заменяют оценку на шагах оплаты/создания.
   const feeEstimate = detailsUnit
     ? computeFeeEstimates(detailsUnit, earlyCheckin, lateCheckout)
     : null
@@ -423,9 +423,9 @@ export function WidgetBookingModal({
           booking?.late_checkout_fee != null
             ? Number(booking.late_checkout_fee)
             : feeEstimate?.lateCheckoutFee,
-        // No dedicated field on WidgetBookingResult for this — additionalServiceIds
-        // is frozen once submitted (no UI to change it past this point), so the
-        // client-side total stays correct through the payment/created steps too.
+        // У WidgetBookingResult нет отдельного поля для этого — additionalServiceIds
+        // фиксируется после отправки (после этого момента изменить его в UI нельзя), поэтому
+        // итог на клиенте остаётся верным и на шагах оплаты/создания тоже.
         additionalServicesFee,
         serviceFeeAmountOverride: paymentAmount ?? undefined,
       })
@@ -1019,7 +1019,7 @@ function PriceBreakdownRows({
 interface BookingUnitCardProps {
   widgetKey: string
   unit: WidgetUnit
-  /** null when the unit has exactly one eligible plan (or none) — nothing to disambiguate. */
+  /** null, когда у юнита ровно один подходящий план (или ни одного) — уточнять нечего. */
   ratePlanId: number | null
   hotel?: WidgetHotel
   checkIn: string
@@ -1045,10 +1045,10 @@ function BookingUnitCard({
   const { t } = useTranslation()
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
 
-  // The list response only carries price/services/rate_plan for ONE plan (the
-  // cheapest) — a card standing in for a different plan (multi-plan units)
-  // needs its own detail fetch to show that specific plan's price/included
-  // services instead of silently reusing the cheapest one's numbers.
+  // Ответ списка несёт price/services/rate_plan только для ОДНОГО плана (самого
+  // дешёвого) — карточке, представляющей другой план (для юнитов с несколькими планами),
+  // нужен собственный запрос деталей, чтобы показать цену/включённые услуги именно этого
+  // плана, а не молча переиспользовать цифры самого дешёвого.
   const isAlternatePlan = ratePlanId != null && ratePlanId !== unit.rate_plan?.id
   const planDetailQuery = useWidgetUnitsRetrieve(
     widgetKey,
@@ -1059,9 +1059,9 @@ function BookingUnitCard({
   const cardUnit = isAlternatePlan ? (planDetailQuery.data ?? unit) : unit
   const isLoading = isAlternatePlan && planDetailQuery.isLoading
 
-  // "от X ₽" has to reflect an active early-checkin/late-checkout toggle —
-  // otherwise the guest sees one number here and a higher one two clicks
-  // later with no explanation.
+  // "от X ₽" должно отражать активный тумблер раннего/позднего выезда —
+  // иначе гость видит здесь одно число, а через два клика более высокое,
+  // без какого-либо объяснения.
   const breakdown = getPricingBreakdown(
     cardUnit,
     computeFeeEstimates(cardUnit, earlyCheckin, lateCheckout),

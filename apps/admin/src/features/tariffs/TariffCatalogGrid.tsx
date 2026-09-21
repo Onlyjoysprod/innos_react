@@ -11,20 +11,21 @@ import { TariffCard } from './TariffCard'
 
 interface TariffCatalogGridProps {
   dashboardStats: DashboardStats
-  // Welcome-flow "single tariff" view — only that plan's card is shown.
+  // Режим "один тариф" welcome-flow — показывается карточка только этого плана.
   restrictToPlanId?: number
   gridCols?: { base: number; sm: number; lg: number }
-  // Trial is registration-only by default — only the welcome prompt's full
-  // catalog mode passes this, so it shows there as the pinned-first option.
+  // Trial по умолчанию доступен только при регистрации — это передаёт только
+  // режим полного каталога welcome-prompt, где он показывается закреплённым первым.
   includeTrial?: boolean
-  // Only meaningful together with includeTrial — what the trial card's
-  // "Остаться на пробном" button does (there's nothing to buy, so it isn't
-  // a subscribe action). Left undefined outside the welcome prompt, where
-  // the button is just inert since there's no modal to dismiss.
+  // Имеет смысл только вместе с includeTrial — что делает кнопка "Остаться на
+  // пробном" на карточке trial (покупать нечего, поэтому это не действие подписки).
+  // Оставлено undefined вне welcome-prompt, где кнопка просто неактивна, так как
+  // нет модального окна, которое нужно закрывать.
   onStayOnTrial?: () => void
-  // Landing page's "Купить" links here as /admin/tariffs?tariff=<id> —
-  // opens the purchase modal for that exact variant on first load instead
-  // of making an already-authenticated visitor pick it again from the grid.
+  // Кнопка "Купить" на лендинге ведёт сюда как /admin/tariffs?tariff=<id> —
+  // открывает модальное окно покупки именно этого варианта при первой загрузке
+  // вместо того, чтобы заставлять уже авторизованного посетителя снова выбирать
+  // его из сетки.
   autoOpenTariffId?: number
 }
 
@@ -38,8 +39,8 @@ export function TariffCatalogGrid({
 }: TariffCatalogGridProps) {
   const { data, isLoading, isError, error, refetch } = useTariffsList()
   const { data: me } = useV1UsersMeRetrieve()
-  // Current tariff is only an id on the user — fetched separately for its
-  // plan (id + is_trial), same pattern as ProfilePage's auto-renew check.
+  // Текущий тариф у пользователя — это только id — его план (id + is_trial)
+  // запрашивается отдельно, тот же паттерн, что и проверка автопродления в ProfilePage.
   const currentTariffQuery = useV1TariffsRetrieve(me?.tariff ?? 0, {
     query: { enabled: me?.tariff != null },
   })
@@ -58,9 +59,9 @@ export function TariffCatalogGrid({
     openModal()
   }
 
-  // Kept as a real effect (not the render-time useSyncEffect pattern used
-  // elsewhere in this codebase) since it writes to autoOpenedRef, and a ref
-  // write isn't safe to do during render.
+  // Оставлено как настоящий эффект (а не паттерн useSyncEffect времени рендера,
+  // используемый в остальной части кодовой базы), так как он пишет в autoOpenedRef,
+  // а запись в ref небезопасна во время рендера.
   const autoOpenedRef = useRef(false)
   useEffect(() => {
     if (autoOpenedRef.current || autoOpenTariffId == null || !data) return

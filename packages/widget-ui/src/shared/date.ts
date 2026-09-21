@@ -1,7 +1,7 @@
-// Trimmed port of apps/admin/src/shared/utils/date.ts — only the functions
-// actually used by the widget UI (toIsoDate/addDays/daysBetween/formatDateRu).
-// Native Date methods, not `toISOString()` — that formats in UTC and can
-// shift the calendar day for negative-offset local timezones.
+// Урезанный порт apps/admin/src/shared/utils/date.ts — только функции,
+// реально используемые в UI виджета (toIsoDate/addDays/daysBetween/formatDateRu).
+// Нативные методы Date, а не `toISOString()` — она форматирует в UTC и может
+// сдвинуть календарный день для локальных таймзон с отрицательным смещением.
 export function toIsoDate(date: Date): string {
   const year = date.getFullYear()
   const month = String(date.getMonth() + 1).padStart(2, '0')

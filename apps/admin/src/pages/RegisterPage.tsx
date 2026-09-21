@@ -68,9 +68,10 @@ type RegisterFormValues = z.infer<ReturnType<typeof createRegisterSchema>>
 export function RegisterPage() {
   const { t } = useTranslation()
   const [searchParams] = useSearchParams()
-  // Whatever paid tariff a future landing page links here with — remembered
-  // client-side only (see pendingTariffStorage's own comment on why: the
-  // backend has no way to keep it, registration always lands on the trial).
+  // Какой бы платный тариф ни передала будущая landing-страница по ссылке
+  // сюда — запоминается только на клиенте (почему — см. собственный
+  // комментарий в pendingTariffStorage: backend не умеет его сохранять,
+  // регистрация всегда приземляется на пробный тариф).
   const linkedTariffId = (() => {
     const raw = searchParams.get('tariff')
     const parsed = raw ? Number(raw) : NaN
@@ -132,10 +133,11 @@ export function RegisterPage() {
           check_out_time: values.check_out_time,
           child_price_age_from: values.child_price_age_from ?? null,
           child_price_age_to: values.child_price_age_to ?? null,
-          // Deliberately no tariff_id — a chosen paid tariff can't be
-          // remembered by the backend anyway (see pendingTariffStorage),
-          // so registration always ends up on the default trial, and the
-          // welcome prompt after first login offers the linked one for real.
+          // Намеренно без tariff_id — выбранный платный тариф всё равно не
+          // может быть запомнен backend'ом (см. pendingTariffStorage),
+          // поэтому регистрация всегда заканчивается на дефолтном пробном
+          // тарифе, а приветственный промпт после первого входа по-настоящему
+          // предлагает связанный тариф.
         },
       })
       markJustRegistered(linkedTariffId)

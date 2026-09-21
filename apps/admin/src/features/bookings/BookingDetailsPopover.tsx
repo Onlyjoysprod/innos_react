@@ -33,32 +33,36 @@ import { formatDateRu, formatDateTimeRu, daysBetween } from '../../shared/utils/
 interface BookingDetailsPopoverProps {
   bookingId: number
   opened: boolean
-  // The parent Popover normally closes on outside click; nested Modals
-  // (payment/dates/guests/services/cancel/confirm) portal outside the
-  // Popover's own DOM subtree, so a click inside one of them would otherwise
-  // be seen as "outside" and close the whole thing out from under the user.
-  // This reports whether any of those Modals is currently open so the parent
-  // can suspend closeOnClickOutside for as long as one is.
+  // Родительский Popover обычно закрывается по клику снаружи; вложенные
+  // Modal (payment/dates/guests/services/cancel/confirm) портал'ятся за
+  // пределы собственного DOM-поддерева Popover, поэтому клик внутри одного
+  // из них иначе воспринимался бы как "снаружи" и закрывал бы всё целиком
+  // прямо из-под пользователя. Это сообщает, открыт ли сейчас хоть один из
+  // этих Modal, чтобы родитель мог приостановить closeOnClickOutside, пока
+  // это так.
   onModalStateChange?: (anyModalOpen: boolean) => void
-  // Set by BookingBlock right after a chessboard drag-resize gesture — opens
-  // EditDatesModal directly with this range preset instead of the booking's
-  // stored one, so the drag becomes "propose a new range" rather than an
-  // instant PATCH (see BookingBlock.tsx for why: a partial {check_in} or
-  // {check_out}-only PATCH skips the backend's own overlap/conflict
-  // validation entirely — sending both dates together, as this modal already
-  // does, sidesteps that regardless of the backend fix).
+  // Устанавливается BookingBlock сразу после жеста drag-resize на шахматке —
+  // открывает EditDatesModal сразу с этим предустановленным диапазоном
+  // вместо сохранённого у брони, так что drag превращается в "предложить
+  // новый диапазон", а не мгновенный PATCH (почему — см. BookingBlock.tsx:
+  // частичный PATCH только с {check_in} или только с {check_out} полностью
+  // пропускает собственную валидацию пересечений/конфликтов на backend —
+  // отправка обеих дат вместе, как уже делает эта модалка, обходит это
+  // независимо от фикса на backend).
   initialDatesRangeOverride?: [string, string] | null
   onDatesRangeOverrideConsumed?: () => void
-  // Set by BookingDetailsOverlay on mobile, where this renders inside a
-  // full-width Modal instead of a fixed-width Popover.Dropdown — the
-  // miw/maw below exist only to size the popover case sensibly.
+  // Устанавливается BookingDetailsOverlay на мобильном, где это рендерится
+  // внутри Modal на всю ширину вместо Popover.Dropdown фиксированной ширины —
+  // miw/maw ниже существуют только чтобы разумно задать размер в случае
+  // popover.
   fullWidth?: boolean
 }
 
-// awaiting_payment is deliberately excluded from both — the backend now hard-
-// blocks confirm()/cancel() while a booking is awaiting_payment (that status
-// is only ever left by the system: a successful/failed provider webhook or
-// the unpaid-timeout auto-cancel), so the owner has no manual action here.
+// awaiting_payment намеренно исключён из обоих — backend теперь жёстко
+// блокирует confirm()/cancel(), пока бронь в awaiting_payment (этот статус
+// всегда покидается только системой: успешным/неудачным webhook провайдера
+// или авто-отменой по таймауту неоплаты), поэтому владельцу тут нечего
+// делать вручную.
 const CONFIRMABLE_STATUSES = new Set(['pending'])
 const CANCELABLE_STATUSES = new Set(['pending', 'confirmed'])
 
@@ -82,9 +86,10 @@ export function BookingDetailsPopover({
   const [paymentModalOpened, setPaymentModalOpened] = useState(false)
   const [refundModalOpened, setRefundModalOpened] = useState(false)
   const [datesModalOpened, setDatesModalOpened] = useState(false)
-  // Captured locally (not read straight from the prop) so that clearing the
-  // prop right after consuming it — see the effect below — can't race the
-  // still-in-flight render that's about to pass this into EditDatesModal.
+  // Захватывается локально (а не читается напрямую из prop), чтобы очистка
+  // prop сразу после его использования — см. эффект ниже — не могла
+  // состязаться с ещё выполняющимся рендером, который вот-вот передаст это в
+  // EditDatesModal.
   const [presetDatesRange, setPresetDatesRange] = useState<[string, string] | null>(null)
   const [guestsModalOpened, setGuestsModalOpened] = useState(false)
   const [servicesModalOpened, setServicesModalOpened] = useState(false)
@@ -138,10 +143,11 @@ export function BookingDetailsPopover({
     }
   })
 
-  // Notifying the parent is kept in a real effect (not the render-time sync
-  // above) — calling a parent's setState-backed callback during this
-  // component's own render is the "update a component while rendering a
-  // different component" antipattern React warns about.
+  // Уведомление родителя оставлено в настоящем эффекте (а не в render-time
+  // синхронизации выше) — вызов колбэка родителя, завязанного на setState, во
+  // время рендера этого компонента — это тот самый антипаттерн "обновление
+  // компонента во время рендера другого компонента", о котором предупреждает
+  // React.
   useEffect(() => {
     if (initialDatesRangeOverride && opened) {
       onDatesRangeOverrideConsumed?.()
@@ -169,18 +175,19 @@ export function BookingDetailsPopover({
       ? t(Number(booking.amount_due) > 0 ? 'bookings.status.confirmedBalanceDue' : 'bookings.status.confirmedPaid')
       : t(`bookings.status.${booking.status}`)
 
-  // Mirrors bookings/services.py assert_booking_editable — channel-sourced
-  // bookings are owned by the sales channel (status/content only changes via
-  // its webhooks), and awaiting_payment ones are mid-flight on an already-
-  // launched payment; both reject add_guest/remove_guest/add_service/
-  // remove_service/perform_update server-side, so their edit affordances
-  // are hidden here rather than shown and left to 400. Cancel is exempt —
-  // it has its own channel-specific behavior, see CancelBookingModal.
+  // Отражает bookings/services.py assert_booking_editable — брони с
+  // source=channel принадлежат каналу продаж (статус/содержимое меняются
+  // только через его webhooks), а awaiting_payment — в процессе уже
+  // запущенного платежа; оба случая отклоняют
+  // add_guest/remove_guest/add_service/remove_service/perform_update на
+  // стороне сервера, поэтому соответствующие элементы редактирования здесь
+  // скрыты, а не показаны с расчётом на 400. Cancel — исключение, у него
+  // своё специфичное для канала поведение, см. CancelBookingModal.
   const canEdit = booking.source !== 'channel' && booking.status !== 'awaiting_payment'
-  // Same as the dates pencil's gate, plus a rate plan — early/late checkin
-  // fees are computed from it (bookings/serializers.py rejects the request
-  // outright without one), so there's nothing to toggle for a plain manual
-  // booking.
+  // То же самое, что и гейт карандаша дат, плюс тарифный план — от него
+  // считаются сборы за ранний/поздний заезд (bookings/serializers.py
+  // полностью отклоняет запрос без него), поэтому для обычной ручной брони
+  // переключать нечего.
   const canEditCheckinOptions =
     canEdit &&
     (isSuperuser || booking.status !== 'completed') &&
@@ -188,25 +195,27 @@ export function BookingDetailsPopover({
     booking.rate_plan != null
   const canConfirm = CONFIRMABLE_STATUSES.has(booking.status ?? '') && booking.source !== 'channel'
   const canCancel = CANCELABLE_STATUSES.has(booking.status ?? '')
-  // Available for ANY confirmed booking with a balance left, not just manual
-  // ones — depending on the rate plan's guarantee settings, a widget booking
-  // can go through with no payment at all or with only a deposit paid, and
-  // the rest of the balance is always settled directly between the owner and
-  // the guest off-platform, so the owner enters that amount themselves.
+  // Доступно для ЛЮБОЙ подтверждённой брони с оставшимся балансом, а не
+  // только для ручных — в зависимости от настроек гарантии тарифного плана
+  // виджетовая бронь может пройти вообще без оплаты или только с оплаченным
+  // депозитом, а остаток баланса всегда улаживается напрямую между владельцем
+  // и гостем вне платформы, поэтому владелец вводит эту сумму сам.
   const canRecordPayment = booking.status === 'confirmed' && Number(booking.amount_due) > 0
-  // Pure bookkeeping (bookings/services.py record_manual_refund isn't gated
-  // on booking.status — usable whether or not the booking is canceled), so
-  // this only needs canEdit plus something to actually refund.
+  // Чистая бухгалтерия (bookings/services.py record_manual_refund не
+  // завязан на booking.status — используется независимо от того, отменена
+  // бронь или нет), поэтому здесь нужен только canEdit плюс что-то реально
+  // подлежащее возврату.
   const canRefund = canEdit && Number(booking.paid_amount) > 0
 
-  // Manual check-in/check-out — cron/Celery will eventually auto-check-out confirmed
-  // bookings on its own, this is the manual front-desk override. check_in/check_out/
-  // undo_check_in all validate dates server-side now (not before check-in/check-out
-  // day, per the hotel/unit's own timezone) — no client-side date gate here anymore,
-  // the server's rejection message covers it. Only Заселён ↔ Не заселён is freely
-  // toggleable (check_in/undo_check_in, via the checkinStatus menu below) — Выехал
-  // is one-way (check_out also completes the booking), so it stays a plain button,
-  // not a third menu option.
+  // Ручной check-in/check-out — cron/Celery в конечном итоге сам
+  // авто-выселит подтверждённые брони, это ручной override со стойки
+  // регистрации. check_in/check_out/undo_check_in теперь все валидируют даты
+  // на сервере (не раньше дня check-in/check-out, по собственному часовому
+  // поясу отеля/юнита) — клиентского гейта по дате здесь больше нет, об этом
+  // заботится сообщение об отклонении с сервера. Свободно переключается
+  // только Заселён ↔ Не заселён (check_in/undo_check_in, через меню
+  // checkinStatus ниже) — Выехал одностороннее (check_out ещё и завершает
+  // бронь), поэтому остаётся обычной кнопкой, а не третьим пунктом меню.
   const isCheckedIn = Boolean(booking.actual_check_in_at)
   const isCheckedOut = Boolean(booking.actual_check_out_at)
   const canCheckOut = isCheckedIn && !isCheckedOut

@@ -1,5 +1,5 @@
-// Shared "occupied day" shape — matches both the rate-plan calendar's
-// per-day `occupied` field and the dashboard's occupancy-endpoint days.
+// Общая форма "занятого дня" — соответствует и полю `occupied` по дням в календаре
+// rate-plan, и дням из endpoint'а occupancy на дашборде.
 export interface OccupiedDay {
   booking_id?: number
   guest_name?: string | null
@@ -30,48 +30,50 @@ export interface BookingBlock {
   guestsNeedReconciliation: boolean
   startIndex: number
   endIndex: number
-  // Occupied days only ever cover the *nights* of a stay (check_in..check_out
-  // exclusive) — the arrival and departure day cells are each shared with
-  // whoever is checking out/in that same day. So the block itself only
-  // renders into HALF of its first and last cell, e.g. a stay 15→18 shows
-  // as [half of 15][16][17][half of 18], leaving room for a same-day
-  // turnover's block on the other half. These flags say whether that half-cut
-  // is actually visible in the current dayKeys window: true whenever the
-  // real check_in/check_out date lines up with a rendered day column, false
-  // when the run is truncated by the edge of the visible month (arrival/
-  // departure happened outside this view) — in that case the block instead
-  // fills the full cell so it doesn't show a false half-cut at the boundary.
-  // Also false (full cell, correctly) for an approved late checkout: the
-  // occupied grid then includes check_out itself (get_occupancy_by_unit),
-  // so the run's last day IS check_out — no half-cut there since the guest
-  // genuinely still holds the room most of that day. An approved early
-  // check-in gets the same full-cell treatment on the arrival side even
-  // though the occupied grid doesn't extend for it (get_occupancy_by_unit
-  // deliberately adds nothing there — check_in is already the run's first
-  // day regardless) — forced via requested_early_checkin below instead.
+  // Занятые дни всегда покрывают только *ночи* пребывания (check_in..check_out
+  // не включая последний) — ячейки дня заезда и выезда каждая делится с тем,
+  // кто выезжает/заезжает в этот же день. Поэтому сам блок рендерится только
+  // в ПОЛОВИНУ своей первой и последней ячейки, например, пребывание 15→18
+  // выглядит как [половина 15][16][17][половина 18], оставляя место для блока
+  // однодневного оборота на другой половине. Эти флаги говорят, виден ли этот
+  // половинный срез фактически в текущем окне dayKeys: true, когда настоящая дата
+  // check_in/check_out совпадает с отрисованной колонкой дня, false, когда
+  // прогон обрезан краем видимого месяца (заезд/выезд произошли вне этого
+  // представления) — в этом случае блок вместо этого заполняет ячейку целиком,
+  // чтобы не показывать ложный половинный срез на границе. Также false
+  // (ячейка целиком, корректно) для одобренного позднего выезда: сетка занятости
+  // тогда включает сам check_out (get_occupancy_by_unit), так что последний день
+  // прогона И ЕСТЬ check_out — половинного среза там нет, поскольку гость
+  // действительно ещё занимает номер большую часть этого дня. Одобренный ранний
+  // заезд получает такую же обработку с ячейкой целиком на стороне заезда, даже
+  // хотя сетка занятости не расширяется под него (get_occupancy_by_unit намеренно
+  // ничего туда не добавляет — check_in в любом случае уже первый день прогона) —
+  // это форсируется через requested_early_checkin ниже.
   arrivalCutoff: boolean
   departureCutoff: boolean
-  // The booking's own already-approved early-checkin/late-checkout flags
-  // (not derived from position like arrivalCutoff/departureCutoff above) —
-  // needed by the chessboard drag code to predict two backend rules that
-  // don't otherwise show up in the occupied-day grid at all:
-  // is_early_checkin_allowed rejects ANY update to a booking that already
-  // has requested_early_checkin, regardless of what changed, if some OTHER
-  // booking's check_out now lands exactly on its check_in (irrespective of
-  // that other booking's own flags) — and is_late_checkout_allowed mirrors
-  // this for requested_late_checkout against another booking's check_in
-  // landing on this one's check_out. Both re-validate on every save because
-  // the serializer carries the flag forward from the existing instance even
-  // when a plain move/resize's payload never touches it.
+  // Собственные уже одобренные флаги раннего заезда/позднего выезда бронирования
+  // (не выведенные из позиции, как arrivalCutoff/departureCutoff выше) — нужны
+  // коду перетаскивания шахматки для предсказания двух правил бэкенда, которые
+  // иначе вообще никак не отражаются в сетке занятых дней:
+  // is_early_checkin_allowed отклоняет ЛЮБОЕ обновление бронирования, у которого
+  // уже есть requested_early_checkin, независимо от того, что изменилось, если
+  // check_out какого-то ДРУГОГО бронирования теперь приходится точно на его
+  // check_in (независимо от собственных флагов этого другого бронирования) —
+  // а is_late_checkout_allowed зеркалит это для requested_late_checkout против
+  // check_in другого бронирования, приходящегося на check_out этого. Оба
+  // перепроверяются при каждом сохранении, потому что сериализатор переносит
+  // флаг из существующего экземпляра, даже когда payload обычного
+  // перемещения/изменения размера его вообще не затрагивает.
   requestedEarlyCheckin: boolean
   requestedLateCheckout: boolean
 }
 
-// Collapses a row of per-day occupied cells into one block per contiguous
-// run of the same booking_id, so the UI can render the guest name once per
-// booking instead of once per day. A booking's days are always contiguous
-// by construction (check_in..check_out with no gaps), so equal booking_id
-// is enough to detect a run — no separate date-adjacency check needed.
+// Схлопывает строку ячеек занятости по дням в один блок на каждый непрерывный
+// прогон одного и того же booking_id, чтобы UI мог отрисовывать имя гостя один раз
+// на бронирование, а не один раз на день. Дни бронирования всегда идут подряд
+// по построению (check_in..check_out без пропусков), поэтому одинакового
+// booking_id достаточно для обнаружения прогона — отдельная проверка смежности
+// дат не нужна.
 export function groupBookingBlocks(
   dayByDate: Record<string, OccupiedDay | null | undefined>,
   dayKeys: string[],

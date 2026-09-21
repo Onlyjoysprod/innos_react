@@ -132,11 +132,10 @@ export function HotelFormModal({ opened, onClose, hotel, onSuccess }: HotelFormM
     values: toFormValues(hotel),
   })
 
-  // Cancel/X/Escape/backdrop-click all funnel through this — the `values`
-  // option above only re-syncs the form when `hotel` itself changes, so
-  // without an explicit reset() here, unsaved edits from a dismissed form
-  // would still be sitting in RHF's state the next time this same hotel is
-  // reopened for editing.
+  // Cancel/X/Escape/клик по фону — всё сводится сюда: опция `values` выше
+  // пересинхронизирует форму только при изменении самого `hotel`, поэтому без
+  // явного reset() здесь несохранённые правки из закрытой формы так и остались
+  // бы в состоянии RHF при повторном открытии этого же отеля для редактирования.
   const handleClose = () => {
     reset(toFormValues(hotel))
     onClose()

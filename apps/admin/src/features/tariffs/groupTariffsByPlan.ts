@@ -5,14 +5,15 @@ export interface TariffPlanGroup {
   variants: Tariff[]
 }
 
-// Multiple duration-variants of the same plan share plan.id and an identical
-// nested plan object (see tariff.ts's own comment) — group them so the plan's
-// limits render once with its price/duration variants listed underneath,
-// sorted cheapest-first both within a group and across groups.
+// Несколько вариантов длительности одного и того же плана делят plan.id и
+// идентичный вложенный объект plan (см. собственный комментарий tariff.ts) —
+// группируем их так, чтобы лимиты плана отрисовывались один раз, а под ними
+// перечислялись варианты цена/длительность, отсортированные от дешёвых к дорогим
+// как внутри группы, так и между группами.
 //
-// The trial plan is registration-only by default (excluded here) — the
-// post-registration welcome prompt is the one place it's shown, always
-// pinned first regardless of price, via includeTrial.
+// Trial-план по умолчанию доступен только при регистрации (здесь исключается) —
+// welcome-prompt после регистрации — единственное место, где он показывается,
+// всегда закреплённым первым независимо от цены, через includeTrial.
 export function groupTariffsByPlan(tariffs: Tariff[], includeTrial = false): TariffPlanGroup[] {
   const groups = new Map<number, TariffPlanGroup>()
 

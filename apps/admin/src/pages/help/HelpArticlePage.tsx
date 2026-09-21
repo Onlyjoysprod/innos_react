@@ -21,9 +21,9 @@ export function HelpArticlePage() {
     return Array.from(matches, (match) => match[1])
   }, [article])
 
-  // React Router doesn't reset scroll on navigation — without this, clicking
-  // a prev/next link from the bottom of a long article opens the next one
-  // already scrolled down instead of at its top.
+  // React Router не сбрасывает скролл при навигации — без этого клик по
+  // ссылке prev/next в конце длинной статьи открывает следующую уже
+  // проскроленной вниз, а не с начала.
   useEffect(() => {
     window.scrollTo({ top: 0 })
     setLightboxIndex(-1)

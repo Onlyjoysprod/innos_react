@@ -24,9 +24,9 @@ export function UnitServicesSection({ unitId, currency }: UnitServicesSectionPro
   const updateMutation = useUpdateUnitServiceAvailability(unitId)
   const removeMutation = useRemoveUnitServices(unitId)
 
-  // The list endpoint doesn't guarantee a stable order (it can reshuffle
-  // after a toggle/refetch) — sort by id (attach order) so rows don't jump
-  // around on the owner while they're editing availability.
+  // Эндпоинт списка не гарантирует стабильный порядок (может перетасовать
+  // после toggle/refetch) — сортируем по id (порядку добавления), чтобы строки
+  // не прыгали у владельца во время редактирования доступности.
   const sortedUnitServices = [...(unitServices ?? [])].sort((a, b) => a.id - b.id)
   const attachedServiceIds = new Set(sortedUnitServices.map((us) => us.service))
   const serviceOptions = (catalogData?.results ?? [])

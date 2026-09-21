@@ -1,11 +1,11 @@
 /// <reference types="vite/client" />
 
-// Vite supports `?inline` CSS imports (resolves to the raw CSS text instead
-// of a side-effect stylesheet injection) but doesn't ship a type declaration
-// for it — mount.tsx uses this to get Mantine's CSS as a string it can
-// inject into the Shadow DOM by hand, since a normal side-effect `import
-// '...css'` would insert a <link>/<style> into the real document head,
-// completely bypassing the shadow boundary this whole app exists to enforce.
+// Vite поддерживает импорты CSS с `?inline` (резолвится в сырой текст CSS вместо
+// side-effect-инъекции стилей), но не поставляет для этого декларацию типов —
+// mount.tsx использует это, чтобы получить CSS Mantine строкой и
+// вручную внедрить её в Shadow DOM, поскольку обычный side-effect `import
+// '...css'` вставил бы <link>/<style> в настоящий document head,
+// полностью обходя shadow-границу, ради соблюдения которой всё это приложение и существует.
 declare module '*?inline' {
   const content: string
   export default content

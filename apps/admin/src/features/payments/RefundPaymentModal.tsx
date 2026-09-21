@@ -25,9 +25,10 @@ export function RefundPaymentModal({
 }: RefundPaymentModalProps) {
   const { t } = useTranslation()
   const maxAmount = Number(totalAmount) - Number(refundedAmount ?? 0)
-  // This modal is only ever rendered while opened (mounted fresh on each
-  // open, see PaymentsListPage's conditional render), so a plain initial
-  // state — not useSyncEffect — is enough to default to the full remaining amount.
+  // Это модальное окно рендерится только пока открыто (монтируется заново при
+  // каждом открытии, см. условный рендер PaymentsListPage), поэтому обычного
+  // начального состояния — без useSyncEffect — достаточно, чтобы по умолчанию
+  // подставить всю оставшуюся сумму.
   const [amount, setAmount] = useState<number | ''>(maxAmount)
   const mutation = useRefundPayment()
 

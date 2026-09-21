@@ -64,17 +64,17 @@ export function UnitsListPage() {
   const { data: me } = useV1UsersMeRetrieve()
   const actAsUserId = useActAsStore((state) => state.actAsUserId)
   const blockedForSuperuser = Boolean(me?.is_superuser) && !actAsUserId
-  // `blockedForSuperuser` reads false while `me` is still loading (unknown,
-  // not confirmed unblocked) — act-as-scoped queries need `Boolean(me)` too,
-  // or a superuser without a chosen owner fires them one beat too early and
-  // gets a 400 "X-Act-As-User header required".
+  // `blockedForSuperuser` возвращает false, пока `me` ещё загружается (неизвестно,
+  // а не подтверждённо разблокировано) — запросам, зависящим от act-as, тоже нужен `Boolean(me)`,
+  // иначе суперпользователь без выбранного владельца отправляет их на мгновение раньше
+  // и получает 400 «X-Act-As-User header required».
   const queriesEnabled = Boolean(me) && !blockedForSuperuser
 
   const { data: hotelsData } = useV1HotelsList({ page: 1 }, { query: { enabled: queriesEnabled } })
-  // GET /hotels/ hides archived hotels by default now, same as units — a
-  // second fetch keeps the name lookup below working for a unit whose own
-  // hotel got archived (e.g. cascaded along with it), which only ever shows
-  // up under the "Архивные" filter anyway.
+  // GET /hotels/ теперь по умолчанию скрывает архивные отели, как и юниты —
+  // второй запрос нужен, чтобы поиск названия ниже продолжал работать для юнита,
+  // чей собственный отель был архивирован (например, каскадно вместе с ним),
+  // а такой юнит в любом случае показывается только под фильтром "Архивные".
   const { data: archivedHotelsData } = useV1HotelsList(
     { page: 1, is_active: false },
     { query: { enabled: queriesEnabled } },
@@ -97,10 +97,10 @@ export function UnitsListPage() {
     { query: { placeholderData: keepPreviousData, enabled: queriesEnabled } },
   )
 
-  // Separate from the (searchable/filterable) list query above — the usage
-  // badge needs the owner's true total active-unit count (rooms + standalone
-  // units combined, same as how max_units is defined), not whatever the
-  // current search/hotel/status filter narrowed it down to.
+  // Отдельно от (поисково/фильтруемого) запроса списка выше — бейджу использования
+  // нужно настоящее общее количество активных юнитов владельца (номера + отдельно стоящие
+  // юниты вместе, так же, как определяется max_units), а не то, до чего его сузил
+  // текущий фильтр поиска/отеля/статуса.
   const { data: unitsCountData } = useV1UnitsList({ page: 1 }, { query: { enabled: queriesEnabled } })
   const currentPlan = useCurrentTariffPlan()
 
@@ -263,7 +263,7 @@ export function UnitsListPage() {
           <>
         <LoadingOverlay visible={isFetching} zIndex={100} overlayProps={{ blur: 1 }} />
 
-        {/* Desktop/tablet: grid "table" with a sticky header row */}
+        {/* Десктоп/планшет: grid-«таблица» с прилипающей строкой заголовка */}
         <Box visibleFrom="sm">
           <Box style={{ ...stickyListHeaderStyle(toolbarHeight), display: 'grid', gridTemplateColumns: gridColumns }}>
             <Text fw={600} size="sm">{t('units.list.columnName')}</Text>
@@ -312,7 +312,7 @@ export function UnitsListPage() {
           ))}
         </Box>
 
-        {/* Mobile: card list instead of a cramped/scrolling table */}
+        {/* Мобильные: список карточек вместо тесной/прокручиваемой таблицы */}
         <Stack gap="xs" hiddenFrom="sm">
           {data?.results.map((unit) => (
             <Card key={unit.id} withBorder padding="sm">

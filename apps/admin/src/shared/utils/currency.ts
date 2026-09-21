@@ -1,8 +1,8 @@
-// Currency is per-owner (accounts.User.currency), not platform-fixed — core's
-// CurrencyEnum only has RUB registered today, but the owner profile already
-// has its own "Валюта" field, so this map is expected to grow. Falls back to
-// the raw ISO code for anything not yet mapped, rather than hiding the amount
-// or guessing a symbol.
+// Валюта задаётся на уровне владельца (accounts.User.currency), а не фиксирована
+// платформой — в CurrencyEnum ядра сегодня зарегистрирован только RUB, но в профиле
+// владельца уже есть собственное поле "Валюта", так что ожидается рост этой карты.
+// Для всего ещё не отображённого используется исходный ISO-код, вместо того чтобы
+// скрывать сумму или угадывать символ.
 const CURRENCY_SYMBOLS: Record<string, string> = {
   RUB: '₽',
 }
@@ -12,8 +12,8 @@ export function currencySymbol(currencyCode: string | null | undefined): string 
   return CURRENCY_SYMBOLS[currencyCode] ?? currencyCode
 }
 
-// Plain number, no currency symbol — for combined displays like "paid/total"
-// where the symbol only needs to appear once at the end.
+// Просто число, без символа валюты — для комбинированных отображений вроде
+// "оплачено/всего", где символ нужен только один раз в конце.
 export function formatNumber(amount: string | number | null | undefined): string {
   if (amount == null || amount === '') return '—'
   const value = Number(amount)

@@ -3,13 +3,14 @@ import { useMediaQuery } from '@mantine/hooks'
 import type { ReactNode } from 'react'
 import { getNowLineOffsetPx } from '../utils/date'
 
-// A spreadsheet-style grid with BOTH a sticky header row (dates) and a
-// sticky first column (unit/category names), scrolling inside its own
-// bounded `overflow: auto` container — deliberately not reusing the
-// page-level sticky pattern from listGrid.ts, since that sticks relative to
-// the page/app-shell, not a local scroll box. Plain `display: grid` rows
-// (no <table>), consistent with the rest of the app's documented avoidance
-// of Table.ScrollContainer's overflow-x/overflow-y sticky-positioning bug.
+// Сетка в стиле электронной таблицы с ОБЕИМИ прилипающими: строкой заголовка (даты)
+// и первым столбцом (названия юнитов/категорий), прокручивающаяся внутри собственного
+// ограниченного контейнера `overflow: auto` — намеренно не переиспользует паттерн
+// sticky уровня страницы из listGrid.ts, так как тот прилипает относительно
+// страницы/app-shell, а не локального контейнера прокрутки. Обычные строки
+// `display: grid` (без <table>), в соответствии с задокументированным во всём
+// приложении избеганием бага sticky-позиционирования overflow-x/overflow-y
+// у Table.ScrollContainer.
 
 export interface ChessboardColumn {
   key: string
@@ -28,8 +29,9 @@ interface ChessboardGridProps {
   cellWidth?: number
   labelWidth?: number
   maxHeight?: number | string
-  // Which IANA zone "today"/the now-line is computed in — defaults to the
-  // viewer's own system zone so existing call sites don't need to pass it.
+  // В какой IANA-зоне вычисляется "сегодня"/линия текущего времени — по умолчанию
+  // берётся системная зона зрителя, чтобы существующим местам вызова не нужно было
+  // её передавать.
   timeZone?: string
 }
 
@@ -47,14 +49,14 @@ export function ChessboardGrid({
   const cellWidth = cellWidthProp ?? (isMobile ? 34 : 52)
   const labelWidth = labelWidthProp ?? (isMobile ? 96 : 220)
   const gridTemplateColumns = `${labelWidth}px repeat(${columns.length}, ${cellWidth}px)`
-  // Without an explicit width, a block-level row (display:grid, width:auto)
-  // shrinks to its scroll container's viewport-visible width and merely lets
-  // its grid tracks overflow visibly — it never actually grows to fit them.
-  // That breaks `position: sticky; left: 0` (its containing block, the row
-  // itself, doesn't extend past the first screenful, so sticking stops
-  // working once scrolled further) and `right: 0` on the booking overlay
-  // (anchored to that same too-narrow box). Pinning every row's width to the
-  // full track total fixes both.
+  // Без явной ширины блочная строка (display:grid, width:auto) сжимается до
+  // видимой в viewport ширины своего контейнера прокрутки и просто позволяет
+  // своим grid-трекам видимо переполняться — она никогда фактически не растёт,
+  // чтобы вместить их. Это ломает `position: sticky; left: 0` (её containing block,
+  // сама строка, не выходит за пределы первого «экрана», поэтому прилипание
+  // перестаёт работать при дальнейшей прокрутке) и `right: 0` у оверлея бронирования
+  // (привязанного к тому же слишком узкому блоку). Закрепление ширины каждой строки
+  // на полную сумму треков исправляет оба случая.
   const totalWidth = labelWidth + columns.length * cellWidth
   const nowLineOffsetPx = getNowLineOffsetPx(
     columns.map((col) => col.key),

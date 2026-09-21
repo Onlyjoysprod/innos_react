@@ -52,9 +52,9 @@ import { useSyncEffect } from '../../shared/utils/useSyncEffect'
 import { useAttachCategory, useAttachHotel, useAttachUnit, useDetachUnit } from './api'
 import { RatePlanCancellationPeriodsSection } from './RatePlanCancellationPeriodsSection'
 
-// Fallback while the id__in-backed name lookup is still loading (or if a
-// unit's page wasn't returned — see the id__in call site in
-// AttachedUnitsSection for the >20-attached-units caveat).
+// Запасной вариант, пока поиск имени через id__in ещё загружается (или если
+// страница юнита не была возвращена — см. место вызова id__in в
+// AttachedUnitsSection про оговорку про >20 прикреплённых юнитов).
 function unitPlaceholderName(t: TFunction, id: number): string {
   return t('ratePlans.form.units.unitPlaceholderName', { id })
 }
@@ -195,11 +195,11 @@ export function RatePlanFormModal({ opened, onClose, ratePlan, onSuccess }: Rate
     values: toFormValues(ratePlan),
   })
 
-  // Cancel/X/Escape/backdrop-click all funnel through this — the `values`
-  // option above only re-syncs the form when `ratePlan` itself changes, so
-  // without an explicit reset() here, unsaved edits from a dismissed form
-  // would still be sitting in RHF's state the next time this same rate plan
-  // is reopened for editing.
+  // Cancel/X/Escape/клик по фону — всё это стекается сюда — опция `values`
+  // выше пересинхронизирует форму только при изменении самого `ratePlan`, поэтому
+  // без явного reset() здесь несохранённые правки из отклонённой формы всё ещё
+  // сидели бы в состоянии RHF при следующем открытии этого же тарифного плана
+  // для редактирования.
   const handleClose = () => {
     reset(toFormValues(ratePlan))
     onClose()
@@ -1125,9 +1125,9 @@ function AttachedUnitsSection({ ratePlan }: AttachedUnitsSectionProps) {
   )
   const categoryOptions = (categoriesData?.results ?? []).map((c) => ({ value: String(c.id), label: c.name }))
 
-  // Resolves attached unit IDs to display names via the id__in filter — a
-  // single call regardless of how many units are attached (bounded by
-  // pagination, see the module-level comment on unitPlaceholderName).
+  // Резолвит ID прикреплённых юнитов в отображаемые имена через фильтр id__in —
+  // один вызов независимо от того, сколько юнитов прикреплено (ограничено
+  // пагинацией, см. комментарий на уровне модуля к unitPlaceholderName).
   const { data: attachedUnitsData } = useV1UnitsList(
     { id__in: attachedUnitIds, page: 1 },
     { query: { enabled: attachedUnitIds.length > 0 } },

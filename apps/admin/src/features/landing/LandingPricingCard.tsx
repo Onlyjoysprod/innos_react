@@ -49,10 +49,10 @@ export function LandingPricingCard({ group, highlighted = false }: LandingPricin
   ].filter((limit) => limit.value != null)
 
   const handleBuyClick = () => {
-    // Already signed in -> straight to the purchase modal in the app;
-    // anonymous -> registration, with the pick carried over via query param
-    // (see pendingTariffStorage — the form remembers it client-side and the
-    // welcome prompt offers it again right after first login).
+    // Уже авторизован -> сразу в модалку покупки в приложении;
+    // анонимный -> на регистрацию, с передачей выбора через query-параметр
+    // (см. pendingTariffStorage — форма запоминает его на клиенте, и welcome
+    // prompt предлагает его снова сразу после первого входа).
     if (isAuthenticated) {
       navigate(`/admin/tariffs?tariff=${selected.id}`)
     } else {

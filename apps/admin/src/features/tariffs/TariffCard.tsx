@@ -18,8 +18,8 @@ import type { TariffPlanGroup } from './groupTariffsByPlan'
 interface TariffCardProps {
   group: TariffPlanGroup
   onConnect: (tariff: Tariff) => void
-  // The user's currently-active tariff belongs to this (trial) plan — offer
-  // to just stay on it instead of a "Подключить" that would do nothing new.
+  // Текущий активный тариф пользователя относится к этому (trial) плану — предлагаем
+  // просто остаться на нём вместо "Подключить", которая не сделает ничего нового.
   isCurrentTrial?: boolean
   onStayOnTrial?: () => void
 }
@@ -56,9 +56,10 @@ export function TariffCard({ group, onConnect, isCurrentTrial = false, onStayOnT
     },
   ]
 
-  // Cheapest-per-day variant is the baseline — longer variants that beat it
-  // get a "-X%" badge. Sorted by duration (not the group's price order) so
-  // the baseline is genuinely the shortest commitment, not just cheapest.
+  // Вариант с самой дешёвой ценой за день — это база — более длинные варианты,
+  // которые её обходят, получают бейдж "-X%". Сортировка по длительности (а не
+  // по порядку цен группы), чтобы базой была действительно самая короткая
+  // подписка, а не просто самая дешёвая.
   const byDuration = [...group.variants].sort((a, b) => (a.duration_days ?? 0) - (b.duration_days ?? 0))
   const dailyRateOf = (price: string | undefined, days: number | undefined) => Number(price ?? 0) / (days || 1)
   const baselineDailyRate = dailyRateOf(byDuration[0]?.price, byDuration[0]?.duration_days)

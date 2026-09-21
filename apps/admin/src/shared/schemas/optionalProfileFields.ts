@@ -2,8 +2,8 @@ import { CurrencyEnum, LanguageEnum } from '@innos/api'
 import type { TFunction } from 'i18next'
 import { z } from 'zod'
 
-// Shared between ProfilePage (editing) and RegisterPage (optional block at
-// signup) — same fields, same constraints, one source of truth.
+// Общее между ProfilePage (редактирование) и RegisterPage (опциональный блок
+// при регистрации) — одни и те же поля, одни и те же ограничения, единый источник истины.
 
 export const childAgeSchema = z.object({
   child_price_age_from: z.number().int().min(0).max(32767).nullable().optional(),

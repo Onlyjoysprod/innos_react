@@ -26,12 +26,12 @@ interface FilterOption {
   label: string
 }
 
-// Filter dimension flattens hotel+category into one axis, per explicit
-// product spec: "Все" / one option per distinct category / "Остальные
-// номера" (hotel-attached, no category) / "Отдельные помещения"
-// (standalone, no hotel). Hidden entirely when there's nothing to filter —
-// e.g. a widget scoped to exactly one category, or an all-standalone scope —
-// not just individual options within it.
+// Ось фильтра сводит отель+категорию в одно измерение согласно явной
+// продуктовой спецификации: "Все" / по одной опции на отдельную категорию / "Остальные
+// номера" (привязаны к отелю, без категории) / "Отдельные помещения"
+// (автономные, без отеля). Скрывается полностью, когда фильтровать нечего —
+// например, виджет ограничен ровно одной категорией или областью только из автономных юнитов —
+// а не только отдельные опции внутри него.
 function buildFilterOptions(units: readonly WidgetUnit[], t: TFunction): FilterOption[] {
   const categories = new Map<number, string>()
   let hasOther = false
@@ -162,12 +162,12 @@ interface WidgetCatalogCardProps {
   onViewDates: (unitId: number) => void
 }
 
-// No rate plan/price badge here — no dates are picked yet at this stage, so
-// there's nothing to price. Included/optional services instead reflect the
-// unit/category's own free vs. paid services (see widget/serializers.py —
-// get_services with no start_date/end_date resolves rate_plan=None, which is
-// exactly "free unit/category services" vs "paid unit/category services",
-// no tariff involved).
+// Здесь нет бейджа тарифного плана/цены — на этом этапе даты ещё не выбраны, поэтому
+// оценивать нечего. Включённые/опциональные услуги вместо этого отражают собственные
+// бесплатные и платные услуги юнита/категории (см. widget/serializers.py —
+// get_services без start_date/end_date разрешается в rate_plan=None, что означает
+// именно "бесплатные услуги юнита/категории" против "платных услуг юнита/категории",
+// без участия тарифа).
 function WidgetCatalogCard({ unit, hotel, theme, onViewDates }: WidgetCatalogCardProps) {
   const { t } = useTranslation()
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)

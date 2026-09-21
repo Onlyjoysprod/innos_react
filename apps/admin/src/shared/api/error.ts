@@ -23,10 +23,10 @@ export function extractErrorMessage(error: unknown): string {
   return i18n.t('common.genericError')
 }
 
-// The backend's shared exception handler adds a `retry_after` (seconds)
-// field to any throttled/rate-limited response body — this reads it
-// generically, falling back to the Retry-After response header
-// (ApiError.retryAfterSeconds) for the rare case a body doesn't have it.
+// Общий обработчик исключений на бэкенде добавляет поле `retry_after` (в секундах)
+// в тело любого ответа с ограничением частоты запросов — здесь оно читается
+// универсально, с откатом на заголовок ответа Retry-After
+// (ApiError.retryAfterSeconds) на редкий случай, когда в теле его нет.
 export function extractRetryAfterSeconds(error: unknown): number | undefined {
   if (error instanceof ApiError) {
     const body = error.body as Record<string, unknown> | undefined
