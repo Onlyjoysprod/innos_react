@@ -87,8 +87,26 @@ export const HELP_ARTICLES: HelpArticleMeta[] = [
     sectionId: 'widget',
     order: 0,
     tags: {
-      ru: ['виджет', 'встроить на сайт', 'онлайн-бронирование', 'embed', 'бронирование с сайта', 'код для сайта'],
-      en: ['widget', 'embed on site', 'online booking', 'embed code', 'website booking'],
+      ru: [
+        'виджет',
+        'встроить на сайт',
+        'онлайн-бронирование',
+        'embed',
+        'бронирование с сайта',
+        'код для сайта',
+        'кнопка на юнит',
+        'кнопка бронирования',
+        'data-innos-book-unit',
+      ],
+      en: [
+        'widget',
+        'embed on site',
+        'online booking',
+        'embed code',
+        'website booking',
+        'booking button',
+        'data-innos-book-unit',
+      ],
     },
   },
   {

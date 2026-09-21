@@ -13,7 +13,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@innos/api": "workspace:*"
+    "@innos/api": "workspace:*",
+    "dayjs": "^1.11.21"
   },
   "peerDependencies": {
     "@mantine/core": "^9.4.1",

@@ -11,6 +11,7 @@ import {
   LoadingOverlay,
   Pagination,
   Stack,
+  Tabs,
   Text,
   Title,
 } from '@mantine/core'
@@ -24,6 +25,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { WidgetI18nProvider, WidgetLivePreview } from '@innos/widget-ui'
 import { useDeleteWidgetConfig, useWidgetConfigsList } from '../../features/widgets/api'
+import { BookingButtonSection } from '../../features/widgets/BookingButtonSection'
 import { WidgetFormModal } from '../../features/widgets/WidgetFormModal'
 import { NoOwnerSelectedNotice } from '../../features/superuser/NoOwnerSelectedNotice'
 import { useActAsStore } from '../../features/superuser/store'
@@ -52,14 +54,10 @@ export function WidgetsListPage() {
   // gets a 400 "X-Act-As-User header required".
   const queriesEnabled = Boolean(me) && !blockedForSuperuser
 
-  const {
-    data,
-    isLoading,
-    isFetching,
-    isError,
-    error,
-    refetch,
-  } = useWidgetConfigsList({ page }, { query: { placeholderData: keepPreviousData, enabled: queriesEnabled } })
+  const { data, isLoading, isFetching, isError, error, refetch } = useWidgetConfigsList(
+    { page, widget_type__in: ['booking', 'catalog'] },
+    { query: { placeholderData: keepPreviousData, enabled: queriesEnabled } },
+  )
 
   const currentPlan = useCurrentTariffPlan()
 
@@ -122,158 +120,209 @@ export function WidgetsListPage() {
   )
 
   return (
-    <Stack gap="md">
-      <Box
-        ref={toolbarRef}
-        style={{
-          position: 'sticky',
-          top: 'var(--app-shell-header-height)',
-          zIndex: 10,
-          backgroundColor: 'var(--mantine-color-body)',
-          borderBottom: '1px solid var(--mantine-color-default-border)',
-        }}
-      >
-        <Group justify="space-between" pt="md" pb="sm">
-          <Group gap="sm">
-            <Title order={2}>{t('widgets.list.title')}</Title>
-            <TariffUsageBadge
-              label={t('tariffs.card.maxWidgets')}
-              current={data?.count}
-              limit={currentPlan?.max_widgets}
-            />
-          </Group>
-          <Button leftSection={<IconPlus size={16} />} onClick={handleCreate} disabled={blockedForSuperuser}>
-            {t('widgets.list.addButton')}
-          </Button>
-        </Group>
-      </Box>
+    <Tabs defaultValue="widgets" keepMounted={false}>
+      <Tabs.List mb="md">
+        <Tabs.Tab value="widgets">{t('widgets.list.tabs.widgets')}</Tabs.Tab>
+        <Tabs.Tab value="button">{t('widgets.list.tabs.button')}</Tabs.Tab>
+      </Tabs.List>
 
-      <Box pos="relative">
-        {blockedForSuperuser && <NoOwnerSelectedNotice />}
+      <Tabs.Panel value="button">
+        <BookingButtonSection />
+      </Tabs.Panel>
 
-        {!blockedForSuperuser && (
-          <>
-            <LoadingOverlay visible={isFetching} zIndex={100} overlayProps={{ blur: 1 }} />
-
-            {/* Desktop/tablet: grid "table" with a sticky header row */}
-            <Box visibleFrom="sm">
-              <Box style={{ ...stickyListHeaderStyle(toolbarHeight), display: 'grid', gridTemplateColumns: gridColumns }}>
-                <Text fw={600} size="sm">{t('widgets.list.columnName')}</Text>
-                <Text fw={600} size="sm">{t('widgets.list.columnType')}</Text>
-                <Text fw={600} size="sm">{t('widgets.list.columnStatus')}</Text>
-                <Text fw={600} size="sm">{t('widgets.list.columnKey')}</Text>
-                <div />
-              </Box>
-              {data?.results.map((widget) => (
-                <Box
-                  key={widget.id}
-                  className="list-grid-row"
-                  style={{ ...listGridBodyRowStyle, gridTemplateColumns: gridColumns }}
-                >
-                  <Text size="sm">{widget.name}</Text>
-                  <div>{typeBadge(widget)}</div>
-                  <div>{statusBadge(widget)}</div>
-                  {keyCopy(widget)}
-                  <Group gap="xs" justify="flex-end">
-                    <ActionIcon variant="subtle" onClick={() => handleEdit(widget)}>
-                      <IconPencil size={16} />
-                    </ActionIcon>
-                    <ActionIcon variant="subtle" color="red" onClick={() => handleDelete(widget)}>
-                      <IconTrash size={16} />
-                    </ActionIcon>
-                  </Group>
-                </Box>
-              ))}
-            </Box>
-
-            {/* Mobile: card list instead of a cramped/scrolling table */}
-            <Stack gap="xs" hiddenFrom="sm">
-              {data?.results.map((widget) => (
-                <Card key={widget.id} withBorder padding="sm">
-                  <Group justify="space-between" wrap="nowrap" align="flex-start">
-                    <div>
-                      <Text fw={500} size="sm">{widget.name}</Text>
-                      <Group gap="xs" mt={4}>
-                        {typeBadge(widget)}
-                        {statusBadge(widget)}
-                      </Group>
-                    </div>
-                  </Group>
-                  <Group justify="space-between" align="center" mt="xs">
-                    {keyCopy(widget)}
-                    <Group gap="xs">
-                      <ActionIcon variant="subtle" onClick={() => handleEdit(widget)}>
-                        <IconPencil size={16} />
-                      </ActionIcon>
-                      <ActionIcon variant="subtle" color="red" onClick={() => handleDelete(widget)}>
-                        <IconTrash size={16} />
-                      </ActionIcon>
-                    </Group>
-                  </Group>
-                </Card>
-              ))}
-            </Stack>
-
-            {isError && <QueryErrorState message={extractErrorMessage(error)} onRetry={() => refetch()} />}
-
-            {!isError && !isLoading && data?.results.length === 0 && (
-              <Text c="dimmed" ta="center" mt="md">
-                {t('widgets.list.empty')}
-              </Text>
-            )}
-
-            {totalPages > 1 && (
-              <Group justify="center" mt="md">
-                <Pagination value={page} onChange={setPage} total={totalPages} />
+      <Tabs.Panel value="widgets">
+        <Stack gap="md">
+          <Box
+            ref={toolbarRef}
+            style={{
+              position: 'sticky',
+              top: 'var(--app-shell-header-height)',
+              zIndex: 10,
+              backgroundColor: 'var(--mantine-color-body)',
+              borderBottom: '1px solid var(--mantine-color-default-border)',
+            }}
+          >
+            <Group justify="space-between" pt="md" pb="sm">
+              <Group gap="sm">
+                <Title order={2}>{t('widgets.list.title')}</Title>
+                <TariffUsageBadge
+                  label={t('tariffs.card.maxWidgets')}
+                  current={data?.count}
+                  limit={currentPlan?.max_widgets}
+                />
               </Group>
-            )}
-          </>
-        )}
-      </Box>
+              <Button
+                leftSection={<IconPlus size={16} />}
+                onClick={handleCreate}
+                disabled={blockedForSuperuser}
+              >
+                {t('widgets.list.addButton')}
+              </Button>
+            </Group>
+          </Box>
 
-      {!blockedForSuperuser && data && data.results.length > 0 && (
-        <Stack gap="sm" mt="lg">
-          <Divider />
-          <div>
-            <Title order={3}>{t('widgets.list.testingTitle')}</Title>
-            <Text size="sm" c="dimmed">
-              {t('widgets.list.testingHint')}
-            </Text>
-          </div>
-          <Accordion variant="separated">
-            {data.results.map((widget) => (
-              <Accordion.Item key={widget.id} value={String(widget.id)}>
-                <Accordion.Control>
-                  <Group gap="xs">
-                    <Text fw={500}>{widget.name}</Text>
-                    <Badge color={widget.widget_type === 'catalog' ? 'grape' : 'blue'} variant="light">
-                      {widget.widget_type === 'catalog' ? t('widgets.typeCatalog') : t('widgets.typeBooking')}
-                    </Badge>
-                    {!widget.is_active && (
-                      <Badge color="gray" variant="light">
-                        {t('common.inactive')}
-                      </Badge>
-                    )}
-                  </Group>
-                </Accordion.Control>
-                <Accordion.Panel>
-                  {widget.is_active ? (
-                    <WidgetI18nProvider language={widget.default_language || 'ru'}>
-                      <WidgetLivePreview widget={widget} previewHint={t('widgets.form.embed.livePreviewHint')} />
-                    </WidgetI18nProvider>
-                  ) : (
-                    <Text size="sm" c="dimmed">
-                      {t('widgets.list.testingInactiveNotice')}
+          <Box pos="relative">
+            {blockedForSuperuser && <NoOwnerSelectedNotice />}
+
+            {!blockedForSuperuser && (
+              <>
+                <LoadingOverlay visible={isFetching} zIndex={100} overlayProps={{ blur: 1 }} />
+
+                {/* Desktop/tablet: grid "table" with a sticky header row */}
+                <Box visibleFrom="sm">
+                  <Box
+                    style={{
+                      ...stickyListHeaderStyle(toolbarHeight),
+                      display: 'grid',
+                      gridTemplateColumns: gridColumns,
+                    }}
+                  >
+                    <Text fw={600} size="sm">
+                      {t('widgets.list.columnName')}
                     </Text>
-                  )}
-                </Accordion.Panel>
-              </Accordion.Item>
-            ))}
-          </Accordion>
-        </Stack>
-      )}
+                    <Text fw={600} size="sm">
+                      {t('widgets.list.columnType')}
+                    </Text>
+                    <Text fw={600} size="sm">
+                      {t('widgets.list.columnStatus')}
+                    </Text>
+                    <Text fw={600} size="sm">
+                      {t('widgets.list.columnKey')}
+                    </Text>
+                    <div />
+                  </Box>
+                  {data?.results.map((widget) => (
+                    <Box
+                      key={widget.id}
+                      className="list-grid-row"
+                      style={{ ...listGridBodyRowStyle, gridTemplateColumns: gridColumns }}
+                    >
+                      <Text size="sm">{widget.name}</Text>
+                      <div>{typeBadge(widget)}</div>
+                      <div>{statusBadge(widget)}</div>
+                      {keyCopy(widget)}
+                      <Group gap="xs" justify="flex-end">
+                        <ActionIcon variant="subtle" onClick={() => handleEdit(widget)}>
+                          <IconPencil size={16} />
+                        </ActionIcon>
+                        <ActionIcon
+                          variant="subtle"
+                          color="red"
+                          onClick={() => handleDelete(widget)}
+                        >
+                          <IconTrash size={16} />
+                        </ActionIcon>
+                      </Group>
+                    </Box>
+                  ))}
+                </Box>
 
-      <WidgetFormModal opened={formOpened} onClose={closeForm} widget={editingWidget} />
-    </Stack>
+                {/* Mobile: card list instead of a cramped/scrolling table */}
+                <Stack gap="xs" hiddenFrom="sm">
+                  {data?.results.map((widget) => (
+                    <Card key={widget.id} withBorder padding="sm">
+                      <Group justify="space-between" wrap="nowrap" align="flex-start">
+                        <div>
+                          <Text fw={500} size="sm">
+                            {widget.name}
+                          </Text>
+                          <Group gap="xs" mt={4}>
+                            {typeBadge(widget)}
+                            {statusBadge(widget)}
+                          </Group>
+                        </div>
+                      </Group>
+                      <Group justify="space-between" align="center" mt="xs">
+                        {keyCopy(widget)}
+                        <Group gap="xs">
+                          <ActionIcon variant="subtle" onClick={() => handleEdit(widget)}>
+                            <IconPencil size={16} />
+                          </ActionIcon>
+                          <ActionIcon
+                            variant="subtle"
+                            color="red"
+                            onClick={() => handleDelete(widget)}
+                          >
+                            <IconTrash size={16} />
+                          </ActionIcon>
+                        </Group>
+                      </Group>
+                    </Card>
+                  ))}
+                </Stack>
+
+                {isError && (
+                  <QueryErrorState message={extractErrorMessage(error)} onRetry={() => refetch()} />
+                )}
+
+                {!isError && !isLoading && data?.results.length === 0 && (
+                  <Text c="dimmed" ta="center" mt="md">
+                    {t('widgets.list.empty')}
+                  </Text>
+                )}
+
+                {totalPages > 1 && (
+                  <Group justify="center" mt="md">
+                    <Pagination value={page} onChange={setPage} total={totalPages} />
+                  </Group>
+                )}
+              </>
+            )}
+          </Box>
+
+          {!blockedForSuperuser && data && data.results.length > 0 && (
+            <Stack gap="sm" mt="lg">
+              <Divider />
+              <div>
+                <Title order={3}>{t('widgets.list.testingTitle')}</Title>
+                <Text size="sm" c="dimmed">
+                  {t('widgets.list.testingHint')}
+                </Text>
+              </div>
+              <Accordion variant="separated">
+                {data.results.map((widget) => (
+                  <Accordion.Item key={widget.id} value={String(widget.id)}>
+                    <Accordion.Control>
+                      <Group gap="xs">
+                        <Text fw={500}>{widget.name}</Text>
+                        <Badge
+                          color={widget.widget_type === 'catalog' ? 'grape' : 'blue'}
+                          variant="light"
+                        >
+                          {widget.widget_type === 'catalog'
+                            ? t('widgets.typeCatalog')
+                            : t('widgets.typeBooking')}
+                        </Badge>
+                        {!widget.is_active && (
+                          <Badge color="gray" variant="light">
+                            {t('common.inactive')}
+                          </Badge>
+                        )}
+                      </Group>
+                    </Accordion.Control>
+                    <Accordion.Panel>
+                      {widget.is_active ? (
+                        <WidgetI18nProvider language={widget.default_language || 'ru'}>
+                          <WidgetLivePreview
+                            widget={widget}
+                            previewHint={t('widgets.form.embed.livePreviewHint')}
+                          />
+                        </WidgetI18nProvider>
+                      ) : (
+                        <Text size="sm" c="dimmed">
+                          {t('widgets.list.testingInactiveNotice')}
+                        </Text>
+                      )}
+                    </Accordion.Panel>
+                  </Accordion.Item>
+                ))}
+              </Accordion>
+            </Stack>
+          )}
+
+          <WidgetFormModal opened={formOpened} onClose={closeForm} widget={editingWidget} />
+        </Stack>
+      </Tabs.Panel>
+    </Tabs>
   )
 }

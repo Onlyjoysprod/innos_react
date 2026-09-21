@@ -1054,6 +1054,10 @@
     "typeBooking": "Booking",
     "typeCatalog": "Catalog",
     "list": {
+      "tabs": {
+        "widgets": "Widgets",
+        "button": "Booking button"
+      },
       "title": "Widgets",
       "addButton": "Add",
       "columnName": "Name",
@@ -1143,6 +1147,30 @@
       },
       "languageLabel": "Widget language",
       "languageHint": "Defaults to your profile language at creation time; can be changed separately afterward."
+    },
+    "button": {
+      "title": "Booking button",
+      "hint": "One key per site instead of a separate widget for every button — place the script once in <head>, then add data-innos-book-unit to any of your own \"Book now\" buttons.",
+      "addButton": "Add key",
+      "empty": "No keys yet",
+      "deleteTitle": "Delete key?",
+      "deleteConfirm": "Key \"{{name}}\" will be deleted permanently. Every button on the site using it will stop working.",
+      "deletedMessage": "Key deleted",
+      "createdMessage": "Key created",
+      "updatedMessage": "Key updated",
+      "form": {
+        "titleCreate": "New key",
+        "titleEdit": "Edit key"
+      },
+      "embed": {
+        "headScriptLabel": "Script to embed (once, usually in <head>)",
+        "headScriptHint": "Once this script is in place, add buttons anywhere on the page — no need to re-embed it for new buttons.",
+        "unitSnippetLabel": "Button for a specific unit",
+        "unitSnippetHint": "Pick a unit and copy the code — use it instead of your \"Book now\" button (or add the data-innos-book-unit attribute to an existing button).",
+        "unitPickerLabel": "Unit",
+        "unitPickerPlaceholder": "Select a unit",
+        "sampleButtonText": "Book now"
+      }
     }
   },
   "tariffs": {

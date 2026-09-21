@@ -1,6 +1,8 @@
+import { DatesProvider } from '@mantine/dates'
 import { createInstance } from 'i18next'
 import { useMemo, type ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
+import 'dayjs/locale/ru'
 import en from './locales/en.json'
 import ru from './locales/ru.json'
 
@@ -33,6 +35,13 @@ const RESOURCES = { ru: { translation: ru }, en: { translation: en } }
 // every other page, until a hard refresh — because admin's own root
 // `app/i18n.ts` had already called the exact same `setI18n()` once at
 // startup, and this component's `useMemo` re-firing overwrote it).
+// Также задаёт локаль календаря (@mantine/dates DatesProvider) — это
+// отдельный от i18next механизм (dayjs-локаль, а не react-i18next), иначе
+// названия месяцев/дней недели в DatePicker остаются английскими независимо
+// от языка виджета. apps/admin задаёт свой DatesProvider с фиксированной
+// locale='ru' на уровне всего приложения (app/providers.tsx) — вложенный
+// здесь просто переопределяет её для поддерева конкретного виджета, включая
+// случай предпросмотра английского виджета внутри русской админки.
 export function WidgetI18nProvider({ language, children }: WidgetI18nProviderProps) {
   const i18n = useMemo(() => {
     const instance = createInstance()
@@ -45,5 +54,9 @@ export function WidgetI18nProvider({ language, children }: WidgetI18nProviderPro
     return instance
   }, [language])
 
-  return <I18nextProvider i18n={i18n}>{children}</I18nextProvider>
+  return (
+    <I18nextProvider i18n={i18n}>
+      <DatesProvider settings={{ locale: language === 'en' ? 'en' : 'ru' }}>{children}</DatesProvider>
+    </I18nextProvider>
+  )
 }
