@@ -163,8 +163,16 @@ export function BookingDetailsPopover({
   }
 
   const mainGuest = booking.main_guest ?? booking.booking_guests[0]?.guest_data
-  const adultsCount = booking.booking_guests.filter((bg) => bg.child_age == null).length
-  const childrenCount = booking.booking_guests.length - adultsCount
+  // Столько же взрослых/детей, сколько показывает GuestsModal (adultSlotCount
+  // там же) — считать взрослых напрямую по booking_guests.length неверно,
+  // когда часть гостей ещё не заведена: guests_count — это общее число гостей
+  // брони независимо от того, сколько из них уже заполнено именными
+  // анкетами, а детей мы можем узнать только по уже заведённым записям
+  // (child_age проставляется только у реальной BookingGuest-строки).
+  const registeredAdultsCount = booking.booking_guests.filter((bg) => bg.child_age == null).length
+  const childrenCount = booking.booking_guests.length - registeredAdultsCount
+  const totalGuestsCount = booking.guests_count ?? booking.booking_guests.length
+  const adultsCount = Math.max(totalGuestsCount - childrenCount, registeredAdultsCount)
   const nights = daysBetween(booking.check_in, booking.check_out)
   const checkInTime = booking.unit_data.hotel?.check_in_time?.slice(0, 5)
   const checkOutTime = booking.unit_data.hotel?.check_out_time?.slice(0, 5)
