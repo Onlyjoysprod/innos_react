@@ -244,6 +244,11 @@ export function WidgetBookingModal({
       capacity,
       early_checkin: earlyCheckin || undefined,
       late_checkout: lateCheckout || undefined,
+      // Тарифы с pricing_mode=per_guest считают price_for_period/service_fee_amount
+      // по составу гостей — без этого "от X ₽" всегда показывало бы цену как для
+      // 1 взрослого, сколько бы гостей ни было выбрано в WidgetGuestsPicker.
+      guests_count: capacity,
+      children: childAges.length > 0 ? childAges : undefined,
     },
     { query: { enabled: opened && step === 'search' && canSearch } },
   )
@@ -260,6 +265,8 @@ export function WidgetBookingModal({
       start_date: checkIn ?? undefined,
       end_date: checkOut ?? undefined,
       rate_plan_id: selectedRatePlanId ?? undefined,
+      guests_count: capacity,
+      children: childAges.length > 0 ? childAges : undefined,
     },
     { query: { enabled: opened && step === 'details' && Boolean(selectedUnit) } },
   )
@@ -580,6 +587,8 @@ export function WidgetBookingModal({
                           checkOut={checkOut!}
                           earlyCheckin={earlyCheckin}
                           lateCheckout={lateCheckout}
+                          guestsCount={capacity}
+                          childAges={childAges}
                           isBestPrice={index === 0}
                           onSelect={handleSelectUnit}
                         />
@@ -1026,6 +1035,8 @@ interface BookingUnitCardProps {
   checkOut: string
   earlyCheckin: boolean
   lateCheckout: boolean
+  guestsCount: number
+  childAges: number[]
   isBestPrice: boolean
   onSelect: (unit: WidgetUnit, ratePlanId: number | null) => void
 }
@@ -1039,6 +1050,8 @@ function BookingUnitCard({
   checkOut,
   earlyCheckin,
   lateCheckout,
+  guestsCount,
+  childAges,
   isBestPrice,
   onSelect,
 }: BookingUnitCardProps) {
@@ -1053,7 +1066,13 @@ function BookingUnitCard({
   const planDetailQuery = useWidgetUnitsRetrieve(
     widgetKey,
     unit.id,
-    { start_date: checkIn, end_date: checkOut, rate_plan_id: ratePlanId ?? undefined },
+    {
+      start_date: checkIn,
+      end_date: checkOut,
+      rate_plan_id: ratePlanId ?? undefined,
+      guests_count: guestsCount,
+      children: childAges.length > 0 ? childAges : undefined,
+    },
     { query: { enabled: isAlternatePlan } },
   )
   const cardUnit = isAlternatePlan ? (planDetailQuery.data ?? unit) : unit
