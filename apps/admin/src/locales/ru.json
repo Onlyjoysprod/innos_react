@@ -597,6 +597,7 @@
       "units": {
         "unitPlaceholderName": "Юнит #{{id}}",
         "noneAttached": "Тариф пока не привязан ни к одной единице",
+        "createHint": "Выбранные здесь юниты будут привязаны к тарифу сразу при сохранении",
         "attachHotelTitle": "Добавить к отелю",
         "attachHotelDescription": "Добавляет тариф ко всем юнитам и категориям отеля",
         "attachCategoryTitle": "Добавить к категории",

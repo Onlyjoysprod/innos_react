@@ -38,6 +38,7 @@ import {
   useV1StaffList,
   useV1UnitCategoriesList,
   useV1UnitsList,
+  v1UnitsList,
   type RatePlan,
 } from '@innos/api'
 import { IconChevronDown, IconChevronUp, IconX } from '@tabler/icons-react'
@@ -184,6 +185,13 @@ export function RatePlanFormModal({ opened, onClose, ratePlan, onSuccess }: Rate
   const [childPricingOpened, { toggle: toggleChildPricing }] = useDisclosure(false)
   const [managersOpened, { toggle: toggleManagers }] = useDisclosure(false)
 
+  // Только для создания — на редактировании состав юнитов ведёт
+  // AttachedUnitsSection напрямую через attach_unit/attach_category/attach_hotel
+  // (у тарифа уже есть id). Здесь же id ещё нет, поэтому накапливаем список
+  // локально (см. PendingUnitsSection) и отправляем одним initial_unit_ids
+  // вместе с самим созданием.
+  const [pendingUnitIds, setPendingUnitIds] = useState<number[]>([])
+
   const {
     register,
     handleSubmit,
@@ -202,6 +210,7 @@ export function RatePlanFormModal({ opened, onClose, ratePlan, onSuccess }: Rate
   // для редактирования.
   const handleClose = () => {
     reset(toFormValues(ratePlan))
+    setPendingUnitIds([])
     onClose()
   }
 
@@ -316,6 +325,10 @@ export function RatePlanFormModal({ opened, onClose, ratePlan, onSuccess }: Rate
       use_child_pricing: isPerGuest ? values.use_child_pricing : false,
       restrict_to_managers: values.restrict_to_managers,
       allowed_managers: values.restrict_to_managers ? values.allowed_managers : [],
+      // initial_unit_ids осмысленно только при создании — на обновлении бэкенд
+      // отклоняет его явной ошибкой (используйте attach_unit/attach_category/
+      // attach_hotel/detach_unit, как и раньше).
+      initial_unit_ids: !isEdit && pendingUnitIds.length > 0 ? pendingUnitIds : undefined,
     }
 
     try {
@@ -326,6 +339,7 @@ export function RatePlanFormModal({ opened, onClose, ratePlan, onSuccess }: Rate
         color: 'green',
         message: isEdit ? t('ratePlans.form.updatedMessage') : t('ratePlans.form.createdMessage'),
       })
+      setPendingUnitIds([])
       onSuccess?.(saved)
       onClose()
     } catch (error) {
@@ -546,7 +560,11 @@ export function RatePlanFormModal({ opened, onClose, ratePlan, onSuccess }: Rate
             )}
           />
 
-          {isEdit && ratePlan && <AttachedUnitsSection ratePlan={ratePlan} />}
+          {isEdit && ratePlan ? (
+            <AttachedUnitsSection ratePlan={ratePlan} />
+          ) : (
+            <PendingUnitsSection unitIds={pendingUnitIds} onChange={setPendingUnitIds} />
+          )}
 
           <Divider />
           <Title order={5}>{t('ratePlans.form.sections.other')}</Title>
@@ -1293,6 +1311,206 @@ function AttachedUnitsSection({ ratePlan }: AttachedUnitsSectionProps) {
             w={200}
           />
           <Button size="xs" onClick={handleAttachUnit} disabled={!unitId} loading={attachUnitMutation.isPending}>
+            {t('ratePlans.form.units.attachButton')}
+          </Button>
+        </AttachMethodBlock>
+      </Stack>
+    </>
+  )
+}
+
+interface PendingUnitsSectionProps {
+  unitIds: number[]
+  onChange: (ids: number[]) => void
+}
+
+// Только для создания тарифа — до появления id прикрепить юниты можно
+// только локально (attach_unit/attach_category/attach_hotel в AttachedUnitsSection
+// выше — POST-действия, которым нужен уже существующий rate_plan.id).
+// Отель/категория резолвятся в id юнитов тем же самым GET /api/v1/units/,
+// что и выбор одиночного юнита ниже — просто с другим фильтром и page_size=200
+// вместо отдельного attach_hotel/attach_category запроса. Итоговый список уходит
+// одним initial_unit_ids вместе с самим POST создания (см. RatePlanFormModal.onSubmit).
+function PendingUnitsSection({ unitIds, onChange }: PendingUnitsSectionProps) {
+  const { t } = useTranslation()
+
+  const [unitHotelId, setUnitHotelId] = useState<string | null>(null)
+  const [unitId, setUnitId] = useState<string | null>(null)
+  const [categoryHotelId, setCategoryHotelId] = useState<string | null>(null)
+  const [categoryId, setCategoryId] = useState<string | null>(null)
+  const [attachHotelId, setAttachHotelId] = useState<string | null>(null)
+  const [isResolvingCategory, setIsResolvingCategory] = useState(false)
+  const [isResolvingHotel, setIsResolvingHotel] = useState(false)
+
+  const { data: hotelsData } = useV1HotelsList({ page: 1 })
+  const hotelOptions = (hotelsData?.results ?? []).map((h) => ({ value: String(h.id), label: h.name }))
+
+  const { data: unitsData } = useV1UnitsList({
+    hotel_id: unitHotelId ? Number(unitHotelId) : undefined,
+    page: 1,
+  })
+  const unitOptions = (unitsData?.results ?? [])
+    .filter((u) => !unitIds.includes(u.id))
+    .map((u) => ({ value: String(u.id), label: u.name }))
+
+  const { data: categoriesData } = useV1UnitCategoriesList(
+    { hotel: categoryHotelId ? Number(categoryHotelId) : undefined },
+    { query: { enabled: Boolean(categoryHotelId) } },
+  )
+  const categoryOptions = (categoriesData?.results ?? []).map((c) => ({ value: String(c.id), label: c.name }))
+
+  // Резолвит уже накопленные id в отображаемые имена — тот же приём, что и
+  // unitNameById в AttachedUnitsSection.
+  const { data: pendingUnitsData } = useV1UnitsList(
+    { id__in: unitIds, page: 1 },
+    { query: { enabled: unitIds.length > 0 } },
+  )
+  const unitNameById = new Map((pendingUnitsData?.results ?? []).map((u) => [u.id, u.name]))
+
+  const mergeIds = (newIds: number[]) => {
+    onChange([...unitIds, ...newIds.filter((id) => !unitIds.includes(id))])
+  }
+
+  const handleAttachUnit = () => {
+    if (!unitId) return
+    mergeIds([Number(unitId)])
+    setUnitId(null)
+  }
+
+  const handleAttachCategory = async () => {
+    if (!categoryId) return
+    setIsResolvingCategory(true)
+    try {
+      const result = await v1UnitsList({ category_id: Number(categoryId), page_size: 200 })
+      mergeIds((result.results ?? []).map((u) => u.id))
+      setCategoryId(null)
+    } catch (error) {
+      notifications.show({ color: 'red', message: extractErrorMessage(error) })
+    } finally {
+      setIsResolvingCategory(false)
+    }
+  }
+
+  const handleAttachHotel = async () => {
+    if (!attachHotelId) return
+    setIsResolvingHotel(true)
+    try {
+      const result = await v1UnitsList({ hotel_id: Number(attachHotelId), page_size: 200 })
+      mergeIds((result.results ?? []).map((u) => u.id))
+      setAttachHotelId(null)
+    } catch (error) {
+      notifications.show({ color: 'red', message: extractErrorMessage(error) })
+    } finally {
+      setIsResolvingHotel(false)
+    }
+  }
+
+  const handleRemove = (id: number) => {
+    onChange(unitIds.filter((existing) => existing !== id))
+  }
+
+  return (
+    <>
+      <Divider />
+      <Title order={5}>{t('ratePlans.form.sections.units')}</Title>
+      <Text size="xs" c="dimmed">
+        {t('ratePlans.form.units.createHint')}
+      </Text>
+
+      <Group gap="xs" wrap="wrap" mb="xs">
+        {unitIds.length === 0 && (
+          <Text size="sm" c="dimmed">
+            {t('ratePlans.form.units.noneAttached')}
+          </Text>
+        )}
+        {unitIds.map((id) => (
+          <Badge
+            key={id}
+            variant="light"
+            rightSection={
+              <ActionIcon size="xs" variant="transparent" onClick={() => handleRemove(id)}>
+                <IconX size={12} />
+              </ActionIcon>
+            }
+          >
+            {unitNameById.get(id) ?? unitPlaceholderName(t, id)}
+          </Badge>
+        ))}
+      </Group>
+
+      <Stack gap="md">
+        <AttachMethodBlock
+          title={t('ratePlans.form.units.attachHotelTitle')}
+          description={t('ratePlans.form.units.attachHotelDescription')}
+        >
+          <Select
+            label={t('ratePlans.form.units.hotelLabel')}
+            data={hotelOptions}
+            value={attachHotelId}
+            onChange={setAttachHotelId}
+            clearable
+            w={220}
+          />
+          <Button size="xs" onClick={handleAttachHotel} disabled={!attachHotelId} loading={isResolvingHotel}>
+            {t('ratePlans.form.units.attachButton')}
+          </Button>
+        </AttachMethodBlock>
+
+        <AttachMethodBlock
+          title={t('ratePlans.form.units.attachCategoryTitle')}
+          description={t('ratePlans.form.units.attachCategoryDescription')}
+        >
+          <Select
+            label={t('ratePlans.form.units.hotelLabel')}
+            data={hotelOptions}
+            value={categoryHotelId}
+            onChange={(value) => {
+              setCategoryHotelId(value)
+              setCategoryId(null)
+            }}
+            clearable
+            w={200}
+          />
+          <Select
+            label={t('ratePlans.form.units.categoryLabel')}
+            placeholder="—"
+            data={categoryOptions}
+            value={categoryId}
+            onChange={setCategoryId}
+            clearable
+            w={200}
+            disabled={!categoryHotelId}
+          />
+          <Button size="xs" onClick={handleAttachCategory} disabled={!categoryId} loading={isResolvingCategory}>
+            {t('ratePlans.form.units.attachButton')}
+          </Button>
+        </AttachMethodBlock>
+
+        <AttachMethodBlock
+          title={t('ratePlans.form.units.attachUnitTitle')}
+          description={t('ratePlans.form.units.attachUnitDescription')}
+        >
+          <Select
+            label={t('ratePlans.form.units.hotelFilterLabel')}
+            data={hotelOptions}
+            value={unitHotelId}
+            onChange={(value) => {
+              setUnitHotelId(value)
+              setUnitId(null)
+            }}
+            clearable
+            w={200}
+          />
+          <Select
+            label={t('ratePlans.form.units.unitLabel')}
+            placeholder="—"
+            data={unitOptions}
+            value={unitId}
+            onChange={setUnitId}
+            clearable
+            w={200}
+          />
+          <Button size="xs" onClick={handleAttachUnit} disabled={!unitId}>
             {t('ratePlans.form.units.attachButton')}
           </Button>
         </AttachMethodBlock>

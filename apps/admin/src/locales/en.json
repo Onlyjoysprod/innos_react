@@ -573,6 +573,7 @@
       "units": {
         "unitPlaceholderName": "Unit #{{id}}",
         "noneAttached": "This rate plan isn't attached to any unit yet",
+        "createHint": "Units selected here will be attached to the rate plan as soon as it's saved",
         "attachHotelTitle": "Attach to a hotel",
         "attachHotelDescription": "Attaches the rate plan to every unit and category of the hotel",
         "attachCategoryTitle": "Attach to a category",
